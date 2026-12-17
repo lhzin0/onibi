@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -22,6 +23,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -29,6 +31,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
@@ -43,7 +46,7 @@ fun ExtensionRepoItem(
     onEditClick: (String, String) -> Unit,
     onCopyUrl: (String) -> Unit,
 ) {
-    val url = extensionRepo.baseUrl
+    val url = extensionRepo.indexUrl ?: extensionRepo.baseUrl
     var editedUrl by remember(url) { mutableStateOf<String?>(null) }
 
     Row(
@@ -53,11 +56,7 @@ fun ExtensionRepoItem(
             .padding(start = dimensionResource(R.dimen.row_side_margin), end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Icon(
-            painter = painterResource(R.drawable.ic_extension_24dp),
-            contentDescription = null,
-            tint = MaterialTheme.colorScheme.secondary,
-        )
+        ExtensionRepoIcon(extensionRepo.iconUrl)
         Column(Modifier.weight(1f).padding(start = 16.dp)) {
             Text(
                 text = extensionRepo.name,
@@ -84,14 +83,35 @@ fun ExtensionRepoItem(
         }
         if (editedUrl == null) {
             RepoButton(R.drawable.ic_edit_24dp, MR.strings.edit) { editedUrl = url }
-            RepoButton(R.drawable.ic_delete_24dp, MR.strings.delete) { onDeleteClick(url) }
+            RepoButton(R.drawable.ic_delete_24dp, MR.strings.delete) { onDeleteClick(extensionRepo.baseUrl) }
         } else {
             RepoButton(R.drawable.ic_close_24dp, MR.strings.cancel) { editedUrl = null }
             RepoButton(R.drawable.ic_check_24dp, MR.strings.save) {
                 val newUrl = editedUrl.orEmpty().trim()
-                if (newUrl.isEmpty() || newUrl == url) editedUrl = null else onEditClick(url, newUrl)
+                if (newUrl.isNotEmpty() && newUrl != url) onEditClick(extensionRepo.baseUrl, newUrl)
+                // An address that leads to the saved one changes nothing in the row, so nothing else would close it
+                editedUrl = null
             }
         }
+    }
+}
+
+@Composable
+private fun ExtensionRepoIcon(iconUrl: String?) {
+    var failed by remember(iconUrl) { mutableStateOf(false) }
+    if (iconUrl != null && !failed) {
+        AsyncImage(
+            model = iconUrl,
+            contentDescription = null,
+            onError = { failed = true },
+            modifier = Modifier.size(24.dp).clip(MaterialTheme.shapes.extraSmall),
+        )
+    } else {
+        Icon(
+            painter = painterResource(R.drawable.ic_extension_24dp),
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.secondary,
+        )
     }
 }
 
