@@ -437,19 +437,6 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 summaryMRes = MR.strings.pref_always_decode_long_strip_with_ssiv_summary
             }
 
-            preference {
-                bindTo(basePreferences.displayProfile())
-                titleMRes = MR.strings.pref_display_profile
-                onClick {
-                    (activity as? MainActivity)?.showColourProfilePicker()
-                }
-
-                basePreferences.displayProfile().changesIn(viewScope) { path ->
-                    val actualPath = UniFile.fromUri(context, path.toUri())?.filePath ?: path
-                    if (actualPath.isNotEmpty()) summary = actualPath
-                }
-            }
-
             switchPreference {
                 bindTo(readerPreferences.debugMode())
                 titleMRes = MR.strings.pref_reader_debug_mode

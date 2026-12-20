@@ -29,8 +29,6 @@ class BasePreferences(private val preferenceStore: PreferenceStore) {
         }
     }
 
-    fun displayProfile() = preferenceStore.getString("pref_display_profile_key", "")
-
     fun hasShownOnboarding() = preferenceStore.getBoolean(Preference.appStateKey("onboarding_complete"), false)
 
     fun longTapBrowseNavBehaviour() = preferenceStore.getEnum("pref_browser_long_tap", LongTapBrowse.DEFAULT)
