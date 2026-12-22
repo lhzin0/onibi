@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExtensionOff
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -41,6 +40,7 @@ import yokai.domain.extension.repo.model.ExtensionRepo
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
 import yokai.presentation.YokaiScaffold
+import yokai.presentation.component.AlertDialog
 import yokai.presentation.component.EmptyScreen
 import yokai.presentation.component.ToolTipButton
 import yokai.presentation.core.enterAlwaysAppBarScrollBehavior
@@ -208,7 +208,6 @@ class ExtensionRepoScreen(
         screenModel: ExtensionRepoScreenModel,
     ): Unit = dialog { cont ->
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = stringResource(MR.strings.confirm_delete_repo_title),

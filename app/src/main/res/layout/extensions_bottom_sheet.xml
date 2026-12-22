@@ -6,18 +6,14 @@
     style="@style/BottomSheetDialogTheme"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bottom_sheet_rounded_background"
-    android:backgroundTint="?attr/colorPrimaryVariant"
     android:orientation="vertical"
-    app:behavior_peekHeight="60sp"
+    app:behavior_peekHeight="58dp"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/sheet_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bottom_sheet_rounded_background"
-        android:backgroundTint="?attr/colorPrimaryVariant"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -73,18 +69,53 @@
 
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabs"
-            style="@style/Theme.Widget.Tabs"
+            style="@style/Theme.Widget.Tabs.Panel"
             android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:layout_height="44dp"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="?attr/mainActionBarSize"
+            android:layout_marginEnd="16dp"
+            android:layout_marginBottom="8dp"
+            android:alpha="0"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toBottomOf="@id/pill"
-            app:tabTextColor="@color/tabs_selector_background"
-            app:tabIndicatorColor="?attr/colorSecondary"
+            app:layout_constraintVertical_bias="1"
             app:tabMaxWidth="0dp"
-            app:tabGravity="fill"
             app:tabMode="fixed" />
+
+        <!-- All that's left while collapsed. The toolbar and tabs below are taller, and fade in as it expands -->
+        <LinearLayout
+            android:id="@+id/quick_rows"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:paddingStart="8dp"
+            android:paddingTop="14dp"
+            android:paddingEnd="8dp"
+            android:paddingBottom="2dp"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent">
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/extensions_row"
+                style="@style/Widget.Tachiyomi.Button.PanelColumn"
+                android:text="@string/extensions"
+                app:icon="@drawable/ic_extension_24dp" />
+
+            <Space
+                android:layout_width="8dp"
+                android:layout_height="0dp" />
+
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/migration_row"
+                style="@style/Widget.Tachiyomi.Button.PanelColumn"
+                android:text="@string/migration"
+                app:icon="@drawable/ic_swap_calls_24dp" />
+        </LinearLayout>
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <androidx.viewpager.widget.ViewPager

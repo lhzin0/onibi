@@ -1,22 +1,19 @@
 package eu.kanade.tachiyomi.ui.source
 
 import android.app.Activity
-import android.os.Build
 import android.os.Parcelable
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.BackEventCompat
 import androidx.appcompat.widget.SearchView
-import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.RecyclerView
 import com.bluelinelabs.conductor.ControllerChangeHandler
@@ -48,11 +45,8 @@ import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.ui.source.searchhistory.SearchHistoryDelegate
 import eu.kanade.tachiyomi.ui.source.searchhistory.addToSearchHistory
 import eu.kanade.tachiyomi.util.system.dpToPx
-import eu.kanade.tachiyomi.util.system.getBottomGestureInsets
-import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
-import eu.kanade.tachiyomi.util.system.spToPx
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.checkHeightThen
 import eu.kanade.tachiyomi.util.view.collapse
@@ -65,10 +59,11 @@ import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setOnQueryTextChangeListener
 import eu.kanade.tachiyomi.util.view.snack
-import eu.kanade.tachiyomi.util.view.toolbarHeight
-import eu.kanade.tachiyomi.util.view.updateGradiantBGRadius
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import eu.kanade.tachiyomi.widget.hideIconsIfNarrow
+import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -107,6 +102,8 @@ class BrowseController :
      * Adapter containing sources.
      */
     private var adapter: SourceAdapter? = null
+    private var shownSources = emptyList<SourceItem>()
+    private var shownLastUsed: SourceItem? = null
 
     private val searchHistory =
         SearchHistoryDelegate(
@@ -125,8 +122,13 @@ class BrowseController :
 
     var snackbar: Snackbar? = null
 
-    private var ogRadius = 0f
-    private var deviceRadius = 0f to 0f
+    /** What stays visible of the sheet while collapsed */
+    private fun sheetHeaderHeight(): Int =
+        binding.bottomSheet.quickRows.height.takeIf { it > 0 } ?: 60.dpToPx
+
+    /** Space taken at the bottom by the collapsed sheet and everything below it */
+    private val collapsedSheetSpace: Int
+        get() = sheetHeaderHeight() + 2.dpToPx + binding.floatingPanel.bottomSpace
     private var lastScale = 1f
 
     override val mainRecycler: RecyclerView
@@ -159,6 +161,7 @@ class BrowseController :
         super.onViewCreated(view)
         val isReturning = adapter != null
         adapter = SourceAdapter(this)
+        shownSources = emptyList()
         // Create binding.sourceRecycler and set adapter.
         binding.sourceRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
 
@@ -173,21 +176,8 @@ class BrowseController :
             binding.sourceRecycler,
             afterInsets = {
                 headerHeight = binding.sourceRecycler.paddingTop
-                binding.sourceRecycler.updatePaddingRelative(
-                    bottom = (activityBinding?.bottomNav?.height ?: it.getBottomGestureInsets()) + 58.spToPx,
-                )
+                setBottomPadding()
                 searchHistory.updatePadding()
-                if (activityBinding?.bottomNav == null) {
-                    setBottomPadding()
-                }
-                deviceRadius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val wInsets = it.toWindowInsets()
-                    val lCorner = wInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
-                    val rCorner = wInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)
-                    (lCorner?.radius?.toFloat() ?: 0f) to (rCorner?.radius?.toFloat() ?: 0f)
-                } else {
-                    ogRadius to ogRadius
-                }
             },
             onBottomNavUpdate = {
                 setBottomPadding()
@@ -198,9 +188,7 @@ class BrowseController :
         }
         binding.sourceRecycler.post {
             setBottomSheetTabs(if (binding.bottomSheet.root.sheetBehavior.isCollapsed()) 0f else 1f)
-            binding.sourceRecycler.updatePaddingRelative(
-                bottom = (activityBinding?.bottomNav?.height ?: 0) + 58.spToPx,
-            )
+            setBottomPadding()
             updateTitleAndMenu()
         }
 
@@ -300,7 +288,6 @@ class BrowseController :
         if (showingExtensions) {
             binding.bottomSheet.root.sheetBehavior?.expand()
         }
-        ogRadius = view.resources.getDimension(R.dimen.rounded_radius)
 
         setSheetToolbar()
         presenter.onCreate()
@@ -373,6 +360,15 @@ class BrowseController :
     }
 
     private fun setSheetToolbar() {
+        binding.bottomSheet.sheetToolbar.centersTitle = false
+        binding.bottomSheet.tabs.useFloatingSelectionColors()
+        hideIconsIfNarrow(binding.bottomSheet.extensionsRow, binding.bottomSheet.migrationRow)
+        // Its height, which depends on the font size, is what stays visible while collapsed
+        binding.bottomSheet.quickRows.addOnLayoutChangeListener { layout, _, _, _, _, _, _, _, _ ->
+            if (layout.height != binding.bottomSheet.root.sheetBehavior?.peekHeight) {
+                layout.post { if (isBindingInitialized && this.view != null) setBottomPadding() }
+            }
+        }
         binding.bottomSheet.sheetToolbar.setOnMenuItemClickListener { item ->
             val sorting = when (item.itemId) {
                 R.id.action_sort_alpha -> PreferenceValues.MigrationSourceOrder.Alphabetically
@@ -422,82 +418,31 @@ class BrowseController :
     }
 
     fun setBottomSheetTabs(progress: Float) {
-        val bottomSheet = binding.bottomSheet.root
-        val halfStepProgress = (max(0.5f, progress) - 0.5f) * 2
-        binding.bottomSheet.tabs.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            topMargin = (
-                (
-                    activityBinding?.appBar?.paddingTop
-                        ?.minus(9f.dpToPx)
-                        ?.plus(toolbarHeight ?: 0) ?: 0f
-                    ) * halfStepProgress
-                ).toInt()
-        }
+        if (progress.isNaN()) return
+        if (progress > 0f) binding.bottomSheet.root.preparePages()
+        // The quick actions make way for the toolbar and tabs, which start at the very same place
+        val rowsAlpha = (1f - progress / 0.35f).coerceIn(0f, 1f)
+        val headerAlpha = ((progress - 0.25f) / 0.5f).coerceIn(0f, 1f)
+        binding.bottomSheet.quickRows.alpha = rowsAlpha
+        binding.bottomSheet.quickRows.isInvisible = rowsAlpha == 0f
+        binding.bottomSheet.tabs.alpha = headerAlpha
+        binding.bottomSheet.tabs.isInvisible = headerAlpha == 0f
+        binding.bottomSheet.sheetToolbar.alpha = headerAlpha
         binding.bottomSheet.pill.alpha = (1 - progress) * 0.25f
-        binding.bottomSheet.sheetToolbar.alpha = progress
+        // The card doesn't cover the whole screen: clear what would show around it
+        binding.sourceRecycler.alpha = 1f - progress
         if (isControllerVisible) {
             activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f
         }
 
-        binding.bottomSheet.root.updateGradiantBGRadius(
-            ogRadius,
-            deviceRadius,
-            progress,
-            binding.bottomSheet.sheetLayout,
-        )
-
-        val selectedColor = ColorUtils.setAlphaComponent(
-            bottomSheet.context.getResourceColor(R.attr.tabBarIconColor),
-            (progress * 255).toInt(),
-        )
-        val unselectedColor = ColorUtils.setAlphaComponent(
-            bottomSheet.context.getResourceColor(R.attr.actionBarTintColor),
-            153,
-        )
-        binding.bottomSheet.pager.alpha = progress * 10
-        binding.bottomSheet.tabs.setSelectedTabIndicatorColor(selectedColor)
-        binding.bottomSheet.tabs.setTabTextColors(
-            ColorUtils.blendARGB(
-                bottomSheet.context.getResourceColor(R.attr.actionBarTintColor),
-                unselectedColor,
-                progress,
-            ),
-            ColorUtils.blendARGB(
-                bottomSheet.context.getResourceColor(R.attr.actionBarTintColor),
-                selectedColor,
-                progress,
-            ),
-        )
-
-        /*binding.bottomSheet.sheetLayout.backgroundTintList = ColorStateList.valueOf(
-            ColorUtils.blendARGB(
-                bottomSheet.context.getResourceColor(R.attr.colorPrimaryVariant),
-                bottomSheet.context.getResourceColor(R.attr.colorSurface),
-                progress
-            )
-        )*/
+        binding.bottomSheet.pager.alpha = headerAlpha
     }
 
     private fun setBottomPadding() {
-        val bottomBar = activityBinding?.bottomNav
-        val pad = bottomBar?.translationY?.minus(bottomBar.height) ?: 0f
-        val padding = max(
-            (-pad).toInt(),
-            view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0,
-        )
-        binding.bottomSheet.root.sheetBehavior?.peekHeight = 56.spToPx + padding
-        binding.bottomSheet.root.extensionFrameLayout?.binding?.fastScroller?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = -pad.toInt()
-        }
-        binding.bottomSheet.root.migrationFrameLayout?.binding?.fastScroller?.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = -pad.toInt()
-        }
-        binding.sourceRecycler.updatePaddingRelative(
-            bottom = (
-                activityBinding?.bottomNav?.height
-                    ?: view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0
-                ) + 58.spToPx,
-        )
+        val insets = view?.rootWindowInsetsCompat?.getInsets(systemBars())
+        binding.floatingPanel.place(activityBinding?.bottomNav, insets?.top ?: 0, insets?.bottom ?: 0, isJoined = true)
+        binding.bottomSheet.root.sheetBehavior?.peekHeight = sheetHeaderHeight()
+        binding.sourceRecycler.updatePaddingRelative(bottom = collapsedSheetSpace)
     }
 
     override fun showSheet() {
@@ -600,6 +545,17 @@ class BrowseController :
             binding.bottomSheet.root.canExpand = true
             setBottomPadding()
             updateTitleAndMenu()
+            preparePagesWhenIdle()
+        }
+    }
+
+    /** Gets the sheet ready to be opened, at a moment when nothing is moving */
+    private fun preparePagesWhenIdle() {
+        viewScope.launch {
+            do {
+                delay(700L)
+            } while (isBindingInitialized && binding.sourceRecycler.scrollState != RecyclerView.SCROLL_STATE_IDLE)
+            if (isBindingInitialized && isControllerVisible) binding.bottomSheet.root.preparePages()
         }
     }
 
@@ -764,18 +720,27 @@ class BrowseController :
     /**
      * Called to update adapter containing sources.
      */
-    fun setSources(sources: List<IFlexible<*>>, lastUsed: SourceItem?) {
-        adapter?.updateDataSet(sources, false)
-        setLastUsedSource(lastUsed)
+    fun setSources(sources: List<SourceItem>, lastUsed: SourceItem?) {
+        // The ones kept from the last visit are usually still right
+        if (!sources.isSameAs(shownSources) || !listOfNotNull(lastUsed).isSameAs(listOfNotNull(shownLastUsed))) {
+            shownSources = sources
+            adapter?.updateDataSet(sources, false)
+            setLastUsedSource(lastUsed)
+        }
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false
         }
     }
 
+    /** Extensions that were updated have new instances of the same sources */
+    private fun List<SourceItem>.isSameAs(other: List<SourceItem>) =
+        this == other && indices.all { this[it].source === other[it].source }
+
     /**
      * Called to set the last used catalogue at the top of the view.
      */
     fun setLastUsedSource(item: SourceItem?) {
+        shownLastUsed = item
         adapter?.removeAllScrollableHeaders()
         if (item != null) {
             adapter?.addScrollableHeader(item)

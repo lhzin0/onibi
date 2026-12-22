@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="280dp"
+    android:height="152dp"
+    android:viewportWidth="280"
+    android:viewportHeight="152">
+    <path android:fillColor="@color/appwidget_secondary_container" android:pathData="M16,0h248a16,16 0 0 1 16,16v120a16,16 0 0 1 -16,16h-248a16,16 0 0 1 -16,-16v-120a16,16 0 0 1 16,-16z" />
+    <path android:fillAlpha="0.45" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M20,12h34a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-34a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M78,24h110a4,4 0 0 1 0,8h-110a4,4 0 0 1 0,-8z" />
+    <path android:fillAlpha="0.6" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M78,39h64a3,3 0 0 1 0,6h-64a3,3 0 0 1 0,-6z" />
+    <path android:fillAlpha="0.2" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M76,56h136a2,2 0 0 1 0,4h-136a2,2 0 0 1 0,-4z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M76,56h70a2,2 0 0 1 0,4h-70a2,2 0 0 1 0,-4z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M248,22a20,20 0 1 1 -0.01,0z" />
+    <path android:fillColor="@color/appwidget_secondary_container" android:pathData="M243,34v16l13,-8z" />
+    <path android:fillAlpha="0.45" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M20,80h34a8,8 0 0 1 8,8v44a8,8 0 0 1 -8,8h-34a8,8 0 0 1 -8,-8v-44a8,8 0 0 1 8,-8z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M78,92h110a4,4 0 0 1 0,8h-110a4,4 0 0 1 0,-8z" />
+    <path android:fillAlpha="0.6" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M78,107h64a3,3 0 0 1 0,6h-64a3,3 0 0 1 0,-6z" />
+    <path android:fillAlpha="0.2" android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M76,124h136a2,2 0 0 1 0,4h-136a2,2 0 0 1 0,-4z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M76,124h70a2,2 0 0 1 0,4h-70a2,2 0 0 1 0,-4z" />
+    <path android:fillColor="@color/appwidget_on_secondary_container" android:pathData="M248,90a20,20 0 1 1 -0.01,0z" />
+    <path android:fillColor="@color/appwidget_secondary_container" android:pathData="M243,102v16l13,-8z" />
+</vector>

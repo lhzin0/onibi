@@ -10,7 +10,7 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:minHeight="72dp"
-        android:background="@drawable/list_item_selector">
+        android:background="@drawable/transparent_item_selector">
 
         <com.google.android.material.progressindicator.LinearProgressIndicator
             android:id="@+id/install_progress"
@@ -32,7 +32,7 @@
             android:id="@+id/source_image"
             android:layout_width="72dp"
             android:layout_height="72dp"
-            android:padding="12dp"
+            android:padding="14dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -43,11 +43,12 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
             android:textAppearance="?textAppearanceBodyMedium"
-            android:textSize="14sp"
+            android:textColor="?attr/colorOnBackground"
+            android:textSize="15sp"
             app:layout_constraintBottom_toTopOf="@id/version"
             app:layout_constraintEnd_toStartOf="@id/button_layout"
             app:layout_constraintStart_toEndOf="@id/source_image"
@@ -56,41 +57,26 @@
             tools:text="Batoto" />
 
         <TextView
-            android:id="@+id/lang"
-            style="?textAppearanceBodySmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:layout_marginEnd="4dp"
-            app:layout_constraintHorizontal_bias="0.0"
-            app:layout_constraintVertical_bias="0.0"
-            app:layout_constraintHorizontal_chainStyle="packed"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toEndOf="@id/source_image"
-            app:layout_constraintEnd_toStartOf="@id/version"
-            app:layout_constraintTop_toBottomOf="@+id/ext_title"
-            tools:text="English"
-            tools:visibility="visible" />
-
-        <TextView
             android:id="@+id/version"
             style="?textAppearanceBodySmall"
-            android:layout_width="wrap_content"
+            android:textColor="@color/panel_secondary_text"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginEnd="8dp"
             android:maxLines="1"
-            android:ellipsize="middle"
+            android:ellipsize="end"
             app:layout_constraintTop_toBottomOf="@+id/ext_title"
             app:layout_constraintBottom_toTopOf="@id/line3"
-            app:layout_constraintStart_toEndOf="@id/lang"
-            app:layout_constraintEnd_toStartOf="@id/date"
-            tools:text="Version • " />
+            app:layout_constraintStart_toEndOf="@id/source_image"
+            app:layout_constraintEnd_toStartOf="@id/button_layout"
+            tools:text="English • 1.4.2" />
 
         <LinearLayout
             android:id="@+id/line3"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginBottom="8dp"
-            android:layout_marginEnd="4dp"
+            android:layout_marginEnd="8dp"
             android:orientation="vertical"
             app:layout_constraintTop_toBottomOf="@id/version"
             app:layout_constraintBottom_toBottomOf="parent"
@@ -104,32 +90,11 @@
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="?attr/colorError"
+                android:textColor="@color/panel_secondary_text"
                 android:textSize="12sp"
                 tools:text="Warning" />
 
-            <TextView
-                android:id="@+id/repo_name"
-                style="?textAppearanceBodySmall"
-                android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:ellipsize="end"
-                android:maxLines="1"
-                tools:text="Keiyoushi" />
         </LinearLayout>
-
-        <TextView
-            android:id="@+id/date"
-            style="?textAppearanceBodySmall"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:maxLines="1"
-            android:ellipsize="start"
-            app:layout_constrainedWidth="true"
-            app:layout_constraintTop_toBottomOf="@+id/ext_title"
-            app:layout_constraintStart_toEndOf="@id/version"
-            app:layout_constraintEnd_toStartOf="@id/button_layout"
-            tools:text="Updated 5 days ago" />
 
         <androidx.constraintlayout.widget.ConstraintLayout
             android:id="@+id/button_layout"
@@ -162,6 +127,14 @@
                 android:id="@+id/ext_button"
                 style="@style/Widget.Tachiyomi.Button.OutlinedButton"
                 app:strokeColor="@android:color/transparent"
+                android:minWidth="48dp"
+                android:paddingStart="14dp"
+                android:paddingEnd="14dp"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="20dp"
+                app:iconTint="@color/ext_button_text_selector"
+                android:textSize="13sp"
                 android:textAllCaps="false"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"

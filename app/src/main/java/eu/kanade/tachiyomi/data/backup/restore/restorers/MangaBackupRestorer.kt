@@ -30,6 +30,7 @@ import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.SetExcludedScanlators
+import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.track.interactor.GetTrack
 import yokai.domain.track.interactor.InsertTrack
@@ -51,6 +52,7 @@ class MangaBackupRestorer(
     private val upsertHistory: UpsertHistory = Injekt.get(),
     private val getTrack: GetTrack = Injekt.get(),
     private val insertTrack: InsertTrack = Injekt.get(),
+    private val setMangaNotes: SetMangaNotes = Injekt.get(),
 ) {
     // Categories don't change while a restore is running (they're restored up-front, before any
     // manga), so fetch them once per restore instead of once per manga.
@@ -118,6 +120,7 @@ class MangaBackupRestorer(
                     customManga,
                 )
             }
+            manga.id?.let { setMangaNotes.awaitIfEmpty(it, backupManga.notes) }
         } catch (e: Exception) {
             onError(manga, e)
         }
@@ -176,7 +179,8 @@ class MangaBackupRestorer(
      * along with every chapter the manga now has.
      */
     private suspend fun restoreChapters(manga: Manga, chapters: List<Chapter>): Pair<List<Chapter>, List<Chapter>> {
-        val dbChapters = getChapter.awaitAll(manga)
+        // Those of hidden scanlators as well, or they'd be inserted again
+        val dbChapters = getChapter.awaitAllUnfiltered(manga.id!!)
 
         // Backups can contain the same chapter url more than once (e.g. re-exported after a
         // partial restore). Without deduping, every duplicate that doesn't match an existing
@@ -283,7 +287,8 @@ class MangaBackupRestorer(
             if (dbHistory != null) {
                 dbHistory.apply {
                     last_read = max(lastRead, dbHistory.last_read)
-                    time_read = max(readDuration, dbHistory.time_read)
+                    // This is added to what's already there
+                    time_read = max(readDuration - dbHistory.time_read, 0L)
                 }
             } else {
                 History.create().apply {

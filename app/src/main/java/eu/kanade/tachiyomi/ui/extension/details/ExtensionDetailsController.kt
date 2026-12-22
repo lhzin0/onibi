@@ -35,13 +35,16 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.preferenceKey
 import eu.kanade.tachiyomi.source.sourcePreferences
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
 import eu.kanade.tachiyomi.ui.setting.DSL
+import eu.kanade.tachiyomi.ui.setting.PreferenceCardDecoration
 import eu.kanade.tachiyomi.ui.setting.addThenInit
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.iconRes
 import eu.kanade.tachiyomi.ui.setting.iconTint
 import eu.kanade.tachiyomi.ui.setting.onChange
+import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -66,6 +69,7 @@ import yokai.util.lang.getString
 @SuppressLint("RestrictedApi")
 class ExtensionDetailsController(bundle: Bundle? = null) :
     BaseCoroutineController<ExtensionDetailControllerBinding, ExtensionDetailsPresenter>(bundle),
+    SmallToolbarInterface,
     PreferenceManager.OnDisplayPreferenceDialogListener,
     DialogPreference.TargetFragment {
 
@@ -120,7 +124,11 @@ class ExtensionDetailsController(bundle: Bundle? = null) :
         val isMultiLangSingleSource = multiSource && extension.sources.map { it.name }.distinct().size == 1
         val languages = preferences.enabledLanguages().get()
 
+        // Sources with options of their own get a card for themselves
+        var startsCard = true
         for (source in extension.sources.sortedByDescending { it.isLangEnabled(languages) }) {
+            if (startsCard || source is ConfigurableSource) screen.preferenceCategory { }
+            startsCard = source is ConfigurableSource
             addPreferencesForSource(screen, source, multiSource, isMultiLangSingleSource)
         }
 
@@ -144,7 +152,7 @@ class ExtensionDetailsController(bundle: Bundle? = null) :
             extHeaderAdapter,
             PreferenceGroupAdapter(screen),
         )
-        binding.extensionPrefsRecycler.addItemDecoration(ExtensionSettingsDividerItemDecoration(context))
+        binding.extensionPrefsRecycler.addItemDecoration(PreferenceCardDecoration(context))
     }
 
     override fun onDestroyView(view: View) {
@@ -312,7 +320,7 @@ class ExtensionDetailsController(bundle: Bundle? = null) :
             // Reparent the preferences
             while (newScreen.preferenceCount != 0) {
                 val pref = newScreen.getPreference(0)
-                pref.isIconSpaceReserved = true
+                pref.isIconSpaceReserved = false
                 pref.fragment = "source_${source.id}"
                 pref.order = Int.MAX_VALUE
                 pref.preferenceDataStore = dataStore

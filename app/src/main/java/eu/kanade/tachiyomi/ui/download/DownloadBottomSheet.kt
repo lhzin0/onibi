@@ -7,9 +7,7 @@ import android.view.MenuItem
 import android.widget.LinearLayout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FileDownloadOff
-import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isInvisible
-import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -20,17 +18,14 @@ import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.DownloadBottomSheetBinding
 import eu.kanade.tachiyomi.ui.extension.ExtensionDividerItemDecoration
-import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.recents.RecentsController
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.view.collapse
-import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.hide
 import eu.kanade.tachiyomi.util.view.isCollapsed
 import eu.kanade.tachiyomi.util.view.isExpanded
 import eu.kanade.tachiyomi.util.view.isHidden
-import eu.kanade.tachiyomi.util.view.toolbarHeight
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -85,14 +80,6 @@ class DownloadBottomSheet @JvmOverloads constructor(
         this.controller = controller
         updateDLTitle()
 
-        val headerHeight = (activity as? MainActivity)?.toolbarHeight ?: 0
-        binding.recyclerLayout.doOnApplyWindowInsetsCompat { v, windowInsets, _ ->
-            v.updateLayoutParams<MarginLayoutParams> {
-                topMargin = windowInsets.getInsets(systemBars()).top +
-                    (controller.toolbarHeight ?: headerHeight) -
-                    binding.sheetLayout.height
-            }
-        }
         binding.sheetLayout.setOnClickListener {
             if (!sheetBehavior.isExpanded()) {
                 sheetBehavior?.expand()

@@ -99,10 +99,12 @@ import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.custom.model.CustomMangaInfo
 import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.manga.interactor.GetRelatedMangaCache
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.InvalidateRelatedMangaCache
 import yokai.domain.manga.interactor.SetExcludedScanlators
+import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.SetRelatedMangaCache
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
@@ -142,6 +144,8 @@ class MangaDetailsPresenter(
     private val updateManga: UpdateManga by injectLazy()
     private val setExcludedScanlators: SetExcludedScanlators by injectLazy()
     private val getExcludedScanlators: GetExcludedScanlators by injectLazy()
+    private val getMangaNotes: GetMangaNotes by injectLazy()
+    private val setMangaNotes: SetMangaNotes by injectLazy()
     private val sourcePreferences: SourcePreferences by injectLazy()
     private val uiPreferences: UiPreferences by injectLazy()
     private val getRelatedMangaCache: GetRelatedMangaCache by injectLazy()
@@ -210,6 +214,10 @@ class MangaDetailsPresenter(
     var excludedScanlators: Set<String> = emptySet()
         private set
 
+    /** What the user wrote about this manga */
+    var notes: String = ""
+        private set
+
     var allCategories: List<Category> = emptyList()
         private set
 
@@ -245,6 +253,14 @@ class MangaDetailsPresenter(
 
         runBlocking {
             tracks = getTrack.awaitAllByMangaId(mangaId)
+            notes = getMangaNotes.await(mangaId)
+        }
+    }
+
+    fun saveNotes(text: String) {
+        presenterScope.launchNonCancellableIO {
+            notes = setMangaNotes.await(mangaId, text)
+            withUIContext { view?.updateNotes() }
         }
     }
 

@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.inflate
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setText
+import eu.kanade.tachiyomi.widget.hideIconsIfNarrow
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import android.R as AR
@@ -47,14 +48,18 @@ class ExtensionDetailsHeaderAdapter(private val presenter: ExtensionDetailsPrese
     inner class HeaderViewHolder(private val view: View) : RecyclerView.ViewHolder(view) {
         fun bind() {
             val binding = ExtensionDetailHeaderBinding.bind(view)
+            hideIconsIfNarrow(binding.extensionUninstallButton, binding.extensionAppInfoButton)
             val extension = presenter.extension ?: return
             val context = view.context
 
             (extension.icon ?: extension.getApplicationIcon(context))?.let { binding.extensionIcon.setImageDrawable(it) }
             binding.extensionTitle.text = extension.name
-            binding.extensionVersion.text = context.getString(MR.strings.version_, extension.versionName)
-            binding.extensionLang.text =
-                context.getString(MR.strings.language_, LocaleHelper.getSourceDisplayName(extension.lang, context))
+            binding.extensionVersion.text = extension.versionName
+            binding.extensionVersion.contentDescription =
+                context.getString(MR.strings.version_, extension.versionName)
+            val language = LocaleHelper.getSourceDisplayName(extension.lang, context)
+            binding.extensionLang.text = language
+            binding.extensionLang.contentDescription = context.getString(MR.strings.language_, language)
             val warning = extension.contentWarning.label
             binding.extensionNsfw.isVisible = warning != null
             if (warning != null) {

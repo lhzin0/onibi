@@ -388,6 +388,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     // TODO: SourcePref
     fun extensionUpdatesCount() = preferenceStore.getInt("ext_updates_count", 0)
 
+    fun weeklySummaryNotification() = preferenceStore.getBoolean("weekly_summary_notification", false)
+
     fun showUpdatedTime() = preferenceStore.getBoolean(Keys.showUpdatedTime, false)
 
     fun sortFetchedTime() = preferenceStore.getBoolean("sort_fetched_time", false)

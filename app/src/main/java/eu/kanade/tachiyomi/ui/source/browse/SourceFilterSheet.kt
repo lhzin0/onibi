@@ -10,7 +10,6 @@ import androidx.core.content.withStyledAttributes
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.ConcatAdapter
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -83,7 +82,7 @@ class SourceFilterSheet(
 
         binding.cardView.doOnApplyWindowInsetsCompat { _, insets, _ ->
             binding.cardView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                val fullHeight = activity.window.decorView.height
+                val fullHeight = availableHeight
                 matchConstraintMaxHeight =
                     fullHeight - insets.getInsets(systemBars()).top - binding.titleLayout.height - 75.dpToPx
             }
@@ -95,11 +94,8 @@ class SourceFilterSheet(
         val headerHeight = array.getDimensionPixelSize(0, 0)
         array.recycle()
         binding.root.doOnApplyWindowInsetsCompat { _, insets, _ ->
-            binding.titleLayout.updatePaddingRelative(
-                bottom = insets.getInsets(systemBars()).bottom,
-            )
             binding.titleLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                height = headerHeight + binding.titleLayout.paddingBottom
+                height = headerHeight
             }
             setCardViewMax(insets)
             revealCardOnce()
@@ -158,7 +154,7 @@ class SourceFilterSheet(
     }
 
     private fun setCardViewMax(insets: WindowInsetsCompat) {
-        val fullHeight = activity.window.decorView.height
+        val fullHeight = availableHeight
         val newHeight = fullHeight - insets.getInsets(systemBars()).top -
             binding.titleLayout.height - 75.dpToPx
         if ((binding.cardView.layoutParams as ConstraintLayout.LayoutParams).matchConstraintMaxHeight != newHeight) {
@@ -186,22 +182,14 @@ class SourceFilterSheet(
         val attrsArray = intArrayOf(AR.attr.actionBarSize)
         context.withStyledAttributes(null, attrsArray) {
             val headerHeight = getDimensionPixelSize(0, 0)
-            binding.titleLayout.updatePaddingRelative(
-                bottom = activity.window.decorView.rootWindowInsetsCompat
-                    ?.getInsets(systemBars())?.bottom ?: 0,
-            )
-
             binding.titleLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                height = headerHeight + binding.titleLayout.paddingBottom
+                height = headerHeight
             }
         }
     }
 
     private fun updateBottomButtons() {
-        val bottomSheet = binding.root.parent as View
-        val bottomSheetVisibleHeight = -bottomSheet.top + (activity.window.decorView.height - bottomSheet.height)
-
-        binding.titleLayout.translationY = bottomSheetVisibleHeight.toFloat()
+        binding.titleLayout.translationY = pinnedTranslationY()
     }
 
     override fun dismiss() = dismiss(triggerSearch = true)

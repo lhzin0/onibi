@@ -37,6 +37,7 @@ import yokai.domain.base.BasePreferences
 import yokai.domain.extension.interactor.TrustExtension
 import java.util.Date
 import java.util.Locale
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
 
 /**
@@ -65,7 +66,7 @@ class ExtensionManager(
      */
     private val installer by lazy { ExtensionInstaller(context) }
 
-    private val iconMap = mutableMapOf<String, Drawable>()
+    private val iconMap = ConcurrentHashMap<String, Drawable>()
 
     val downloadSharedFlow = installer.downloadSharedFlow
 
@@ -84,6 +85,9 @@ class ExtensionManager(
     fun getAppIconForSource(source: Source): Drawable? {
         return getAppIconForSource(source.id)
     }
+
+    /** The icon if it was already loaded, which takes too long to do while drawing */
+    fun getLoadedAppIconForSource(source: Source): Drawable? = getPackageName(source.id)?.let(iconMap::get)
 
     fun getPackageName(sourceId: Long): String? =
         _installedExtensionsFlow.value

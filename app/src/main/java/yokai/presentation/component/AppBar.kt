@@ -2,6 +2,7 @@ package yokai.presentation.component
 
 import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.MoreVert
@@ -24,9 +25,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.R
 import kotlinx.collections.immutable.ImmutableList
 import yokai.i18n.MR
 
@@ -110,9 +114,14 @@ fun AppBarActions(
             }
         }
 
+        if (showMenu) PrepareWindowGlass()
         DropdownMenu(
             expanded = showMenu,
             onDismissRequest = { showMenu = false },
+            modifier = Modifier.windowGlass(R.dimen.floating_menu_corner),
+            shape = RoundedCornerShape(dimensionResource(R.dimen.floating_menu_corner)),
+            containerColor = Color.Transparent,
+            shadowElevation = 0.dp,
         ) {
             overflowActions.map {
                 DropdownMenuItem(

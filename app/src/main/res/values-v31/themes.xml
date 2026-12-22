@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <style name="Theme.Tachiyomi.Monet">
+        <item name="colorFloatingSurface">@color/monet_floating_surface</item>
         <item name="colorPrimary">@color/monet_primary</item>
         <item name="colorOnPrimary">@color/monet_on_primary</item>
         <item name="colorPrimaryInverse">@color/monet_primary_inverse</item>

@@ -7,7 +7,6 @@ import android.app.assist.AssistContent
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -51,7 +50,6 @@ import androidx.core.net.toUri
 import androidx.core.text.buildSpannedString
 import androidx.core.text.inSpans
 import androidx.core.transition.addListener
-import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
@@ -82,6 +80,7 @@ import com.google.android.material.transition.platform.MaterialContainerTransfor
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.core.preference.toggle
 import eu.kanade.tachiyomi.data.coil.TachiyomiImageDecoder
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
@@ -115,6 +114,7 @@ import eu.kanade.tachiyomi.ui.reader.viewer.pager.L2RPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.R2LPagerViewer
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.VerticalPagerViewer
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.AutoScrollStepper
 import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.WebtoonViewer
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
@@ -123,11 +123,9 @@ import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.DeviceUtil.LegacyCutoutMode
 import eu.kanade.tachiyomi.util.system.ThemeUtil
-import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.e
-import eu.kanade.tachiyomi.util.system.getBottomGestureInsets
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.hasSideNavBar
 import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
@@ -140,7 +138,6 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
-import eu.kanade.tachiyomi.util.system.spToPx
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.collapse
 import eu.kanade.tachiyomi.util.view.compatToolTipText
@@ -183,6 +180,7 @@ import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.time.Duration.Companion.seconds
 import android.R as AR
 
 /**
@@ -194,6 +192,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     val viewModel by viewModels<ReaderViewModel>()
 
     val scope = lifecycleScope
+
+    /** Whether auto scroll is on, even if paused */
+    private var isAutoScrollOpen = false
+    private val hideAutoScrollBar = Runnable {
+        val bar = binding.autoScroll.root
+        bar.animate().alpha(0f).setDuration(200L).withEndAction { bar.isVisible = false }
+    }
 
     /**
      * Viewer used to display the pages (pager, webtoon, ...).
@@ -274,6 +279,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         private const val PAGE_FLASH_BLACK = 2
         private const val PAGE_FLASH_DURATION_MS = 60L
         private const val PAGE_FLASH_MIN_GAP_MS = 400L
+        private const val AUTO_SCROLL_BAR_DURATION = 2500L
 
         const val SHIFT_DOUBLE_PAGES = "shiftingDoublePages"
         const val SHIFTED_PAGE_INDEX = "shiftedPageIndex"
@@ -338,12 +344,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
         wic.isAppearanceLightStatusBars = lightStatusBar
         wic.isAppearanceLightNavigationBars = lightStatusBar
-
-        binding.appBar.setBackgroundColor(contextCompatColor(R.color.surface_alpha))
-        ViewCompat.setBackgroundTintList(
-            binding.readerNav.root,
-            ColorStateList.valueOf(contextCompatColor(R.color.surface_alpha)),
-        )
 
         backPressedCallback = object : OnBackPressedCallback(enabled = true) {
             override fun handleOnBackPressed() {
@@ -494,7 +494,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                                 anchorGravity = Gravity.TOP or Gravity.CENTER
                                 width = (binding.root.width - hingeGapSize) / 2 - 24.dpToPx
                             }
-                            binding.chaptersSheet.root.updateLayoutParams<CoordinatorLayout.LayoutParams> {
+                            binding.readerPanel.updateLayoutParams<CoordinatorLayout.LayoutParams> {
                                 gravity = Gravity.END
                                 width = (binding.root.width - hingeGapSize) / 2
                             }
@@ -646,12 +646,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         )
         with(binding.readerNav) {
             listOf(leftPageText, rightPageText).forEach {
-                it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    val isCurrent = (viewer is R2LPagerViewer && !binding.readerNav.pageSeekbar.isVertical).xor(
-                        it === leftPageText,
-                    )
-                    width = if (isDoublePage && isCurrent) 48.spToPx else 32.spToPx
-                }
+                val isCurrent = (viewer is R2LPagerViewer && !binding.readerNav.pageSeekbar.isVertical).xor(
+                    it === leftPageText,
+                )
+                it.minWidth = if (isDoublePage && isCurrent) 48.dpToPx else 32.dpToPx
             }
         }
     }
@@ -719,7 +717,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         if (vertical) {
             binding.readerNav.root.updatePaddingRelative(2.dpToPx, 12.dpToPx, 2.dpToPx, 12.dpToPx)
         } else {
-            binding.readerNav.root.updatePaddingRelative(12.dpToPx, 6.dpToPx, 12.dpToPx, 6.dpToPx)
+            binding.readerNav.root.updatePaddingRelative(8.dpToPx, 4.dpToPx, 8.dpToPx, 4.dpToPx)
         }
         binding.readerNav.root.updateLayoutParams<FrameLayout.LayoutParams> {
             width = if (vertical) FrameLayout.LayoutParams.WRAP_CONTENT else FrameLayout.LayoutParams.MATCH_PARENT
@@ -761,7 +759,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 rootHeight - binding.appBar.height - (
                     binding.chaptersSheet.root.sheetBehavior
                         ?.peekHeight ?: 0
-                    ) - 12.dpToPx
+                    ) - binding.readerPanel.bottomSpace
             val newHeight = (availableHeight * heightPercent / 100).coerceAtLeast(0)
             binding.readerNav.root.updateLayoutParams<FrameLayout.LayoutParams> {
                 if (height != newHeight) height = newHeight
@@ -821,6 +819,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 }
             webviewButton.isVisible =
                 ReaderBottomButton.WebView.isIn(enabledButtons)
+            autoScrollButton.isVisible = viewer is WebtoonViewer
             chaptersButton.isVisible =
                 ReaderBottomButton.ViewChapters.isIn(enabledButtons)
             shiftPageButton.isVisible =
@@ -978,11 +977,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun initializeMenu() {
         // Set binding.toolbar
         setSupportActionBar(binding.toolbar)
-        val primaryColor = ColorUtils.setAlphaComponent(
-            getResourceColor(R.attr.colorSurface),
-            200,
-        )
-        binding.appBar.setBackgroundColor(primaryColor)
         window.statusBarColor = Color.TRANSPARENT
         supportActionBar?.setDisplayHomeAsUpEnabled(true)
         binding.toolbar.navigationIcon?.setTint(getResourceColor(R.attr.actionBarTintColor))
@@ -1058,6 +1052,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 true
             }
 
+            autoScrollButton.setOnClickListener { startAutoScroll() }
+
             readingMode.setOnClickListener { readingMode ->
                 readingMode.popupMenu(
                     items = ReadingModeType.entries.map { it.flagValue to it.stringRes },
@@ -1066,6 +1062,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                     viewModel.setMangaReadingMode(itemId)
                 }
             }
+        }
+
+        with(binding.autoScroll) {
+            autoScrollToggle.setOnClickListener { toggleAutoScroll() }
+            autoScrollSlower.setOnClickListener { changeAutoScrollSpeed(-1) }
+            autoScrollFaster.setOnClickListener { changeAutoScrollSpeed(1) }
+            autoScrollStop.setOnClickListener { closeAutoScroll() }
         }
 
         listOf(preferences.cropBorders(), preferences.cropBordersWebtoon())
@@ -1190,7 +1193,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = !menuVisible
         if (!menuVisible) binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.hide()
         binding.chaptersSheet.root.sheetBehavior?.isGestureInsetBottomIgnored = true
-        val peek = 50.dpToPx
+        binding.chaptersSheet.root.sheetBehavior?.peekHeight = 56.dpToPx
         lastVis = window.decorView.rootWindowInsetsCompat?.isVisible(statusBars()) ?: false
         var firstPass = true
         binding.readerLayout.doOnApplyWindowInsetsCompat { _, insets, _ ->
@@ -1218,33 +1221,26 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 leftMargin = systemInsets.left
                 rightMargin = systemInsets.right
             }
-            binding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = systemInsets.top
+            val sideMargin = 12.dpToPx
+            val leftCutout = cutOutInsets?.safeInsetLeft ?: 0
+            val rightCutout = cutOutInsets?.safeInsetRight ?: 0
+            binding.toolbarCard.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                topMargin = systemInsets.top + 8.dpToPx
+                leftMargin = sideMargin + leftCutout
+                rightMargin = sideMargin + rightCutout
             }
-            binding.chaptersSheet.chaptersBottomSheet.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = systemInsets.left
-                rightMargin = systemInsets.right
-                height = 280.dpToPx + systemInsets.bottom
+            binding.readerPanel.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                leftMargin = sideMargin + max(systemInsets.left, leftCutout)
+                rightMargin = sideMargin + max(systemInsets.right, rightCutout)
             }
-            binding.toolbar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = cutOutInsets?.safeInsetLeft ?: 0
-                rightMargin = cutOutInsets?.safeInsetRight ?: 0
-            }
-            binding.chaptersSheet.topbarLayout.updatePadding(
-                left = cutOutInsets?.safeInsetLeft ?: 0,
-                right = cutOutInsets?.safeInsetRight ?: 0,
-            )
-            binding.chaptersSheet.chapterRecycler.updatePadding(
-                left = cutOutInsets?.safeInsetLeft ?: 0,
-                right = cutOutInsets?.safeInsetRight ?: 0,
-            )
+            binding.readerPanel.place(null, systemInsets.top, systemInsets.bottom)
             binding.navLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                leftMargin = 12.dpToPx + max(systemInsets.left, cutOutInsets?.safeInsetLeft ?: 0)
-                rightMargin = 12.dpToPx + max(systemInsets.right, cutOutInsets?.safeInsetRight ?: 0)
+                leftMargin = sideMargin + max(systemInsets.left, leftCutout)
+                rightMargin = sideMargin + max(systemInsets.right, rightCutout)
             }
-            binding.chaptersSheet.root.sheetBehavior?.peekHeight =
-                peek + insets.getBottomGestureInsets()
-            binding.chaptersSheet.chapterRecycler.updatePaddingRelative(bottom = systemInsets.bottom)
+            binding.autoScroll.root.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = systemInsets.bottom + 16.dpToPx
+            }
             val noInsetForFullScreen = fullscreen && !isSplitScreen
             // Since targetSdk 35+ the window always draws into the display cutout regardless of
             // LAYOUT_IN_DISPLAY_CUTOUT_MODE_NEVER, so the cutout has to be avoided via padding when
@@ -1368,6 +1364,72 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
     }
 
+    private fun startAutoScroll() {
+        val autoScroll = (viewer as? WebtoonViewer)?.autoScroll ?: return
+        setMenuVisibility(false)
+        isAutoScrollOpen = true
+        autoScroll.speed = readerPreferences.autoScrollSpeed().get()
+        autoScroll.start()
+        updateAutoScrollBar()
+        if (!readerPreferences.autoScrollHintShown().get()) {
+            readerPreferences.autoScrollHintShown().set(true)
+            toast(MR.strings.auto_scroll_hint)
+        }
+    }
+
+    /** @return whether auto scroll was there to be paused or resumed */
+    fun toggleAutoScroll(): Boolean {
+        val autoScroll = (viewer as? WebtoonViewer)?.autoScroll ?: return false
+        if (!isAutoScrollOpen) return false
+        if (autoScroll.isRunning) autoScroll.stop() else autoScroll.start()
+        updateAutoScrollBar()
+        return true
+    }
+
+    private fun pauseAutoScroll() {
+        if ((viewer as? WebtoonViewer)?.autoScroll?.isRunning == true) toggleAutoScroll()
+    }
+
+    fun closeAutoScroll() {
+        if (!isAutoScrollOpen) return
+        isAutoScrollOpen = false
+        (viewer as? WebtoonViewer)?.autoScroll?.stop()
+        updateAutoScrollBar()
+    }
+
+    private fun changeAutoScrollSpeed(change: Int) {
+        val autoScroll = (viewer as? WebtoonViewer)?.autoScroll ?: return
+        autoScroll.speed = (autoScroll.speed + change).coerceIn(AutoScrollStepper.MIN_SPEED, AutoScrollStepper.MAX_SPEED)
+        readerPreferences.autoScrollSpeed().set(autoScroll.speed)
+        updateAutoScrollBar()
+    }
+
+    /** Shows the controls while paused, and for a moment after each change while scrolling */
+    private fun updateAutoScrollBar() {
+        val bar = binding.autoScroll.root
+        bar.removeCallbacks(hideAutoScrollBar)
+        bar.animate().cancel()
+        val autoScroll = (viewer as? WebtoonViewer)?.autoScroll
+        if (!isAutoScrollOpen || autoScroll == null) {
+            bar.isVisible = false
+            return
+        }
+        bar.isVisible = true
+        bar.alpha = 1f
+        with(binding.autoScroll) {
+            autoScrollToggle.setImageResource(
+                if (autoScroll.isRunning) R.drawable.ic_pause_24dp else R.drawable.ic_play_arrow_24dp,
+            )
+            autoScrollToggle.contentDescription =
+                getString(if (autoScroll.isRunning) MR.strings.pause else MR.strings.resume)
+            autoScrollSpeed.text = autoScroll.speed.toString()
+            autoScrollSlower.isEnabled = autoScroll.speed > AutoScrollStepper.MIN_SPEED
+            autoScrollFaster.isEnabled = autoScroll.speed < AutoScrollStepper.MAX_SPEED
+            listOf(autoScrollSlower, autoScrollFaster).forEach { it.alpha = if (it.isEnabled) 1f else 0.4f }
+        }
+        if (autoScroll.isRunning) bar.postDelayed(hideAutoScrollBar, AUTO_SCROLL_BAR_DURATION)
+    }
+
     private fun showPageLayoutMenu() {
         with(binding.chaptersSheet.doublePage) {
             val config = (viewer as? PagerViewer)?.config
@@ -1416,7 +1478,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun setMenuVisibility(visible: Boolean, animate: Boolean = true) {
         val oldVisibility = menuVisible
         menuVisible = visible
-        if (visible) coroutine?.cancel()
+        if (visible) {
+            coroutine?.cancel()
+            closeAutoScroll()
+        }
         binding.viewerContainer.requestLayout()
         if (visible) {
             snackbar?.dismiss()
@@ -1518,6 +1583,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
         // Destroy previous viewer if there was one
         if (prevViewer != null) {
+            closeAutoScroll()
             prevViewer.destroy()
             binding.viewerContainer.removeAllViews()
         }
@@ -1564,8 +1630,20 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     override fun onPause() {
+        pauseAutoScroll()
         viewModel.flushReadTimer()
         super.onPause()
+    }
+
+    override fun onStop() {
+        super.onStop()
+        // It may have been opened from a widget, which wouldn't know about what was read otherwise
+        val app = applicationContext
+        launchIO {
+            // What was read is still being saved
+            delay(1.seconds)
+            with(TachiyomiWidgetManager()) { app.init() }
+        }
     }
 
     override fun onResume() {

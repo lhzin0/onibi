@@ -50,6 +50,10 @@ val buildTime: String by lazy {
     LocalDateTime.now(ZoneOffset.UTC).format(df)
 }
 
+// -PdailyBuild makes a debug build meant to be used rather than debugged: it installs over the
+// regular one, but runs as fast as a release and leaves out the tools that watch over the app.
+val isDailyBuild = project.hasProperty("dailyBuild")
+
 val supportedAbis = setOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64")
 
 // The Discord Social SDK license forbids redistribution, so the AAR is not in the repository.
@@ -96,6 +100,7 @@ android {
         getByName("debug") {
             applicationIdSuffix = ".debug"
             versionNameSuffix = "-d${commitCount}"
+            isDebuggable = !isDailyBuild
         }
         getByName("release") {
             isShrinkResources = true
@@ -157,7 +162,7 @@ android {
         }
         create("dev") {
             resourceConfigurations.clear()
-            resourceConfigurations.add("en")
+            resourceConfigurations.addAll(listOf("en", "pt-rBR"))
             dimension = "default"
         }
     }
@@ -205,7 +210,7 @@ dependencies {
     implementation(libs.rxrelay)
 
     // Chucker
-    debugImplementation(libs.chucker.library)
+    debugImplementation(if (isDailyBuild) libs.chucker.library.no.op else libs.chucker.library)
     releaseImplementation(libs.chucker.library.no.op)
     "nightlyImplementation"(libs.chucker.library.no.op)
     "betaImplementation"(libs.chucker.library.no.op)
@@ -289,7 +294,7 @@ dependencies {
 
     // For detecting memory leaks
     // REF: https://square.github.io/leakcanary/
-    debugImplementation(libs.leakcanary.android)
+    if (!isDailyBuild) debugImplementation(libs.leakcanary.android)
     implementation(libs.leakcanary.plumber)
 
     // Discord Partner SDK

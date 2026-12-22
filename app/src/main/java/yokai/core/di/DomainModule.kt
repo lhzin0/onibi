@@ -8,6 +8,7 @@ import yokai.data.history.HistoryRepositoryImpl
 import yokai.data.library.custom.CustomMangaRepositoryImpl
 import yokai.data.libraryUpdateError.LibraryUpdateErrorRepositoryImpl
 import yokai.data.manga.ExcludedScanlatorsRepositoryImpl
+import yokai.data.manga.MangaNotesRepositoryImpl
 import yokai.data.manga.MangaRepositoryImpl
 import yokai.data.manga.RelatedMangaCacheRepositoryImpl
 import yokai.data.source.browse.filter.SavedSearchRepositoryImpl
@@ -34,6 +35,7 @@ import yokai.domain.extension.repo.interactor.ReplaceExtensionRepo
 import yokai.domain.extension.repo.interactor.UpdateExtensionRepo
 import yokai.domain.history.HistoryRepository
 import yokai.domain.history.interactor.GetHistory
+import yokai.domain.history.interactor.GetWeeklySummary
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.library.custom.CustomMangaRepository
 import yokai.domain.library.custom.interactor.CreateCustomManga
@@ -42,15 +44,18 @@ import yokai.domain.library.custom.interactor.GetCustomManga
 import yokai.domain.library.custom.interactor.RelinkCustomManga
 import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
 import yokai.domain.manga.ExcludedScanlatorsRepository
+import yokai.domain.manga.MangaNotesRepository
 import yokai.domain.manga.MangaRepository
 import yokai.domain.manga.RelatedMangaCacheRepository
 import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.manga.interactor.GetRelatedMangaCache
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.InvalidateRelatedMangaCache
 import yokai.domain.manga.interactor.SetExcludedScanlators
+import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.SetRelatedMangaCache
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.recents.interactor.GetRecents
@@ -102,6 +107,10 @@ fun domainModule() = module {
     factory { SetRelatedMangaCache(get()) }
     factory { InvalidateRelatedMangaCache(get()) }
 
+    single<MangaNotesRepository> { MangaNotesRepositoryImpl(get()) }
+    factory { GetMangaNotes(get()) }
+    factory { SetMangaNotes(get()) }
+
     factory { SetMangaCategories(get()) }
 
     single<ChapterRepository> { ChapterRepositoryImpl(get()) }
@@ -113,6 +122,7 @@ fun domainModule() = module {
 
     single<HistoryRepository> { HistoryRepositoryImpl(get()) }
     factory { GetHistory(get()) }
+    factory { GetWeeklySummary(get()) }
     factory { UpsertHistory(get()) }
 
     single<LibraryUpdateErrorRepository> { LibraryUpdateErrorRepositoryImpl(get()) }

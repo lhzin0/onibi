@@ -16,5 +16,8 @@ class UiPreferences(private val preferenceStore: PreferenceStore) {
 
     fun hideChapterMissingCount() = preferenceStore.getBoolean("hide_chapter_missing_count", false)
 
+    /** See [eu.kanade.tachiyomi.widget.GlassLevel] */
+    fun glassLevel() = preferenceStore.getInt("glass_level", 2)
+
     fun expandRelatedMangas() = preferenceStore.getBoolean("expand_related_mangas", true)
 }

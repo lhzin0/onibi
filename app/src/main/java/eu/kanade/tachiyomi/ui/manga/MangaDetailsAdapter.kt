@@ -8,6 +8,7 @@ import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterAdapter
 import eu.kanade.tachiyomi.ui.manga.chapter.ChapterItem
@@ -43,6 +44,20 @@ class MangaDetailsAdapter(
         DecimalFormatSymbols()
             .apply { decimalSeparator = '.' },
     )
+
+    /** What the button to start reading says when [nextChapter] is the one it opens */
+    fun readingButtonText(nextChapter: Chapter?): String {
+        val context = controller.view?.context ?: recyclerView.context
+        nextChapter ?: return context.getString(MR.strings.all_chapters_read)
+        val started = nextChapter.last_page_read > 0
+        if (nextChapter.chapter_number <= 0) {
+            return context.getString(if (started) MR.strings.continue_reading else MR.strings.start_reading)
+        }
+        return context.getString(
+            if (started) MR.strings.continue_reading_chapter_ else MR.strings.start_reading_chapter_,
+            decimalFormat.format(nextChapter.chapter_number.toDouble()),
+        )
+    }
 
     fun setChapters(items: List<ChapterItem>?) {
         this.items = items ?: emptyList()
@@ -178,6 +193,7 @@ class MangaDetailsAdapter(
 
     interface MangaHeaderInterface {
         fun coverColor(): Int?
+        fun updateReadingButtonVisibility()
         fun pageBackgroundColor(): Int?
         fun accentColor(): Int?
         fun mangaPresenter(): MangaDetailsPresenter
@@ -197,6 +213,7 @@ class MangaDetailsAdapter(
         fun showCoverContextMenu(view: View)
         fun showTrackingSheet()
         fun showNextUpdateDialog()
+        fun openNotes()
         fun updateScroll()
         fun setFavButtonPopup(popupView: View)
         fun openRelatedManga(manga: eu.kanade.tachiyomi.domain.manga.models.Manga)

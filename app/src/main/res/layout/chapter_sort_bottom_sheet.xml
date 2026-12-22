@@ -4,7 +4,7 @@
     android:id="@+id/display_bottom_sheet"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bottom_sheet_rounded_background">
+    android:background="@drawable/bg_floating_panel">
 
     <androidx.core.widget.NestedScrollView
         android:id="@+id/settings_scroll_view"

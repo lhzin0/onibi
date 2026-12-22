@@ -76,6 +76,17 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      */
     val config = WebtoonConfig(scope)
 
+    val autoScroll = AutoScroll(
+        recycler,
+        hasMoreToLoad = {
+            when (val last = adapter.items.lastOrNull()) {
+                is ChapterTransition.Next -> last.to != null
+                else -> false
+            }
+        },
+        onEndReached = { activity.closeAutoScroll() },
+    )
+
     init {
         recycler.sidePaddingPercent = config.sidePadding
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) recycler.setItemViewCacheSize(RECYCLER_VIEW_CACHE_SIZE)
@@ -110,6 +121,7 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
             },
         )
         recycler.tapListener = f@{ event ->
+            if (activity.toggleAutoScroll()) return@f
             val viewPosition = IntArray(2)
             recycler.getLocationOnScreen(viewPosition)
             val viewPositionRelativeToWindow = IntArray(2)
@@ -194,6 +206,7 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      */
     override fun destroy() {
         super.destroy()
+        autoScroll.stop()
         scope.cancel()
     }
 

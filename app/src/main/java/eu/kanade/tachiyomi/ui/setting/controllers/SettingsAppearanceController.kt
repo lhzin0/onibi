@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.setting.controllers
 
 import android.annotation.SuppressLint
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
@@ -33,8 +34,12 @@ import eu.kanade.tachiyomi.util.system.matchingAppIcon
 import eu.kanade.tachiyomi.util.system.setAppIcon
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.moveRecyclerViewUp
+import eu.kanade.tachiyomi.widget.GlassLevel
+import eu.kanade.tachiyomi.widget.GlassSurface
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import uy.kohesive.injekt.injectLazy
+import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
 import yokai.presentation.settings.AppIconDialog
 import yokai.util.lang.getString
@@ -44,6 +49,8 @@ import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
 class SettingsAppearanceController : SettingsLegacyController() {
+
+    private val uiPreferences: UiPreferences by injectLazy()
 
     var lastThemeXLight: Int? = null
     var lastThemeXDark: Int? = null
@@ -113,6 +120,21 @@ class SettingsAppearanceController : SettingsLegacyController() {
                 defaultValue = false
 
                 onChange {
+                    (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
+                    true
+                }
+            }
+
+            intListPreference(activity) {
+                bindTo(uiPreferences.glassLevel())
+                titleRes = MR.strings.glass_effect
+                entriesRes = GlassLevel.entries.map { it.titleRes }.toTypedArray()
+                entryValues = GlassLevel.entries.map { it.prefValue }
+                // Blurring needs Android 12
+                isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+
+                onChange {
+                    GlassSurface.level = GlassLevel.fromPreference(it as Int)
                     (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
                     true
                 }

@@ -550,6 +550,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
         setNavBarColor(content.rootWindowInsetsCompat)
         binding.appBar.mainActivity = this
+        binding.bottomNav?.backdropSource = binding.controllerContainer
+        binding.toolbar.backdropSource = binding.controllerContainer
+        binding.cardView.backdropSource = binding.controllerContainer
         nav.isVisible = false
         content.doOnApplyWindowInsetsCompat { v, insets, _ ->
             setNavBarColor(insets)
@@ -571,9 +574,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             binding.appBar.updatePadding(
                 top = systemInsets.top,
             )
-            binding.bottomNav?.updatePadding(
-                bottom = systemInsets.bottom,
-            )
+            binding.bottomNav?.systemBottomInset = systemInsets.bottom
             binding.sideNav?.updatePadding(
                 left = 0,
                 right = 0,
@@ -1213,6 +1214,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 router.pushController(LibraryUpdateErrorController().withFadeTransaction())
             }
 
+            SHORTCUT_WEEKLY_SUMMARY -> {
+                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                router.pushController(StatsController(weeksAgo = 1).withFadeTransaction())
+            }
+
             Constants.SHORTCUT_MANGA -> {
                 val extras = intent.extras ?: return false
                 if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
@@ -1814,6 +1820,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         const val SHORTCUT_LIBRARY = "eu.kanade.tachiyomi.SHOW_LIBRARY"
         const val SHORTCUT_RECENTLY_UPDATED = "eu.kanade.tachiyomi.SHOW_RECENTLY_UPDATED"
         const val SHORTCUT_LIBRARY_UPDATE_ERRORS = "eu.kanade.tachiyomi.SHOW_LIBRARY_UPDATE_ERRORS"
+        const val SHORTCUT_WEEKLY_SUMMARY = "eu.kanade.tachiyomi.SHOW_WEEKLY_SUMMARY"
         const val SHORTCUT_RECENTLY_READ = "eu.kanade.tachiyomi.SHOW_RECENTLY_READ"
         const val SHORTCUT_BROWSE = "eu.kanade.tachiyomi.SHOW_BROWSE"
         const val SHORTCUT_DOWNLOADS = "eu.kanade.tachiyomi.SHOW_DOWNLOADS"

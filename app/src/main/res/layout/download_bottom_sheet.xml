@@ -6,8 +6,6 @@
     style="@style/BottomSheetDialogTheme"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@drawable/bottom_sheet_rounded_background"
-    android:backgroundTint="?colorPrimaryVariant"
     android:orientation="vertical"
     app:behavior_peekHeight="48sp"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
@@ -16,8 +14,6 @@
         android:id="@+id/sheet_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:background="@drawable/bottom_sheet_rounded_background"
-        android:backgroundTint="?attr/colorPrimaryVariant"
         android:orientation="vertical"
         app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintEnd_toEndOf="parent"
@@ -89,8 +85,7 @@
     <androidx.coordinatorlayout.widget.CoordinatorLayout
         android:id="@+id/recycler_layout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
-        android:background="?attr/background">
+        android:layout_height="match_parent">
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/dl_recycler"

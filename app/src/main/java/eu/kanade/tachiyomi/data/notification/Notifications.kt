@@ -94,6 +94,12 @@ object Notifications {
     const val CHANNEL_INCOGNITO_MODE = "incognito_mode_channel"
     const val ID_INCOGNITO_MODE = -701
 
+    /**
+     * Notification channel used for what was read in a week
+     */
+    const val CHANNEL_WEEKLY_SUMMARY = "weekly_summary_channel"
+    const val ID_WEEKLY_SUMMARY = -801
+
     private val deprecatedChannels = listOf(
         "backup_restore_channel",
         "library_channel",
@@ -203,6 +209,11 @@ object Notifications {
             ).apply {
                 lockscreenVisibility = Notification.VISIBILITY_SECRET
             },
+            NotificationChannel(
+                CHANNEL_WEEKLY_SUMMARY,
+                context.getString(MR.strings.weekly_summary),
+                NotificationManager.IMPORTANCE_LOW,
+            ),
             NotificationChannel(
                 CHANNEL_EXT_PROGRESS,
                 context.getString(MR.strings.updating_extensions),

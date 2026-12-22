@@ -1,0 +1,207 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/weekly_summary"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_marginBottom="@dimen/marginNormal"
+    android:background="@drawable/bg_settings_card"
+    android:orientation="vertical"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="4dp"
+        android:paddingEnd="4dp">
+
+        <ImageButton
+            android:id="@+id/previous_week"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/previous_week"
+            android:rotation="180"
+            android:src="@drawable/ic_chevron_right_24dp"
+            app:tint="?attr/colorOnBackground" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:gravity="center"
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_title"
+                style="?textAppearanceTitleMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="?attr/colorOnBackground"
+                tools:text="This week" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_dates"
+                style="?textAppearanceBodySmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:gravity="center"
+                android:textColor="@color/details_secondary_text"
+                tools:text="20 Dec – 26 Dec" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/next_week"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/next_week"
+            android:src="@drawable/ic_chevron_right_24dp"
+            app:tint="?attr/colorOnBackground" />
+    </LinearLayout>
+
+    <eu.kanade.tachiyomi.ui.more.stats.WeekBarsView
+        android:id="@+id/week_bars"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="12dp"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="12dp" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="14dp"
+        android:layout_marginEnd="8dp"
+        android:baselineAligned="false">
+
+        <LinearLayout style="@style/Widget.Tachiyomi.WeekFact">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_chapters"
+                style="@style/Widget.Tachiyomi.StatTile.Value"
+                android:gravity="center"
+                tools:text="18" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Tachiyomi.StatTile.Label"
+                android:gravity="center"
+                android:text="@string/chapters_read" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.Tachiyomi.WeekFact">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_duration"
+                style="@style/Widget.Tachiyomi.StatTile.Value"
+                android:gravity="center"
+                tools:text="3h 20min" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Tachiyomi.StatTile.Label"
+                android:gravity="center"
+                android:text="@string/reading_time" />
+        </LinearLayout>
+
+        <LinearLayout style="@style/Widget.Tachiyomi.WeekFact">
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_streak"
+                style="@style/Widget.Tachiyomi.StatTile.Value"
+                android:gravity="center"
+                tools:text="5" />
+
+            <com.google.android.material.textview.MaterialTextView
+                style="@style/Widget.Tachiyomi.StatTile.Label"
+                android:gravity="center"
+                android:text="@string/days_in_a_row" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.textview.MaterialTextView
+        android:id="@+id/week_comparison"
+        style="?textAppearanceBodyMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        android:gravity="center"
+        android:textColor="?attr/colorSecondary"
+        tools:text="4 chapters more than the week before" />
+
+    <LinearLayout
+        android:id="@+id/week_top"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="8dp"
+        android:layout_marginTop="10dp"
+        android:layout_marginEnd="8dp"
+        android:background="@drawable/bg_week_top"
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:padding="8dp">
+
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/week_top_cover"
+            android:layout_width="42dp"
+            android:layout_height="60dp"
+            android:background="@color/panel_card_surface"
+            android:importantForAccessibility="no"
+            android:scaleType="centerCrop"
+            app:shapeAppearanceOverlay="@style/ShapeAppearance.Tachiyomi.WeekCover" />
+
+        <LinearLayout
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="12dp"
+            android:layout_marginEnd="8dp"
+            android:layout_weight="1"
+            android:orientation="vertical">
+
+            <com.google.android.material.textview.MaterialTextView
+                style="?textAppearanceLabelMedium"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:text="@string/most_read_series"
+                android:textColor="?attr/colorSecondary" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_top_title"
+                style="?textAppearanceTitleSmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="2"
+                android:textColor="?attr/colorOnBackground"
+                tools:text="Title" />
+
+            <com.google.android.material.textview.MaterialTextView
+                android:id="@+id/week_top_chapters"
+                style="?textAppearanceBodySmall"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:textColor="@color/details_secondary_text"
+                tools:text="7 chapters" />
+        </LinearLayout>
+    </LinearLayout>
+
+    <com.google.android.material.materialswitch.MaterialSwitch
+        android:id="@+id/week_notification"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="6dp"
+        android:layout_marginEnd="16dp"
+        android:minHeight="48dp"
+        android:text="@string/notify_weekly_summary"
+        android:textAppearance="?textAppearanceBodyMedium"
+        android:textColor="?attr/colorOnBackground"
+        app:switchPadding="12dp" />
+</LinearLayout>

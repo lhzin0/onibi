@@ -11,7 +11,10 @@ import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.includeLangInName
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.system.launchUI
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.view.compatToolTipText
+import kotlinx.coroutines.Job
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import android.R as AR
@@ -20,6 +23,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
     BaseFlexibleViewHolder(view, adapter) {
 
     val binding = SourceItemBinding.bind(view)
+    private var iconJob: Job? = null
 
     init {
         binding.sourcePin.setOnClickListener {
@@ -68,11 +72,19 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
         }
 
         // Set circle letter image.
-        itemView.post {
-            val icon = source.icon()
-            when {
-                icon != null -> binding.sourceImage.setImageDrawable(icon)
-                item.source.id == LocalSource.ID -> binding.sourceImage.setImageResource(R.mipmap.ic_local_source)
+        iconJob?.cancel()
+        val loadedIcon = adapter.extensionManager.getLoadedAppIconForSource(source)
+        when {
+            source.id == LocalSource.ID -> binding.sourceImage.setImageResource(R.mipmap.ic_local_source)
+
+            loadedIcon != null -> binding.sourceImage.setImageDrawable(loadedIcon)
+
+            else -> {
+                binding.sourceImage.setImageDrawable(null)
+                iconJob = launchUI {
+                    val icon = withIOContext { source.icon() }
+                    binding.sourceImage.setImageDrawable(icon)
+                }
             }
         }
 

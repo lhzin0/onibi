@@ -7,14 +7,12 @@ import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
@@ -56,6 +54,7 @@ import uy.kohesive.injekt.api.get
 import yokai.domain.DialogHostState
 import yokai.i18n.MR
 import yokai.presentation.AppBarType
+import yokai.presentation.component.preference.PreferenceCard
 import yokai.presentation.component.preference.widget.TextPreferenceWidget
 import yokai.presentation.core.components.LinkIcon
 import yokai.presentation.core.enterAlwaysCollapsedAppBarScrollBehavior
@@ -132,25 +131,51 @@ class AboutScreen : Screen() {
                     state = listState,
                 ) {
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.whats_new_this_release),
-                            onPreferenceClick = {
-                                context.openInBrowser(if (BuildConfig.DEBUG) SOURCE_URL else RELEASE_URL)
-                            },
-                        )
+                        PreferenceCard(isFirst = true, isLast = false, modifier = Modifier.padding(top = 12.dp)) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.whats_new_this_release),
+                                onPreferenceClick = {
+                                    context.openInBrowser(if (BuildConfig.DEBUG) SOURCE_URL else RELEASE_URL)
+                                },
+                            )
+                        }
                     }
 
                     if (BuildConfig.INCLUDE_UPDATER) {
                         item {
-                            TextPreferenceWidget(
-                                title = stringResource(MR.strings.check_for_updates),
-                                onPreferenceClick = {
-                                    if (context.isOnline()) {
-                                        scope.launch {
-                                            context.checkVersion(dialogHostState, true)
+                            PreferenceCard(isFirst = false, isLast = false) {
+                                TextPreferenceWidget(
+                                    title = stringResource(MR.strings.check_for_updates),
+                                    onPreferenceClick = {
+                                        if (context.isOnline()) {
+                                            scope.launch {
+                                                context.checkVersion(dialogHostState, true)
+                                            }
+                                        } else {
+                                            context.toast(MR.strings.no_network_connection)
                                         }
-                                    } else {
-                                        context.toast(MR.strings.no_network_connection)
+                                    },
+                                )
+                            }
+                        }
+                    }
+
+                    item {
+                        PreferenceCard(isFirst = false, isLast = false) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.version),
+                                subtitle = getVersionName(),
+                                onPreferenceClick = {
+                                    val deviceInfo = CrashLogUtil(context.localeContext).getDebugInfo()
+                                    val clipboard = context.getSystemService<ClipboardManager>()!!
+                                    val appInfo = context.getString(MR.strings.app_info)
+                                    clipboard.setPrimaryClip(ClipData.newPlainText(appInfo, deviceInfo))
+                                    scope.launch {
+                                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                                            snackbarHostState.showSnackbar(
+                                                message = context.getString(MR.strings._copied_to_clipboard, appInfo),
+                                            )
+                                        }
                                     }
                                 },
                             )
@@ -158,36 +183,16 @@ class AboutScreen : Screen() {
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.version),
-                            subtitle = getVersionName(),
-                            onPreferenceClick = {
-                                val deviceInfo = CrashLogUtil(context.localeContext).getDebugInfo()
-                                val clipboard = context.getSystemService<ClipboardManager>()!!
-                                val appInfo = context.getString(MR.strings.app_info)
-                                clipboard.setPrimaryClip(ClipData.newPlainText(appInfo, deviceInfo))
-                                scope.launch {
-                                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                        snackbarHostState.showSnackbar(
-                                            message = context.getString(MR.strings._copied_to_clipboard, appInfo),
-                                        )
-                                    }
-                                }
-                            },
-                        )
+                        PreferenceCard(isFirst = false, isLast = true) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.build_time),
+                                subtitle = getFormattedBuildTime(dateFormat),
+                            )
+                        }
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.build_time),
-                            subtitle = getFormattedBuildTime(dateFormat),
-                        )
-                    }
-
-                    item {
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            HorizontalDivider()
-
+                        PreferenceCard(isFirst = true, isLast = false, modifier = Modifier.padding(top = 12.dp)) {
                             TextPreferenceWidget(
                                 title = stringResource(MR.strings.help_translate),
                                 onPreferenceClick = {
@@ -198,10 +203,12 @@ class AboutScreen : Screen() {
                     }
 
                     item {
-                        TextPreferenceWidget(
-                            title = stringResource(MR.strings.open_source_licenses),
-                            onPreferenceClick = { navigator.push(AboutLicenseScreen()) },
-                        )
+                        PreferenceCard(isFirst = false, isLast = true) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.open_source_licenses),
+                                onPreferenceClick = { navigator.push(AboutLicenseScreen()) },
+                            )
+                        }
                     }
 
                     item {

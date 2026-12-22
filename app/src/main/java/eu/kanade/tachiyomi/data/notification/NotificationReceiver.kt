@@ -547,6 +547,19 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
 
+        /** Returns [PendingIntent] that opens the statistics, on the week that just ended */
+        internal fun openWeeklySummaryPendingActivity(context: Context): PendingIntent {
+            val newIntent =
+                Intent(context, MainActivity::class.java).setPackage(context.packageName).setAction(MainActivity.SHORTCUT_WEEKLY_SUMMARY)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)
+            return PendingIntent.getActivity(
+                context,
+                0,
+                newIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        }
+
         /**
          * Returns [PendingIntent] that opens the library update errors screen.
          *

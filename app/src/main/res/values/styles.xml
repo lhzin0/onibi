@@ -68,6 +68,63 @@
         <item name="android:textColor">?attr/colorOnSecondary</item>
     </style>
 
+    <!-- As wide as the screen on phones, whose details have no other button to start reading -->
+    <style name="Widget.Tachiyomi.ReadingButton" parent="Theme.Widget.FAB">
+        <item name="android:layout_width">match_parent</item>
+        <item name="extendStrategy">match_parent</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.StatTile" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_settings_card</item>
+        <item name="android:gravity">center_vertical</item>
+        <item name="android:minHeight">72dp</item>
+        <item name="android:padding">12dp</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.StatTile.Icon" parent="">
+        <item name="android:layout_width">38dp</item>
+        <item name="android:layout_height">38dp</item>
+        <item name="android:background">@drawable/bg_settings_icon</item>
+        <item name="android:importantForAccessibility">no</item>
+        <item name="android:padding">8dp</item>
+        <item name="android:tint">?attr/colorSecondary</item>
+    </style>
+
+    <!-- One of the numbers side by side in the weekly summary -->
+    <style name="Widget.Tachiyomi.WeekFact" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:gravity">center_horizontal</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:padding">4dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Tachiyomi.WeekCover" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.StatTile.Value" parent="Widget.MaterialComponents.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:textAppearance">?textAppearanceTitleMedium</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.StatTile.Label" parent="Widget.MaterialComponents.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">3</item>
+        <item name="android:textAppearance">?textAppearanceBodySmall</item>
+        <item name="android:textColor">@color/details_secondary_text</item>
+    </style>
+
     <style name="Widget.Tachiyomi.ActionMode" parent="Widget.Material3.ActionMode">
         <item name="colorControlHighlight">?colorControlHighlight</item>
         <item name="background">?colorPrimaryVariant</item>
@@ -79,6 +136,7 @@
         <item name="switchPreferenceCompatStyle">@style/Widget.Tachiyomi.SwitchPreferenceCompat</item>
         <item name="android:textAppearanceListItem">@style/TextAppearance.Tachiyomi.ListItem</item>
         <item name="android:textAppearanceListItemSecondary">@style/TextAppearance.Tachiyomi.ListItemSecondary</item>
+        <item name="android:textColorSecondary">@color/settings_secondary_text</item>
     </style>
 
     <style name="Widget.Tachiyomi.SwitchPreferenceCompat" parent="Preference.SwitchPreferenceCompat.Material">
@@ -218,7 +276,7 @@
     </style>
 
     <style name="Widget.Yokai.AlertDialog" parent="MaterialAlertDialog.Material3">
-        <item name="backgroundTint">?attr/colorSurface</item>
+        <item name="backgroundTint">?attr/colorFloatingSurface</item>
     </style>
 
     <!--=================-->
@@ -248,6 +306,52 @@
         <item name="tabMode">fixed</item>
         <item name="tabIndicatorAnimationMode">elastic</item>
         <item name="tabIndicatorFullWidth">true</item>
+    </style>
+
+    <!-- Tabs of the floating panels: a pill inside a rounded track -->
+    <style name="Theme.Widget.Tabs.Panel" parent="Theme.Widget.Tabs.Highlight">
+        <item name="android:background">@drawable/bg_panel_card</item>
+        <item name="tabGravity">fill</item>
+        <item name="tabIndicatorGravity">stretch</item>
+        <item name="tabIndicator">@drawable/panel_tab_indicator</item>
+        <item name="tabIndicatorColor">?attr/colorSecondaryContainer</item>
+        <item name="tabIndicatorAnimationMode">linear</item>
+        <item name="tabTextColor">@color/panel_tab_text</item>
+        <item name="tabMinWidth">0dp</item>
+        <item name="tabMode">auto</item>
+        <item name="tabPaddingStart">12dp</item>
+        <item name="tabPaddingEnd">12dp</item>
+    </style>
+
+    <!-- Rows of the cards inside the floating panels -->
+    <style name="Widget.Tachiyomi.PanelCard" parent="">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:background">@drawable/bg_panel_card</item>
+        <item name="android:divider">@drawable/panel_card_divider</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:showDividers">middle</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.PanelSwitch" parent="Widget.Material3.CompoundButton.MaterialSwitch">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">56dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:paddingTop">8dp</item>
+        <item name="android:paddingBottom">8dp</item>
+        <item name="android:drawablePadding">16dp</item>
+        <item name="android:drawableTint">?attr/colorOnBackground</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.Button.PanelCardRow" parent="Widget.Tachiyomi.Button.PanelRow">
+        <item name="android:minHeight">56dp</item>
+        <item name="android:layout_marginTop">12dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="backgroundTint">@color/panel_card_surface</item>
+        <item name="cornerRadius">20dp</item>
     </style>
 
     <style name="Widget.Tachiyomi.Slider" parent="Widget.Material3.Slider">
@@ -315,9 +419,9 @@
     </style>
 
     <style name="Widget.Tachiyomi.BottomNavigationView" parent="Widget.Material3.BottomNavigationView">
-        <item name="itemPaddingBottom">10dp</item>
-        <item name="itemPaddingTop">10dp</item>
-        <item name="android:minHeight">68dp</item>
+        <item name="itemPaddingBottom">7dp</item>
+        <item name="itemPaddingTop">6dp</item>
+        <item name="android:minHeight">56dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_selector</item>
         <item name="itemRippleColor">@color/ripple_nav</item>
         <item name="itemTextColor">@color/bottom_nav_text_selector</item>
@@ -325,10 +429,25 @@
         <item name="android:background">?colorPrimaryVariant</item>
         <item name="tabBarIconColor">?tabBarIconColor</item>
         <item name="tabRippleColor">?colorControlHighlight</item>
+        <item name="itemIconSize">22dp</item>
+        <item name="itemActiveIndicatorStyle">@style/Widget.Tachiyomi.BottomNavigationView.Indicator</item>
+        <item name="itemTextAppearanceActive">@style/TextAppearance.Tachiyomi.BottomNavigationLabel</item>
+        <item name="itemTextAppearanceInactive">@style/TextAppearance.Tachiyomi.BottomNavigationLabel</item>
+        <item name="activeIndicatorLabelPadding">2dp</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.BottomNavigationView.Indicator" parent="Widget.Material3.BottomNavigationView.ActiveIndicator">
+        <item name="android:width">52dp</item>
+        <item name="android:height">28dp</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.BottomNavigationLabel" parent="TextAppearance.Material3.LabelMedium">
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0.01</item>
     </style>
 
     <style name="Widget.Tachiyomi.NavigationRail" parent="Widget.Material3.NavigationRailView">
-        <item name="android:minHeight">68dp</item>
+        <item name="android:minHeight">56dp</item>
         <item name="itemIconTint">@color/bottom_nav_item_selector</item>
         <item name="itemRippleColor">@color/ripple_nav</item>
         <item name="itemTextColor">@color/bottom_nav_text_selector</item>
@@ -367,6 +486,109 @@
         <item name="android:textColor">?attr/colorPrimary</item>
     </style>
 
+    <!-- Actions side by side in a floating panel -->
+    <style name="Widget.Tachiyomi.Button.PanelColumn" parent="Theme.Widget.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minHeight">44dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingStart">8dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+        <item name="iconGravity">textStart</item>
+        <item name="iconPadding">10dp</item>
+        <item name="iconSize">20dp</item>
+        <item name="backgroundTint">@color/panel_card_surface</item>
+        <item name="cornerRadius">22dp</item>
+        <item name="iconTint">?attr/colorSecondary</item>
+    </style>
+
+    <!-- Short facts at the top of a page -->
+    <style name="Widget.Tachiyomi.InfoChip" parent="Widget.MaterialComponents.TextView">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">32dp</item>
+        <item name="android:maxWidth">280dp</item>
+        <item name="android:background">@drawable/bg_info_chip</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:gravity">center</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingTop">6dp</item>
+        <item name="android:paddingEnd">14dp</item>
+        <item name="android:paddingBottom">6dp</item>
+        <item name="android:textAppearance">?textAppearanceLabelLarge</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.Button.InfoAction" parent="Widget.Tachiyomi.Button.PanelColumn">
+        <item name="android:minHeight">50dp</item>
+        <item name="android:textColor">?attr/colorSecondary</item>
+        <item name="backgroundTint">?attr/colorFloatingSurface</item>
+        <item name="cornerRadius">25dp</item>
+        <item name="iconPadding">8dp</item>
+    </style>
+
+    <!-- Choices inside a floating capsule -->
+    <style name="Widget.Tachiyomi.Button.CapsuleItem" parent="Theme.Widget.Button.TextButton">
+        <item name="android:layout_width">wrap_content</item>
+        <item name="android:layout_height">40dp</item>
+        <item name="android:checkable">true</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:paddingStart">14dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:textColor">@color/bottom_nav_text_selector</item>
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0.01</item>
+        <item name="backgroundTint">@color/capsule_item_background</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="iconSize">18dp</item>
+        <item name="iconTint">@color/bottom_nav_item_selector</item>
+        <item name="rippleColor">?colorControlHighlight</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.ReaderTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.ReaderSubtitle" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">12sp</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.CapsuleIcon" parent="">
+        <item name="android:layout_width">48dp</item>
+        <item name="android:layout_height">48dp</item>
+        <item name="android:background">?selectableItemBackgroundBorderless</item>
+        <item name="android:padding">12dp</item>
+        <item name="tint">?actionBarTintColor</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.Button.PanelRow" parent="Theme.Widget.Button.TextButton">
+        <item name="android:layout_width">match_parent</item>
+        <item name="android:layout_height">wrap_content</item>
+        <item name="android:minHeight">52dp</item>
+        <item name="android:gravity">start|center_vertical</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:maxLines">2</item>
+        <item name="android:paddingStart">20dp</item>
+        <item name="android:paddingEnd">44dp</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+        <item name="cornerRadius">0dp</item>
+        <item name="iconGravity">start</item>
+        <item name="iconPadding">16dp</item>
+        <item name="iconTint">?attr/colorOnBackground</item>
+    </style>
+
     <style name="Theme.Widget.ImageBorderless" parent="Widget.AppCompat.ImageButton">
         <item name="android:background">?selectableItemBackgroundBorderless</item>
         <item name="android:tint">?attr/colorSecondary</item>
@@ -402,8 +624,9 @@
         <item name="chipIconVisible">false</item>
         <item name="chipIconEnabled">false</item>
         <item name="chipIconTint">?attr/colorOnBackground</item>
-        <item name="chipStrokeColor">?attr/colorSecondary</item>
-        <item name="chipStrokeWidth">1dp</item>
+        <item name="chipBackgroundColor">?attr/colorFloatingSurface</item>
+        <item name="chipStrokeWidth">0dp</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
         <item name="closeIconEnabled">true</item>
         <item name="closeIconVisible">true</item>
         <item name="closeIcon">@drawable/ic_arrow_drop_down_24dp</item>

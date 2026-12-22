@@ -44,6 +44,7 @@ import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import eu.kanade.tachiyomi.util.chapter.chaptersAhead
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterRead
 import eu.kanade.tachiyomi.util.isLocal
@@ -88,6 +89,7 @@ import yokai.domain.storage.StorageManager
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
 import yokai.util.lang.getString
+import java.util.Collections
 import java.util.Date
 import java.util.concurrent.CancellationException
 
@@ -157,6 +159,13 @@ class ReaderViewModel(
      */
     private var finished = false
     private var chapterToDownload: Download? = null
+
+    /** Chapters queued by [downloadChaptersAhead] */
+    private val queuedAhead: MutableSet<Long?> = Collections.synchronizedSet(mutableSetOf())
+
+    /** The next chapter as of the last time that chapters were downloaded ahead */
+    @Volatile
+    private var downloadedAheadTo: Long? = null
 
     private val unfilteredChapterList by lazy {
         val manga = manga!!
@@ -558,10 +567,14 @@ class ReaderViewModel(
     private fun downloadNextChapters() {
         val manga = manga ?: return
         viewModelScope.launchNonCancellableIO {
-            if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return@launchNonCancellableIO
             val nextChapter = state.value.viewerChapters?.nextChapter?.chapter ?: return@launchNonCancellableIO
             val chaptersNumberToDownload = preferences.autoDownloadWhileReading().get()
             if (chaptersNumberToDownload == 0 || !manga.favorite) return@launchNonCancellableIO
+            if (downloadPreferences.downloadAheadOnline().get()) {
+                downloadChaptersAhead(manga, nextChapter.id, chaptersNumberToDownload)
+                return@launchNonCancellableIO
+            }
+            if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return@launchNonCancellableIO
             val isNextChapterDownloaded = downloadManager.isChapterDownloaded(nextChapter, manga)
             if (isNextChapterDownloaded) {
                 downloadAutoNextChapters(chaptersNumberToDownload, nextChapter.id)
@@ -576,12 +589,26 @@ class ReaderViewModel(
         }
     }
 
-    private suspend fun getNextUnreadChaptersSorted(nextChapterId: Long?): List<ChapterItem> {
+    /** Downloads the next [amount] unread chapters, once for each chapter that's read */
+    private suspend fun downloadChaptersAhead(manga: Manga, nextChapterId: Long?, amount: Int) {
+        if (manga.isLocal() || nextChapterId == null || downloadedAheadTo == nextChapterId) return
+        downloadedAheadTo = nextChapterId
+        val chapters = getUnreadChaptersSorted(nextChapterId).chaptersAhead(nextChapterId, amount, { it.id }, { it.read })
+            .filter { downloadManager.getChapterDownloadOrNull(it) == null }
+        if (chapters.isEmpty()) return
+        chapters.mapTo(queuedAhead) { it.id }
+        downloadChapters(chapters)
+    }
+
+    private suspend fun getNextUnreadChaptersSorted(nextChapterId: Long?): List<ChapterItem> =
+        getUnreadChaptersSorted(nextChapterId).takeLastWhile { it.id != nextChapterId }
+
+    /** Unread chapters, along with the next one, in the order they're read */
+    private suspend fun getUnreadChaptersSorted(nextChapterId: Long?): List<ChapterItem> {
         val chapterSort = ChapterSort(manga!!, chapterFilter, preferences)
         return chapterList.map { ChapterItem(it.chapter, manga!!) }
             .filter { !it.read || it.id == nextChapterId }
             .sortedWith(chapterSort.sortComparator(true))
-            .takeLastWhile { it.id != nextChapterId }
     }
 
     /**
@@ -614,7 +641,9 @@ class ReaderViewModel(
             val removeAfterReadSlots = preferences.removeAfterReadSlots().get()
             val chapterToDelete = chapterList.getOrNull(currentChapterPosition - removeAfterReadSlots)
 
-            if (removeAfterReadSlots != 0 && chapterToDownload != null) {
+            // What was only queued to be ready by now isn't needed after being read
+            val wasQueuedAhead = chapterToDownload?.chapter?.id in queuedAhead
+            if (removeAfterReadSlots != 0 && chapterToDownload != null && !wasQueuedAhead) {
                 downloadManager.addDownloadsToStartOfQueue(listOf(chapterToDownload!!))
             } else {
                 chapterToDownload = null

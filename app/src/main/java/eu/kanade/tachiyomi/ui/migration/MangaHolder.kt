@@ -6,6 +6,7 @@ import coil3.dispose
 import coil3.request.crossfade
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.view.setCards
@@ -21,6 +22,8 @@ class MangaHolder(
 
     init {
         setCards(showOutline, binding.card, null)
+        // This list sits on a floating panel, whose surface has to show through
+        itemView.setBackgroundResource(R.drawable.transparent_item_selector)
     }
 
     fun bind(item: MangaItem) {

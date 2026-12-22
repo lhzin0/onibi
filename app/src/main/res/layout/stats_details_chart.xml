@@ -106,9 +106,10 @@
 
         <com.github.mikephil.charting.charts.PieChart
             android:id="@+id/stats_pie_chart"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            app:layout_constrainedHeight="true"
+            android:layout_width="0dp"
+            android:layout_height="0dp"
+            android:layout_marginBottom="@dimen/marginNormal"
+            app:layout_constraintWidth_max="@dimen/stats_pie_size"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintDimensionRatio="@fraction/chartRatio"

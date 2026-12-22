@@ -1,6 +1,5 @@
 package yokai.domain
 
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -15,6 +14,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import yokai.i18n.MR
+import yokai.presentation.component.AlertDialog
 import kotlin.coroutines.resume
 
 typealias ComposableDialog = (@Composable () -> Unit)?
@@ -41,7 +41,6 @@ class AlertDialogBuilder {
 
     suspend fun build(dialogHostState: DialogHostState): Unit = dialogHostState.dialog { cont ->
         AlertDialog(
-            containerColor = MaterialTheme.colorScheme.surface,
             title = {
                 Text(
                     text = titleRes?.let { stringResource(it) } ?: title,

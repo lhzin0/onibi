@@ -1,0 +1,109 @@
+package eu.kanade.tachiyomi.ui.setting
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.graphics.Canvas
+import android.graphics.Outline
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.Rect
+import android.graphics.RectF
+import android.view.View
+import android.view.ViewOutlineProvider
+import androidx.preference.PreferenceCategory
+import androidx.preference.PreferenceGroupAdapter
+import androidx.recyclerview.widget.ConcatAdapter
+import androidx.recyclerview.widget.RecyclerView
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getResourceColor
+
+/** Puts the preferences on cards, one for each run of them between categories */
+@SuppressLint("RestrictedApi")
+class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration() {
+
+    private val margin = context.resources.getDimensionPixelSize(R.dimen.settings_card_margin)
+    private val radius = context.resources.getDimension(R.dimen.settings_card_corner)
+    private val gap = 10.dpToPx
+    private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        color = context.getResourceColor(R.attr.colorFloatingSurface)
+    }
+    private val area = RectF()
+    private val path = Path()
+
+    override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+        val adapter = parent.preferences ?: return
+        val position = parent.preferencePosition(view)
+        if (position < 0) return
+        outRect.set(margin, 0, margin, 0)
+        if (!adapter.isRow(position)) {
+            view.clipToOutline = false
+            return
+        }
+        val isFirst = !adapter.isRow(position - 1)
+        val isLast = !adapter.isRow(position + 1)
+        // The title of a category brings its own space
+        if (isFirst && !adapter.hasTitle(position - 1)) outRect.top = gap
+        if (isLast && position == adapter.itemCount - 1) outRect.bottom = gap
+        // Keeps the ripple inside of the card
+        view.outlineProvider = RowOutline(isFirst, isLast, radius)
+        view.clipToOutline = isFirst || isLast
+    }
+
+    override fun onDraw(c: Canvas, parent: RecyclerView, state: RecyclerView.State) {
+        val adapter = parent.preferences ?: return
+        for (i in 0 until parent.childCount) {
+            val child = parent.getChildAt(i)
+            val position = parent.preferencePosition(child)
+            if (!adapter.isRow(position)) continue
+            val top = if (adapter.isRow(position - 1)) 0f else radius
+            val bottom = if (adapter.isRow(position + 1)) 0f else radius
+            area.set(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
+            area.offset(child.translationX, child.translationY)
+            path.rewind()
+            path.addRoundRect(
+                area,
+                floatArrayOf(top, top, top, top, bottom, bottom, bottom, bottom),
+                Path.Direction.CW,
+            )
+            c.drawPath(path, paint)
+        }
+    }
+
+    /** They may come after something else, such as the header of the page */
+    private val RecyclerView.preferences
+        get() = (adapter as? ConcatAdapter)?.adapters?.lastOrNull() as? PreferenceGroupAdapter
+            ?: adapter as? PreferenceGroupAdapter
+
+    /** Negative for whatever isn't a preference */
+    private fun RecyclerView.preferencePosition(view: View): Int {
+        val position = getChildAdapterPosition(view)
+        val itemsBefore = (adapter as? ConcatAdapter)?.adapters?.dropLast(1)?.sumOf { it.itemCount } ?: 0
+        return if (position == RecyclerView.NO_POSITION) position else position - itemsBefore
+    }
+
+    private fun PreferenceGroupAdapter.isRow(position: Int) =
+        position in 0 until itemCount && getItem(position).let { it != null && it !is PreferenceCategory }
+
+    private fun PreferenceGroupAdapter.hasTitle(position: Int) =
+        position in 0 until itemCount && !getItem(position)?.title.isNullOrBlank()
+
+    /** Views only clip to evenly rounded outlines, so the corners that stay square are left outside of them */
+    private class RowOutline(
+        private val isFirst: Boolean,
+        private val isLast: Boolean,
+        private val radius: Float,
+    ) : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) {
+            val hidden = radius.toInt() + 1
+            outline.setRoundRect(
+                0,
+                if (isFirst) 0 else -hidden,
+                view.width,
+                if (isLast) view.height else view.height + hidden,
+                radius,
+            )
+            outline.alpha = 0f
+        }
+    }
+}

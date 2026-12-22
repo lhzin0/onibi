@@ -596,7 +596,9 @@ class StatsDetailsController :
         val alwaysShowIcon = this == binding.chipStat
         val neverSelect = alwaysShowIcon || sizeStat == 0
         setTextColor(if (neverSelect) emptyTextColor else emptyBackColor)
-        chipBackgroundColor = ColorStateList.valueOf(if (neverSelect) emptyBackColor else filteredBackColor)
+        chipBackgroundColor = ColorStateList.valueOf(
+            if (neverSelect) activity!!.getResourceColor(R.attr.colorFloatingSurface) else filteredBackColor,
+        )
         closeIcon = if (neverSelect) {
             context.contextCompatDrawable(R.drawable.ic_arrow_drop_down_24dp)
         } else {

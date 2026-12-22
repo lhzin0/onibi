@@ -18,4 +18,5 @@
     <color name="monet_surface_container_low">@color/tachiyomi_surfaceContainerLow</color>
     <color name="monet_surface_container_high">@color/tachiyomi_surfaceContainerHigh</color>
     <color name="monet_surface_container_highest">@color/tachiyomi_surfaceContainerHighest</color>
+    <color name="monet_floating_surface">@color/monet_floating_surface_light</color>
 </resources>

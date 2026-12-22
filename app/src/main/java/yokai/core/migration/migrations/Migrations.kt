@@ -8,6 +8,7 @@ val migrations: ImmutableList<Migration> = persistentListOf(
     // Always run
     SetupAppUpdateMigration(),
     SetupBackupCreateMigration(),
+    SetupSyncMigration(),
     SetupExtensionUpdateMigration(),
     SetupLibraryUpdateMigration(),
 

@@ -21,7 +21,10 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.data.DatabaseHandler
+import yokai.domain.history.interactor.GetWeeklySummary
+import yokai.domain.history.models.WeeklySummary
 import yokai.domain.manga.interactor.GetLibraryManga
+import yokai.domain.manga.interactor.GetManga
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -38,6 +41,8 @@ class StatsPresenter(
     private val handler: DatabaseHandler by injectLazy()
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val getTrack: GetTrack by injectLazy()
+    private val getManga: GetManga by injectLazy()
+    private val getWeeklySummary: GetWeeklySummary by injectLazy()
 
     private val libraryMangas = getLibrary()
     val mangaDistinct = libraryMangas.distinct()
@@ -85,6 +90,14 @@ class StatsPresenter(
     fun get10PointScore(track: Track): Float? {
         val service = trackManager.getService(track.sync_id)
         return service?.get10PointScore(track.score)
+    }
+
+    val weeklySummaryNotification get() = prefs.weeklySummaryNotification()
+
+    /** The summary, along with the series read the most */
+    suspend fun getWeeklySummary(weeksAgo: Int): Pair<WeeklySummary, Manga?> {
+        val summary = getWeeklySummary.await(weeksAgo)
+        return summary to summary.topMangaId?.let { getManga.awaitById(it) }
     }
 
     fun getReadDuration(): String {

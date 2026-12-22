@@ -5,29 +5,36 @@
     android:id="@+id/tabs_layout"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bottom_sheet_rounded_background"
+    android:background="@drawable/bg_floating_panel"
     android:orientation="vertical">
+
+    <ImageView
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="8dp"
+        android:alpha="0.25"
+        android:contentDescription="@string/drag_handle"
+        android:src="@drawable/draggable_pill" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
         android:layout_width="match_parent"
         android:id="@+id/tabs_constraint"
         android:layout_height="wrap_content">
 
-        <!-- Remove background color so rounded sheet corners work -->
         <com.google.android.material.tabs.TabLayout
             android:id="@+id/tabs"
-            style="@style/Theme.Widget.Tabs"
+            style="@style/Theme.Widget.Tabs.Panel"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:background="@android:color/transparent"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="12dp"
+            android:layout_marginEnd="4dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toStartOf="@+id/menu"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
-            app:tabTextColor="@color/tabs_selector_background"
-            app:tabIndicatorColor="?attr/colorPrimary"
-            app:tabGravity="fill"
-            app:tabMode="fixed" />
+            app:layout_goneMarginEnd="16dp" />
 
         <ImageButton
             android:id="@+id/menu"
@@ -35,11 +42,12 @@
             android:layout_height="wrap_content"
             android:background="?selectableItemBackgroundBorderless"
             android:contentDescription="@string/more"
+            android:layout_marginEnd="6dp"
             android:paddingStart="10dp"
             android:paddingEnd="10dp"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
+            app:layout_constraintTop_toTopOf="@id/tabs"
             app:srcCompat="@drawable/ic_outline_settings_24dp"
             app:tint="?attr/colorOnBackground" />
 

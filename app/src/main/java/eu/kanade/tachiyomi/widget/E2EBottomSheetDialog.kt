@@ -1,27 +1,60 @@
 package eu.kanade.tachiyomi.widget
 
 import android.app.Activity
+import android.graphics.Outline
 import android.view.LayoutInflater
+import android.view.View
 import android.view.ViewGroup
+import android.view.ViewOutlineProvider
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import androidx.viewbinding.ViewBinding
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.bottomsheet.BottomSheetDialog
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
+import kotlin.math.max
+import kotlin.math.min
 
 /**
- * Edge to Edge BottomSheetDialog that uses a custom theme and settings to extend pass the nav bar
+ * Edge to Edge BottomSheetDialog shown as a card floating above the system bars.
+ *
+ * The space around the card is taken from the sheet's parent, which also consumes the bottom
+ * inset: sheets don't need to pad their content for the navigation bar, and should use
+ * [availableHeight] rather than the window's height to size themselves.
  */
 @Suppress("LeakingThis")
-abstract class E2EBottomSheetDialog<VB : ViewBinding>(activity: Activity) :
+abstract class E2EBottomSheetDialog<VB : ViewBinding>(private val activity: Activity) :
     BottomSheetDialog(activity) {
     protected val binding: VB
 
     protected val sheetBehavior: BottomSheetBehavior<*>
     protected open var recyclerView: RecyclerView? = null
 
+    /** Whether the whole sheet is the card. Otherwise the content has to draw its own */
+    protected open val isSheetCard: Boolean get() = true
+
+    private val margin = activity.resources.getDimensionPixelSize(R.dimen.floating_nav_bottom_margin)
+
+    /** Space between the card and the bottom of the screen */
+    private var bottomSpace = margin +
+        (activity.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0)
+
+    /** Height of the window above the space left below the card */
+    protected val availableHeight: Int
+        get() = activity.window.decorView.height - bottomSpace
+
+    /** The app's bottom bar, out of sight while the sheet is open */
+    private val mainNav get() = (activity as? MainActivity)?.binding?.bottomNav
+    private var isHidingNav = false
+
     private val isLight: Boolean
     init {
+        WindowBackdrop.of(activity)?.prepare()
         binding = createBinding(activity.layoutInflater)
         setContentView(binding.root)
 
@@ -36,11 +69,80 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(activity: Activity) :
             window.navigationBarColor = activity.window.navigationBarColor
             wic.isAppearanceLightNavigationBars = isLight
         }
+        setUpFloatingCard()
         contentView.requestLayout()
+    }
+
+    private fun setUpFloatingCard() {
+        val sheet = binding.root.parent as ViewGroup
+        val coordinator = sheet.parent as ViewGroup
+        val container = coordinator.parent as ViewGroup
+        val sideMargin = activity.resources.getDimensionPixelSize(R.dimen.floating_nav_side_margin)
+
+        fun updateMargins() = coordinator.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            setMargins(sideMargin, 0, sideMargin, bottomSpace)
+        }
+        updateMargins()
+        // Lets the card leave through the bottom of the screen when it's swiped away
+        coordinator.clipChildren = false
+        container.clipChildren = false
+        ViewCompat.setOnApplyWindowInsetsListener(container) { _, insets ->
+            val space = margin + insets.getInsets(systemBars()).bottom
+            if (space != bottomSpace) {
+                bottomSpace = space
+                updateMargins()
+            }
+            insets.inset(0, 0, 0, space)
+        }
+        // The dimmed area around the card isn't covered by the default touch target
+        val touchOutside = coordinator.findViewById<View>(com.google.android.material.R.id.touch_outside)
+        container.isSoundEffectsEnabled = false
+        container.setOnClickListener { touchOutside?.performClick() }
+        container.isFocusable = false
+
+        if (isSheetCard) {
+            sheet.outlineProvider = object : ViewOutlineProvider() {
+                private val radius = activity.resources.getDimension(R.dimen.floating_panel_corner)
+
+                override fun getOutline(view: View, outline: Outline) {
+                    // While collapsed the sheet goes on past its parent: cut the card there
+                    val peekHeight = sheetBehavior.peekHeight.takeIf { it > 0 } ?: view.height
+                    val visibleHeight = max(coordinator.height - view.top, peekHeight)
+                    outline.setRoundRect(0, 0, view.width, min(visibleHeight, view.height), radius)
+                }
+            }
+            sheet.clipToOutline = true
+        }
+        val updateOutline = View.OnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> sheet.invalidateOutline() }
+        sheet.addOnLayoutChangeListener(updateOutline)
+        coordinator.addOnLayoutChangeListener(updateOutline)
+        sheetBehavior.addBottomSheetCallback(
+            object : BottomSheetBehavior.BottomSheetCallback() {
+                override fun onSlide(bottomSheet: View, slideOffset: Float) {
+                    // A hidden sheet stops at the bottom of its parent, which isn't the screen's
+                    bottomSheet.translationY = if (slideOffset < 0f) -slideOffset * bottomSpace else 0f
+                    bottomSheet.invalidateOutline()
+                }
+
+                override fun onStateChanged(bottomSheet: View, newState: Int) {
+                    bottomSheet.invalidateOutline()
+                }
+            },
+        )
+    }
+
+    /** How far a view at the bottom of the sheet has to move to stay at the bottom of the card */
+    protected fun pinnedTranslationY(): Float {
+        val sheet = binding.root.parent as? View ?: return 0f
+        return (availableHeight - sheet.height - sheet.top).toFloat()
     }
 
     override fun onStart() {
         super.onStart()
+        if (!isHidingNav) {
+            isHidingNav = true
+            mainNav?.onModalShown()
+        }
         recyclerView?.let { recyclerView ->
             recyclerView.addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
@@ -56,6 +158,14 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(activity: Activity) :
                     }
                 },
             )
+        }
+    }
+
+    override fun onStop() {
+        super.onStop()
+        if (isHidingNav) {
+            isHidingNav = false
+            mainNav?.onModalHidden()
         }
     }
 

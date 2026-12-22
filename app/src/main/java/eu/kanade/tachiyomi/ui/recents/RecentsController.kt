@@ -2,13 +2,11 @@ package eu.kanade.tachiyomi.ui.recents
 
 import android.app.Activity
 import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuInflater
 import android.view.MenuItem
-import android.view.RoundedCorner
 import android.view.View
 import android.view.ViewGroup
 import androidx.activity.BackEventCompat
@@ -62,7 +60,6 @@ import eu.kanade.tachiyomi.ui.source.browse.ProgressItem
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.system.addCheckBoxPrompt
 import eu.kanade.tachiyomi.util.system.dpToPx
-import eu.kanade.tachiyomi.util.system.getBottomGestureInsets
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.ignoredSystemInsets
 import eu.kanade.tachiyomi.util.system.isLTR
@@ -92,7 +89,6 @@ import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setStyle
 import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.snack
-import eu.kanade.tachiyomi.util.view.updateGradiantBGRadius
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import kotlinx.coroutines.launch
@@ -134,8 +130,6 @@ class RecentsController(bundle: Bundle? = null) :
     private var lastChapterId: Long? = null
     private var showingDownloads = false
     private var headerHeight = 0
-    private var ogRadius = 0f
-    private var deviceRadius = 0f to 0f
     private var lastScale = 1f
 
     private var query = ""
@@ -207,7 +201,7 @@ class RecentsController(bundle: Bundle? = null) :
                     bottom = activityBinding?.bottomNav?.height ?: systemInsets.bottom,
                 )
                 binding.downloadBottomSheet.sheetLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                    height = appBarHeight + systemInsets.top
+                    height = appBarHeight
                 }
                 val bigToolbarHeight = fullAppBarHeight ?: 0
 
@@ -218,17 +212,7 @@ class RecentsController(bundle: Bundle? = null) :
                 binding.progress.updateLayoutParams<ViewGroup.MarginLayoutParams> {
                     topMargin = (bigToolbarHeight + systemInsets.top) / 2
                 }
-                if (activityBinding?.bottomNav == null) {
-                    setBottomPadding()
-                }
-                deviceRadius = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    val wInsets = it.toWindowInsets()
-                    val lCorner = wInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_LEFT)
-                    val rCorner = wInsets?.getRoundedCorner(RoundedCorner.POSITION_TOP_RIGHT)
-                    (lCorner?.radius?.toFloat() ?: 0f) to (rCorner?.radius?.toFloat() ?: 0f)
-                } else {
-                    ogRadius to ogRadius
-                }
+                setBottomPadding()
             },
             onBottomNavUpdate = {
                 setBottomPadding()
@@ -246,9 +230,6 @@ class RecentsController(bundle: Bundle? = null) :
                     systemBars(),
                 )?.bottom ?: 0
             binding.recycler.updatePaddingRelative(bottom = height)
-            binding.downloadBottomSheet.dlRecycler.updatePaddingRelative(
-                bottom = height,
-            )
             val isExpanded = binding.downloadBottomSheet.root.sheetBehavior.isExpanded()
             binding.downloadBottomSheet.dlRecycler.alpha = isExpanded.toInt().toFloat()
             binding.downloadBottomSheet.titleText.alpha = (!isExpanded).toInt().toFloat()
@@ -289,6 +270,8 @@ class RecentsController(bundle: Bundle? = null) :
             object :
                 BottomSheetBehavior.BottomSheetCallback() {
                 override fun onSlide(bottomSheet: View, progress: Float) {
+                    binding.floatingPanel.setReveal(progress)
+                    clearBackground(progress)
                     val height =
                         binding.root.height - binding.downloadBottomSheet.dlRecycler.paddingTop
                     // Doing some fun math to hide the tab bar just as the title text of the
@@ -297,7 +280,7 @@ class RecentsController(bundle: Bundle? = null) :
                     binding.downloadBottomSheet.titleText.alpha = 1 - max(0f, progress / cap)
                     binding.downloadBottomSheet.sheetToolbar.alpha = max(0f, progress / cap)
                     binding.downloadBottomSheet.pill.alpha = binding.downloadBottomSheet.titleText.alpha * 0.25f
-                    binding.downloadBottomSheet.dlRecycler.alpha = progress * 10
+                    binding.downloadBottomSheet.dlRecycler.alpha = ((progress - 0.1f) / 0.4f).coerceIn(0f, 1f)
                     val oldShow = showingDownloads
                     showingDownloads = progress > 0.92f
                     if (!isControllerVisible) {
@@ -317,12 +300,6 @@ class RecentsController(bundle: Bundle? = null) :
                     if (isControllerVisible) {
                         activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f
                     }
-                    binding.downloadBottomSheet.root.updateGradiantBGRadius(
-                        ogRadius,
-                        deviceRadius,
-                        progress,
-                        binding.downloadBottomSheet.sheetLayout,
-                    )
                     if (oldShow != showingDownloads) {
                         updateTitleAndMenu()
                         (activity as? MainActivity)?.reEnableBackPressedCallBack()
@@ -331,6 +308,19 @@ class RecentsController(bundle: Bundle? = null) :
 
                 override fun onStateChanged(p0: View, state: Int) {
                     if (this@RecentsController.view == null) return
+                    when (state) {
+                        BottomSheetBehavior.STATE_EXPANDED -> {
+                            binding.floatingPanel.setReveal(1f)
+                            clearBackground(1f)
+                        }
+
+                        BottomSheetBehavior.STATE_COLLAPSED -> {
+                            binding.floatingPanel.setReveal(0f)
+                            clearBackground(0f)
+                        }
+
+                        BottomSheetBehavior.STATE_HIDDEN -> clearBackground(0f)
+                    }
                     if (state == BottomSheetBehavior.STATE_EXPANDED || state == BottomSheetBehavior.STATE_COLLAPSED) {
                         showingDownloads = state == BottomSheetBehavior.STATE_EXPANDED
                         updateTitleAndMenu()
@@ -427,7 +417,6 @@ class RecentsController(bundle: Bundle? = null) :
                 LibraryUpdateJob.startNow(view.context)
             }
         }
-        ogRadius = view.resources.getDimension(R.dimen.rounded_radius)
         setSheetToolbar()
         if (showingDownloads) {
             binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.expand()
@@ -463,28 +452,23 @@ class RecentsController(bundle: Bundle? = null) :
         }
     }
 
+    /** The expanded downloads card doesn't cover the whole screen: hide what would show around it */
+    private fun clearBackground(progress: Float) {
+        if (progress.isNaN()) return
+        val alpha = (1f - progress).coerceIn(0f, 1f)
+        binding.recycler.alpha = alpha
+        binding.recentsEmptyView.alpha = alpha
+    }
+
     private fun setBottomPadding() {
-        val bottomBar = activityBinding?.bottomNav
-        val pad = bottomBar?.translationY?.minus(bottomBar.height) ?: 0f
-        val padding = max(
-            (-pad).toInt(),
-            view?.rootWindowInsetsCompat?.getBottomGestureInsets() ?: 0,
-        )
-        binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight = 48.spToPx + padding
-        binding.downloadBottomSheet.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = -pad.toInt()
-        }
+        val insets = view?.rootWindowInsetsCompat?.getInsets(systemBars())
+        binding.floatingPanel.place(activityBinding?.bottomNav, insets?.top ?: 0, insets?.bottom ?: 0)
+        binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.peekHeight = 48.spToPx
         binding.downloadBottomSheet.dlRecycler.updatePaddingRelative(
-            bottom = max(
-                -pad.toInt(),
-                view?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0,
-            ) + binding.downloadBottomSheet.downloadFab.height + 20.dpToPx,
+            bottom = binding.downloadBottomSheet.downloadFab.height + 20.dpToPx,
         )
         binding.downloadBottomSheet.downloadFab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            bottomMargin = max(
-                -pad.toInt(),
-                view?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0,
-            ) + 16.dpToPx
+            bottomMargin = 16.dpToPx
         }
         setPadding(binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.isHideable == true)
     }
@@ -549,7 +533,7 @@ class RecentsController(bundle: Bundle? = null) :
             bottom = if (sheetIsHidden) {
                 activityBinding?.bottomNav?.height ?: cInsets.getInsets(systemBars()).bottom
             } else {
-                peekHeight
+                peekHeight + binding.floatingPanel.bottomSpace
             },
         )
     }

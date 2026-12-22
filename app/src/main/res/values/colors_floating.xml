@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same hue as each theme's surface container, but at least 1.2:1 (light) or 1.3:1 (dark) against its background -->
+<resources>
+    <color name="floatingSurfaceTachiyomi">#D7DDE5</color>
+    <color name="floatingSurfaceAmoled">#212121</color>
+    <color name="floatingSurfaceLime">#C9DBD0</color>
+    <color name="floatingSurfaceDuskDawn">#E5D9E9</color>
+    <color name="floatingSurfaceTealSapphire">#C5E0D5</color>
+    <color name="floatingSurfaceLavender">#D7CCEB</color>
+    <color name="floatingSurfaceStrawberry">#E6D8D8</color>
+    <color name="floatingSurfaceTako">#DED5EC</color>
+    <color name="floatingSurfaceYotsuba">#E4DAD6</color>
+    <color name="floatingSurfaceYinYang">#DBDBDB</color>
+    <color name="floatingSurfaceDoki">#222943</color>
+</resources>

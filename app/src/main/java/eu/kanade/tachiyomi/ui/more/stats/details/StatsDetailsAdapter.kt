@@ -6,6 +6,7 @@ import android.text.SpannableStringBuilder
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.graphics.ColorUtils
 import androidx.core.text.bold
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
@@ -69,6 +70,15 @@ class StatsDetailsAdapter(
         }
     }
 
+    /** The color of the chart, as dark as it takes to be read on a light card */
+    private fun labelColor(item: StatsData): Int {
+        val color = item.color ?: return context.getResourceColor(R.attr.colorOnBackground)
+        val card = ColorUtils.setAlphaComponent(context.getResourceColor(R.attr.colorFloatingSurface), 255)
+        if (ColorUtils.calculateLuminance(card) < 0.5) return color
+        val shades = (0..7).map { ColorUtils.blendARGB(color, Color.BLACK, it / 10f) }
+        return shades.find { ColorUtils.calculateContrast(it, card) >= MIN_CONTRAST } ?: shades.last()
+    }
+
     override fun getItemCount(): Int {
         return list.size
     }
@@ -81,9 +91,7 @@ class StatsDetailsAdapter(
             statsScoreStarImage.isVisible = true
             statsSublabelText.isVisible = false
 
-            statsLabelText.setTextColor(
-                item.color ?: context.getResourceColor(R.attr.colorOnBackground),
-            )
+            statsLabelText.setTextColor(labelColor(item))
             val label = item.label?.let {
                 if (stat == Stats.LENGTH) {
                     val max = item.id?.toInt() ?: 0
@@ -125,9 +133,7 @@ class StatsDetailsAdapter(
             statsSublabelText.isVisible = false
             logoContainer.isVisible = false
 
-            statsLabelText.setTextColor(
-                item.color ?: context.getResourceColor(R.attr.colorOnBackground),
-            )
+            statsLabelText.setTextColor(labelColor(item))
             val formattedScore = item.label?.uppercase() + if (item.label?.toIntOrNull() != null) "★" else ""
             statsLabelText.text = formattedScore
             statsCountText.text = getCountText(item)
@@ -149,9 +155,7 @@ class StatsDetailsAdapter(
             logoContainer.isVisible = false
 
             statsRankText.text = String.format("%02d.", position + 1)
-            statsLabelText.setTextColor(
-                item.color ?: context.getResourceColor(R.attr.colorOnBackground),
-            )
+            statsLabelText.setTextColor(labelColor(item))
             statsLabelText.text = item.label?.uppercase()
             if (item.icon != null) {
                 logoContainer.isVisible = true
@@ -183,9 +187,7 @@ class StatsDetailsAdapter(
             logoContainer.isVisible = false
 
             statsRankText.text = String.format("%02d.", position + 1)
-            statsLabelText.setTextColor(
-                item.color ?: context.getResourceColor(R.attr.colorOnBackground),
-            )
+            statsLabelText.setTextColor(labelColor(item))
             statsLabelText.text = item.label?.uppercase()
             statsScoreText.text =
                 item.readDuration.getReadDuration(context.getString(MR.strings.none))
@@ -234,6 +236,10 @@ class StatsDetailsAdapter(
 
     class StatsDetailsHolder(view: View) : RecyclerView.ViewHolder(view) {
         val binding = ListStatsDetailsBinding.bind(view)
+    }
+
+    private companion object {
+        const val MIN_CONTRAST = 4.5
     }
 
     fun interface OnItemClickedListener {

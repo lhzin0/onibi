@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frosted glass of the popup menus -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    class="eu.kanade.tachiyomi.widget.WindowGlassDrawable"
+    android:paddingTop="8dp"
+    android:paddingBottom="8dp"
+    android:radius="@dimen/floating_menu_corner" />

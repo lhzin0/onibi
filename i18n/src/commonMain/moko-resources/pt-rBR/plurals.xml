@@ -125,4 +125,16 @@
         <item quantity="many">%d dias</item>
         <item quantity="other">%d dias</item>
     </plurals>
+
+    <plurals name="more_than_week_before">
+        <item quantity="one">%1$d capítulo a mais que na semana anterior</item>
+        <item quantity="many">%1$d capítulos a mais que na semana anterior</item>
+        <item quantity="other">%1$d capítulos a mais que na semana anterior</item>
+    </plurals>
+
+    <plurals name="fewer_than_week_before">
+        <item quantity="one">%1$d capítulo a menos que na semana anterior</item>
+        <item quantity="many">%1$d capítulos a menos que na semana anterior</item>
+        <item quantity="other">%1$d capítulos a menos que na semana anterior</item>
+    </plurals>
 </resources>

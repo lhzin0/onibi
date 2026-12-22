@@ -10,6 +10,7 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.core.view.WindowInsetsCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceController
 import androidx.preference.PreferenceGroup
@@ -49,14 +50,20 @@ abstract class SettingsLegacyController :
     override fun onViewCreated(view: View, savedInstanceState: Bundle?) {
         super.onViewCreated(view, savedInstanceState)
         listView.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
+        // The cards already keep the groups apart
+        setDivider(null)
+        listView.addItemDecoration(PreferenceCardDecoration(view.context))
     }
 
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {
         val view = super.onCreateView(inflater, container, savedInstanceState)
         view.backgroundColor = view.context.getResourceColor(R.attr.background)
-        scrollViewWith(listView, padBottom = true)
+        scrollViewWith(listView, padBottom = true, afterInsets = ::onInsetsApplied)
         return view
     }
+
+    /** Called once the list has made room for the app bar and the system bars */
+    protected open fun onInsetsApplied(insets: WindowInsetsCompat) {}
 
     override fun onAttach(view: View) {
         super.onAttach(view)

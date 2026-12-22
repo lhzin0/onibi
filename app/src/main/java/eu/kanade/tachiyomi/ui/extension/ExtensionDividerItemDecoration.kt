@@ -30,9 +30,9 @@ class ExtensionDividerItemDecoration(context: Context) : androidx.recyclerview.w
                 val params = child.layoutParams as androidx.recyclerview.widget.RecyclerView.LayoutParams
                 val top = child.bottom + params.bottomMargin
                 val bottom = top + divider.intrinsicHeight
-                val left = parent.paddingStart + if (parent.context.resources.isLTR) 12.dpToPx else 0
+                val left = parent.paddingStart + if (parent.context.resources.isLTR) 72.dpToPx else 16.dpToPx
                 val right =
-                    parent.width - parent.paddingEnd - if (!parent.context.resources.isLTR) 12.dpToPx else 0
+                    parent.width - parent.paddingEnd - if (!parent.context.resources.isLTR) 72.dpToPx else 16.dpToPx
 
                 divider.setBounds(left, top, right, bottom)
                 divider.draw(c)

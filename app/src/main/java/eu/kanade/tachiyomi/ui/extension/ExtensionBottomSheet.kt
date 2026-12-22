@@ -7,13 +7,18 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
-import androidx.core.view.WindowInsetsCompat.Type.systemBars
-import androidx.core.view.updatePaddingRelative
+import androidx.core.text.bold
+import androidx.core.text.buildSpannedString
+import androidx.core.text.color
+import androidx.core.view.doOnNextLayout
+import androidx.core.view.isGone
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
 import com.google.android.material.tabs.TabLayout
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.ExtensionsBottomSheetBinding
 import eu.kanade.tachiyomi.databinding.RecyclerWithScrollerBinding
@@ -30,12 +35,11 @@ import eu.kanade.tachiyomi.ui.migration.SourceItem
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.source.BrowseController
 import eu.kanade.tachiyomi.ui.webview.WebViewActivity
+import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
-import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
-import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.collapse
-import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.isExpanded
 import eu.kanade.tachiyomi.util.view.popupMenu
@@ -112,15 +116,11 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         sheetBehavior = BottomSheetBehavior.from(this)
         // Create recycler and set adapter.
 
+        // Left out until needed, as its lists take long to create and most visits don't open the sheet
+        binding.pager.isGone = true
         binding.pager.adapter = TabbedSheetAdapter()
         binding.tabs.setupWithViewPager(binding.pager)
         this.controller = controller
-        binding.pager.doOnApplyWindowInsetsCompat { _, insets, _ ->
-            val bottomBar = controller.activityBinding?.bottomNav
-            val bottomH = bottomBar?.height ?: insets.getInsets(systemBars()).bottom
-            extensionFrameLayout?.binding?.recycler?.updatePaddingRelative(bottom = bottomH)
-            migrationFrameLayout?.binding?.recycler?.updatePaddingRelative(bottom = bottomH)
-        }
         binding.tabs.addOnTabSelectedListener(
             object : TabLayout.OnTabSelectedListener {
                 override fun onTabSelected(tab: TabLayout.Tab?) {
@@ -178,7 +178,23 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
                 sheetBehavior?.collapse()
             }
         }
+        binding.extensionsRow.setOnClickListener { openTab(0) }
+        binding.migrationRow.setOnClickListener { openTab(1) }
         presenter.getExtensionUpdateCount()
+    }
+
+    /** Creates the lists, if they weren't yet */
+    fun preparePages() {
+        if (binding.pager.isVisible) return
+        binding.pager.isVisible = true
+        binding.pager.doOnNextLayout { updatedNestedRecyclers() }
+        drawExtensions()
+    }
+
+    private fun openTab(position: Int) {
+        preparePages()
+        binding.tabs.getTabAt(position)?.select()
+        sheetBehavior?.expand()
     }
 
     fun isOnView(view: View): Boolean {
@@ -205,6 +221,17 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             binding.tabs.getTabAt(0)?.orCreateBadge
         } else {
             binding.tabs.getTabAt(0)?.removeBadge()
+        }
+        val title = context.getString(MR.strings.extensions)
+        val accent = context.getResourceColor(R.attr.colorSecondary)
+        binding.extensionsRow.text = buildSpannedString {
+            append(title)
+            if (extCount > 0) bold { color(accent) { append("  $extCount") } }
+        }
+        binding.extensionsRow.contentDescription = if (extCount > 0) {
+            "$title, " + context.getString(MR.plurals.extension_updates_available, extCount, extCount)
+        } else {
+            title
         }
     }
 
@@ -392,6 +419,8 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
     }
 
     fun drawExtensions() {
+        updateExtTitle()
+        if (binding.pager.isGone) return
         extAdapter?.repoNames = presenter.repoNames
         if (controller.extQuery.isNotBlank()) {
             extAdapter?.updateDataSet(
@@ -402,7 +431,6 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         } else {
             extAdapter?.updateDataSet(extensions)
         }
-        updateExtTitle()
         updateExtUpdateAllButton()
     }
 
@@ -497,9 +525,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
                 false,
             )
             val view: RecyclerWithScrollerView = binding.root
-            val height = this@ExtensionBottomSheet.controller.activityBinding?.bottomNav?.height
-                ?: view.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom ?: 0
-            view.setUp(this@ExtensionBottomSheet, binding, height)
+            view.setUp(this@ExtensionBottomSheet, binding, 8.dpToPx)
 
             return view
         }

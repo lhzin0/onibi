@@ -26,11 +26,12 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
     open var offset = -1
     init {
         val height = activity.window.decorView.rootWindowInsetsCompat!!.getInsets(systemBars()).top
-        binding.pager.maxHeight = activity.window.decorView.height - height - 125.dpToPx
+        binding.pager.maxHeight = availableHeight - height - 149.dpToPx
 
         val adapter = TabbedSheetAdapter()
         binding.pager.offscreenPageLimit = 2
         binding.pager.adapter = adapter
+        binding.tabs.useFloatingSelectionColors()
         binding.tabs.setupWithViewPager(binding.pager)
     }
 

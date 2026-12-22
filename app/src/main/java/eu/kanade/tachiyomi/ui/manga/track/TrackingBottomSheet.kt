@@ -105,8 +105,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
 
     init {
         val insets = activity.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())
-        val height = insets?.bottom ?: 0
-        sheetBehavior.peekHeight = 525.dpToPx + height
+        sheetBehavior.peekHeight = 525.dpToPx
         sheetBehavior.expand()
         sheetBehavior.skipCollapsed = true
 
@@ -145,7 +144,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
         }
 
         binding.displayBottomSheet.checkHeightThen {
-            val fullHeight = activity.window.decorView.height
+            val fullHeight = availableHeight
             binding.trackRecycler.updateLayoutParams<ConstraintLayout.LayoutParams> {
                 matchConstraintMaxHeight = fullHeight - (insets?.top ?: 0) - 30.dpToPx
             }

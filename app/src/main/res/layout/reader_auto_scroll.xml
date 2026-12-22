@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<eu.kanade.tachiyomi.widget.GlassLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/auto_scroll_bar"
+    android:layout_width="wrap_content"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|center_horizontal"
+    android:clickable="true"
+    android:elevation="6dp"
+    android:focusable="false"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp"
+    android:visibility="gone"
+    tools:visibility="visible">
+
+    <LinearLayout
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:gravity="center_vertical"
+        android:orientation="horizontal">
+
+        <ImageButton
+            android:id="@+id/auto_scroll_toggle"
+            style="@style/Widget.Tachiyomi.CapsuleIcon"
+            android:contentDescription="@string/pause"
+            app:srcCompat="@drawable/ic_pause_24dp" />
+
+        <ImageButton
+            android:id="@+id/auto_scroll_slower"
+            style="@style/Widget.Tachiyomi.CapsuleIcon"
+            android:contentDescription="@string/auto_scroll_slower"
+            app:srcCompat="@drawable/ic_remove_24dp" />
+
+        <TextView
+            android:id="@+id/auto_scroll_speed"
+            style="?textAppearanceTitleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:gravity="center"
+            android:minWidth="24sp"
+            android:textColor="?attr/colorOnBackground"
+            tools:text="4" />
+
+        <ImageButton
+            android:id="@+id/auto_scroll_faster"
+            style="@style/Widget.Tachiyomi.CapsuleIcon"
+            android:contentDescription="@string/auto_scroll_faster"
+            app:srcCompat="@drawable/ic_add_24dp" />
+
+        <ImageButton
+            android:id="@+id/auto_scroll_stop"
+            style="@style/Widget.Tachiyomi.CapsuleIcon"
+            android:contentDescription="@string/stop"
+            app:srcCompat="@drawable/ic_close_24dp" />
+    </LinearLayout>
+</eu.kanade.tachiyomi.widget.GlassLayout>

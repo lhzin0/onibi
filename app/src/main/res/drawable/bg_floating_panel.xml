@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Frosted glass of the floating sheets -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    class="eu.kanade.tachiyomi.widget.WindowGlassDrawable"
+    android:radius="@dimen/floating_panel_corner" />

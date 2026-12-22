@@ -18,4 +18,5 @@
     <color name="monet_surface_container_low">@android:color/system_surface_container_low_light</color>
     <color name="monet_surface_container_high">@android:color/system_surface_container_high_light</color>
     <color name="monet_surface_container_highest">@android:color/system_surface_container_highest_light</color>
+    <color name="monet_floating_surface">@android:color/system_surface_dim_light</color>
 </resources>

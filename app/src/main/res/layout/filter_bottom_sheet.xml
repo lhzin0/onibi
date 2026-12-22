@@ -5,8 +5,6 @@
     style="@style/BottomSheetDialogTheme"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:background="@drawable/bottom_sheet_rounded_background"
-    android:elevation="7dp"
     android:orientation="vertical"
     app:behavior_peekHeight="60dp"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
@@ -63,13 +61,13 @@
                         android:layout_height="32dp"
                         android:layout_marginStart="10dp"
                         android:layout_marginEnd="10dp"
-                        android:background="@drawable/round_clear_border"
+                        android:background="@drawable/bg_filter_chip_button"
                         android:clickable="true"
                         android:contentDescription="@string/filter"
                         android:focusable="true"
                         android:padding="4dp"
                         android:src="@drawable/ic_filter_list_24dp"
-                        app:tint="@color/gray_button" />
+                        app:tint="?attr/colorSecondary" />
 
                     <com.google.android.material.button.MaterialButton
                         android:id="@+id/clear_filters_button"
@@ -84,56 +82,34 @@
                 </LinearLayout>
             </HorizontalScrollView>
 
-            <LinearLayout
-                android:id="@+id/first_layout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="10dp"
-                android:orientation="horizontal">
+            <View
+                android:layout_width="match_parent"
+                android:layout_height="1dp"
+                android:layout_marginStart="20dp"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="20dp"
+                android:background="@color/divider" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/group_by"
-                    style="@style/Theme.Widget.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginEnd="10dp"
-                    android:maxLines="2"
-                    android:text="@string/group_library_by"
-                    android:textColor="?attr/colorOnBackground"
-                    app:icon="@drawable/ic_label_outline_24dp"
-                    app:iconTint="?attr/colorOnBackground" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/group_by"
+                style="@style/Widget.Tachiyomi.Button.PanelRow"
+                android:foreground="@drawable/fg_panel_row_chevron"
+                android:text="@string/group_library_by"
+                app:icon="@drawable/ic_label_outline_24dp" />
 
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/expand_categories"
-                    style="@style/Theme.Widget.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:maxLines="2"
-                    android:text="@string/expand_all_categories"
-                    android:textColor="?attr/colorOnBackground"
-                    app:icon="@drawable/ic_expand_more_24dp"
-                    app:iconTint="?attr/colorOnBackground" />
-            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/expand_categories"
+                style="@style/Widget.Tachiyomi.Button.PanelRow"
+                android:text="@string/expand_all_categories"
+                app:icon="@drawable/ic_expand_more_24dp" />
 
-            <LinearLayout
-                android:id="@+id/second_layout"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:orientation="horizontal">
-
-                <com.google.android.material.button.MaterialButton
-                    android:id="@+id/view_options"
-                    style="@style/Theme.Widget.Button.TextButton"
-                    android:layout_width="wrap_content"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:maxLines="2"
-                    android:text="@string/display_options"
-                    android:textColor="?attr/colorOnBackground"
-                    app:icon="@drawable/ic_tune_24dp"
-                    app:iconTint="?attr/colorOnBackground" />
-
-            </LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/view_options"
+                style="@style/Widget.Tachiyomi.Button.PanelRow"
+                android:foreground="@drawable/fg_panel_row_chevron"
+                android:layout_marginBottom="6dp"
+                android:text="@string/display_options"
+                app:icon="@drawable/ic_tune_24dp" />
         </LinearLayout>
 
         <ImageView

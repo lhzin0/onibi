@@ -8,6 +8,8 @@
 
     <attr name="actionBarTintColor" format="color"/>
     <attr name="readerBackground" format="color"/>
+    <!-- Bars, panels, menus and dialogs floating over the background, which they have to stand out from -->
+    <attr name="colorFloatingSurface" format="color"/>
     <attr name="colorOnSecondary" format="color"/>
     <attr name="colorOnTertiary" format="color" tools:ignore="PrivateResource" />
     <attr name="colorTertiary" format="color" tools:ignore="PrivateResource" />
@@ -19,6 +21,7 @@
     <attr name="tabHighlightBackground" format="color"/>
 
     <declare-styleable name="MaterialSpinnerView">
+        <attr name="icon" format="reference" />
         <attr name="title" format="reference|string"/>
         <attr name="android:entries"/>
         <attr name="android:maxLines"/>
@@ -46,8 +49,14 @@
     <declare-styleable name="MenuSheetItemView">
         <attr name="android:text" />
         <attr name="android:maxLines" />
-        <attr name="icon" format="reference" />
+        <attr name="icon" />
         <attr name="endIcon" format="reference" />
+    </declare-styleable>
+
+    <declare-styleable name="WindowGlassDrawable">
+        <attr name="android:radius" />
+        <attr name="android:paddingTop" />
+        <attr name="android:paddingBottom" />
     </declare-styleable>
 
     <declare-styleable name="LoadingButtonComposeView">

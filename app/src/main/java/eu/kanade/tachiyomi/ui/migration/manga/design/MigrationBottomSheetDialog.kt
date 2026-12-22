@@ -13,13 +13,11 @@ import android.widget.RadioButton
 import android.widget.RadioGroup
 import android.widget.Toast
 import androidx.constraintlayout.widget.ConstraintLayout
-import androidx.core.content.ContextCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.bluelinelabs.conductor.Controller
 import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.MigrationBottomSheetBinding
@@ -27,7 +25,6 @@ import eu.kanade.tachiyomi.ui.migration.MigrationFlags
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.toInt
 import eu.kanade.tachiyomi.util.system.toast
-import eu.kanade.tachiyomi.util.view.setBottomEdge
 import eu.kanade.tachiyomi.widget.E2EBottomSheetDialog
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
@@ -42,6 +39,8 @@ class MigrationBottomSheetDialog(
      * Preferences helper.
      */
     private val preferences by injectLazy<PreferencesHelper>()
+
+    override val isSheetCard get() = false
 
     override fun createBinding(inflater: LayoutInflater) = MigrationBottomSheetBinding.inflate(inflater)
     init {
@@ -67,19 +66,8 @@ class MigrationBottomSheetDialog(
             params3.endToEnd = -1
             binding.extraSearchParam.layoutParams = params3
         }
-        setBottomEdge(
-            if (activity.resources.configuration?.orientation == Configuration.ORIENTATION_LANDSCAPE) {
-                binding.extraSearchParamText
-            } else {
-                binding.skipStep
-            },
-            activity,
-        )
-        val contentView = binding.root
-        (contentView.parent as View).background = ContextCompat.getDrawable(context, R.drawable.bg_sheet_gradient)
-        contentView.post {
-            (contentView.parent as View).background = ContextCompat.getDrawable(context, R.drawable.bg_sheet_gradient)
-        }
+        // Only the options are the card, as the button sits on its edge
+        (binding.root.parent as View).background = null
     }
 
     /**

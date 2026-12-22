@@ -225,8 +225,11 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
             try {
                 val pieData = PieData(pieDataSet)
                 pieData.setDrawValues(false)
+                pieDataSet.sliceSpace = 2f
 
                 statsPieChart.apply {
+                    holeRadius = 70f
+                    transparentCircleRadius = 0f
                     setHoleColor(ContextCompat.getColor(context, AR.color.transparent))
                     setDrawEntryLabels(false)
                     setTouchEnabled(false)

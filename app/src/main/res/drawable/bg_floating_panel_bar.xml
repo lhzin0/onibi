@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Same as the panel below it, to cover what scrolls behind the bars of a sheet -->
+<drawable xmlns:android="http://schemas.android.com/apk/res/android"
+    class="eu.kanade.tachiyomi.widget.WindowGlassDrawable" />

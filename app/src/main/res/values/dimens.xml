@@ -12,6 +12,16 @@
     <dimen name="container_main_corner">12dp</dimen>
     <dimen name="container_sub_corner">3dp</dimen>
     <dimen name="nav_expand_min_width">@dimen/m3_comp_nav_rail_expanded_container_width_minimum</dimen>
+    <dimen name="floating_nav_side_margin">16dp</dimen>
+    <dimen name="floating_nav_bottom_margin">12dp</dimen>
+    <dimen name="floating_panel_gap">12dp</dimen>
+    <dimen name="floating_panel_corner">24dp</dimen>
+    <dimen name="floating_menu_corner">20dp</dimen>
+    <dimen name="floating_dialog_corner">28dp</dimen>
+    <dimen name="details_cover_width">158dp</dimen>
+    <dimen name="stats_pie_size">232dp</dimen>
+    <dimen name="settings_card_corner">22dp</dimen>
+    <dimen name="settings_card_margin">12dp</dimen>
 
     <!--Nav header-->
 

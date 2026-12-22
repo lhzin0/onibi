@@ -25,6 +25,9 @@ SELECT last_insert_rowid();
 deleteAll:
 DELETE FROM history;
 
+deleteByChapterId:
+DELETE FROM history WHERE history_chapter_id = :chapterId;
+
 deleteAllUnread:
 DELETE FROM history WHERE history_last_read = 0;
 
@@ -41,6 +44,19 @@ FROM history
 JOIN chapters
 ON history.history_chapter_id = chapters._id
 WHERE chapters.url = :chapterUrl AND history.history_chapter_id = chapters._id;
+
+getReadingEntries:
+SELECT chapters.manga_id, history.history_last_read, history.history_time_read, chapters.read
+FROM history
+JOIN chapters
+ON history.history_chapter_id = chapters._id
+WHERE history.history_last_read >= :from
+AND history.history_last_read < :until;
+
+getReadTimes:
+SELECT history_last_read
+FROM history
+WHERE history_last_read >= :from;
 
 getTotalReadDuration:
 SELECT sum(history_time_read) FROM history;

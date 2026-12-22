@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.manga
 
-import android.animation.ValueAnimator
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
@@ -12,6 +11,7 @@ import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.Rect
 import android.graphics.drawable.BitmapDrawable
+import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.Icon
 import android.net.Uri
 import android.os.Build
@@ -231,7 +231,6 @@ class MangaDetailsController :
     }
 
     private val manga: Manga? get() = if (presenter.isMangaLateInitInitialized()) presenter.manga else null
-    private var colorAnimator: ValueAnimator? = null
     override val presenter: MangaDetailsPresenter
     private var coverColor: Int? = null
     private var pageBackgroundColor: Int? = null
@@ -330,28 +329,7 @@ class MangaDetailsController :
                     dy < 0 && !binding.fab.isExtended -> binding.fab.extend()
                 }
 
-                val headerBinding = getHeader()?.binding
-                if (headerBinding == null) {
-                    if (binding.fab.isEnabled) {
-                        binding.fab.show()
-                    } else {
-                        binding.fab.isVisible = false
-                    }
-                    return
-                }
-
-                if (!headerBinding.startReadingButton.isVisible || !headerBinding.startReadingButton.isEnabled) {
-                    binding.fab.isVisible = false
-                    return
-                }
-
-                val bound = Rect()
-                binding.recycler.getHitRect(bound)
-                if (headerBinding.startReadingButton.getLocalVisibleRect(bound)) {
-                    binding.fab.hide()
-                } else {
-                    binding.fab.show()
-                }
+                updateFabVisibility()
             }
         })
         binding.fab.transitionName = "details start reading transition"
@@ -421,6 +399,7 @@ class MangaDetailsController :
             null
         }
         val bg = pageBackgroundColor ?: baseBackground
+        setTopScrimColor(bg)
         binding.root.setBackgroundColor(bg)
         binding.swipeRefresh.setBackgroundColor(bg)
         binding.recycler.setBackgroundColor(bg)
@@ -518,6 +497,7 @@ class MangaDetailsController :
     private fun setTabletMode(view: View) {
         isTablet = view.context.isTablet() && view.context.isLandscape()
         binding.tabletOverlay.isVisible = isTablet
+        binding.topScrim.isVisible = !isTablet
         binding.tabletRecycler.isVisible = isTablet
         binding.tabletDivider.isVisible = isTablet
         if (isTablet) {
@@ -602,6 +582,7 @@ class MangaDetailsController :
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
                     if (!isTablet) {
+                        updateTopScrim()
                         updateToolbarTitleAlpha(isScrollingDown = dy > 0 && !binding.root.context.isTablet())
                         val atTop = !recyclerView.canScrollVertically(-1)
                         val tY = getHeader()?.binding?.backdrop?.translationY ?: 0f
@@ -659,53 +640,37 @@ class MangaDetailsController :
             bottomMargin = systemInsets.bottom
         }
         binding.fastScroller.scrollOffset = headerHeight
+        binding.topScrim.updateLayoutParams<ViewGroup.LayoutParams> { height = headerHeight + 16.dpToPx }
+        updateTopScrim()
     }
 
-    /** Set the toolbar to fully transparent or colored and translucent */
-    private fun colorToolbar(isColor: Boolean, animate: Boolean = true) {
+    private fun colorToolbar(isColor: Boolean) {
         if (isColor == toolbarIsColored || (isTablet && isColor)) return
-        val activity = activity ?: return
+        activity ?: return
         toolbarIsColored = isColor
         if (isControllerVisible) setTitle()
-        if (actionMode != null) {
-            return
-        }
-        val scrollingColor = headerColor ?: activity.getResourceColor(R.attr.colorSurfaceContainer)
-        val topColor = ColorUtils.setAlphaComponent(scrollingColor, 0)
-        val scrollingStatusColor =
-            ColorUtils.setAlphaComponent(scrollingColor, (0.87f * 255).roundToInt())
-        colorAnimator?.cancel()
-        if (animate) {
-            val cA = ValueAnimator.ofFloat(
-                if (toolbarIsColored) 0f else 1f,
-                if (toolbarIsColored) 1f else 0f,
-            )
-            colorAnimator = cA
-            colorAnimator?.duration = 250 // milliseconds
-            colorAnimator?.addUpdateListener { animator ->
-                activityBinding?.appBar?.setBackgroundColor(
-                    ColorUtils.blendARGB(
-                        topColor,
-                        scrollingColor,
-                        animator.animatedValue as Float,
-                    ),
-                )
-                activity.window?.statusBarColor = if (toolbarIsColored) {
-                    ColorUtils.blendARGB(
-                        topColor,
-                        scrollingStatusColor,
-                        animator.animatedValue as Float,
-                    )
-                } else {
-                    Color.TRANSPARENT
-                }
-            }
-            cA.start()
+    }
+
+    /** Keeps the status bar readable over what scrolls behind it */
+    private fun updateTopScrim() {
+        if (isTablet) return
+        val layoutManager = binding.recycler.layoutManager as? LinearLayoutManager ?: return
+        binding.topScrim.alpha = if (layoutManager.findFirstVisibleItemPosition() > 0) {
+            1f
         } else {
-            activityBinding?.appBar?.setBackgroundColor(if (toolbarIsColored) scrollingColor else topColor)
-            activity.window?.statusBarColor =
-                if (toolbarIsColored) scrollingStatusColor else topColor
+            (binding.recycler.computeVerticalScrollOffset() / headerHeight.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
         }
+    }
+
+    private fun setTopScrimColor(@ColorInt color: Int) {
+        binding.topScrim.background = GradientDrawable(
+            GradientDrawable.Orientation.TOP_BOTTOM,
+            intArrayOf(
+                ColorUtils.setAlphaComponent(color, 230),
+                ColorUtils.setAlphaComponent(color, 170),
+                ColorUtils.setAlphaComponent(color, 0),
+            ),
+        )
     }
 
     /** Get the color of the manga cover*/
@@ -832,15 +797,11 @@ class MangaDetailsController :
         setRefreshStyle()
     }
 
+    /** The page goes on behind the toolbar, whose parts float over it */
     private fun setStatusBarAndToolbar() {
-        val topColor = Color.TRANSPARENT
-        val scrollingColor = headerColor ?: activity!!.getResourceColor(R.attr.colorSurfaceContainer)
-        val scrollingStatusColor =
-            ColorUtils.setAlphaComponent(scrollingColor, (0.87f * 255).roundToInt())
-        activity?.window?.statusBarColor = if (toolbarIsColored) scrollingStatusColor else topColor
-        activityBinding?.appBar?.setBackgroundColor(
-            if (toolbarIsColored) scrollingColor else topColor,
-        )
+        activity?.window?.statusBarColor = Color.TRANSPARENT
+        activityBinding?.toolbar?.isFloating = !isTablet
+        activityBinding?.appBar?.setBackgroundColor(Color.TRANSPARENT)
     }
 
     //endregion
@@ -975,8 +936,6 @@ class MangaDetailsController :
                     }
                 }
             }
-            colorAnimator?.cancel()
-
             getHeader()?.clearDescFocus()
             val colorSurface = activity?.getResourceColor(
                 R.attr.colorSurface,
@@ -984,6 +943,7 @@ class MangaDetailsController :
             if (router.backstackSize > 0 &&
                 router.backstack.last().controller !is MangaDetailsController
             ) {
+                activityBinding?.toolbar?.isFloating = false
                 if (router.backstack.last().controller !is FloatingSearchInterface) {
                     activityBinding?.appBar?.setBackgroundColor(colorSurface)
                 }
@@ -1109,16 +1069,35 @@ class MangaDetailsController :
         val nextChapter = presenter.getNextUnreadChapter()
         binding.fab.isEnabled = nextChapter != null
         if (nextChapter != null) {
-            binding.fab.text = context.getString(
-                if (nextChapter.last_page_read > 0) {
-                    MR.strings.resume
-                } else {
-                    MR.strings.start_reading
-                },
-            )
-        } else {
-            binding.fab.isVisible = false
+            val text = adapter?.readingButtonText(nextChapter).orEmpty()
+            // What's left next to the icon, the padding and the margins
+            val space = binding.root.width - 108.dpToPx
+            binding.fab.text = if (space <= 0 || binding.fab.paint.measureText(text) <= space) {
+                text
+            } else {
+                context.getString(if (nextChapter.last_page_read > 0) MR.strings.resume else MR.strings.start_reading)
+            }
         }
+        updateFabVisibility()
+    }
+
+    /** Shows the floating button to read, unless the header has one in view already */
+    private fun updateFabVisibility() {
+        if (isTablet) return
+        val header = getHeader()
+        // Nothing is known about the header until the list gets its first layout
+        if (header == null && !binding.recycler.canScrollVertically(-1)) return
+        val headerButton = header?.binding?.startReadingButton
+        when {
+            !binding.fab.isEnabled || header?.canStartReading == false -> binding.fab.isVisible = false
+            headerButton?.isVisible == true && headerButton.getLocalVisibleRect(Rect()) -> binding.fab.hide()
+            else -> binding.fab.show()
+        }
+    }
+
+    // The header may be getting bound, which is before the list has it
+    override fun updateReadingButtonVisibility() {
+        view?.post { if (view != null) updateFab() }
     }
 
     fun updateChapters() {
@@ -1466,6 +1445,8 @@ class MangaDetailsController :
         menu ?: return
         val editItem = menu.findItem(R.id.action_edit)
         editItem?.isVisible = (presenter.manga.favorite || presenter.manga.isLocal()) && !presenter.isLockedFromSearch
+        menu.findItem(R.id.action_notes)?.isVisible = !presenter.isLockedFromSearch &&
+            (presenter.manga.favorite || presenter.manga.isLocal() || presenter.notes.isNotEmpty())
         menu.findItem(R.id.action_download)?.isVisible = !presenter.isLockedFromSearch &&
             !presenter.manga.isLocal()
         menu.findItem(R.id.action_mark_all_as_read)?.isVisible =
@@ -1484,6 +1465,8 @@ class MangaDetailsController :
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.action_edit -> openEditMangaDialog()
+
+            R.id.action_notes -> openNotes()
 
             R.id.action_open_in_web_view -> openInWebView()
 
@@ -1711,9 +1694,12 @@ class MangaDetailsController :
 
             ((scrolledList.layoutManager as LinearLayoutManager).findFirstCompletelyVisibleItemPosition() == 0) -> 0f
 
-            // Based on scroll amount when first item is in view
-            else -> (scrolledList.computeVerticalScrollOffset() - (20.dpToPx))
-                .coerceIn(0, 255) / 255f
+            // Takes over from the title of the page, as that one goes behind the toolbar
+            else -> getHeader()?.binding?.title?.let { title ->
+                val area = Rect(0, 0, title.width, title.height)
+                scrolledList.offsetDescendantRectToMyCoords(title, area)
+                ((headerHeight - area.bottom) / 24f.dpToPx).coerceIn(0f, 1f)
+            } ?: 0f
         }
         toolbarTextView.setTextColorAlpha((tbAlpha * 255).roundToInt())
     }
@@ -1770,10 +1756,11 @@ class MangaDetailsController :
     // In case the recycler is at the bottom and collapsing the header makes it unscrollable
     override fun updateScroll() {
         updateToolbarTitleAlpha()
+        updateTopScrim()
         if (!binding.recycler.canScrollVertically(-1)) {
             getHeader()?.binding?.backdrop?.translationY = 0f
             activityBinding?.appBar?.y = 0f
-            colorToolbar(isColor = false, animate = false)
+            colorToolbar(isColor = false)
         }
     }
 
@@ -2122,6 +2109,13 @@ class MangaDetailsController :
      */
     override fun copyContentToClipboard(content: String, label: String?, useToast: Boolean) {
         snack = copyToClipboard(content, label, useToast)
+    }
+
+    override fun openNotes() = MangaNotesDialog(this).showDialog(router)
+
+    fun updateNotes() {
+        getHeader()?.bindNotes()
+        updateMenuVisibility(activityBinding?.toolbar?.menu)
     }
 
     override fun showNextUpdateDialog() {

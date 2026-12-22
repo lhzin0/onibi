@@ -7,6 +7,7 @@
     <style name="Theme"/>
 
     <style name="Theme.Base" parent="Theme.Material3.DayNight.NoActionBar">
+        <item name="colorFloatingSurface">@color/floatingSurfaceTachiyomi</item>
         <item name="viewInflaterClass">eu.kanade.tachiyomi.widget.AppViewInflater</item>
         <item name="android:forceDarkAllowed" tools:targetApi="29">false</item>
         <item name="android:enforceNavigationBarContrast" tools:targetApi="29">false</item>
@@ -78,6 +79,7 @@
         <!-- Themes -->
         <item name="windowActionModeOverlay">true</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
+        <item name="popupMenuBackground">@drawable/bg_floating_menu</item>
         <item name="actionBarTheme">@style/Theme.ActionBar.DayNight</item>
         <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme</item>
         <item name="materialAlertDialogTheme">@style/Theme.Widget.Yokai.AlertDialog</item>
@@ -141,6 +143,7 @@
     <style name="Theme.Tachiyomi" parent="Theme.Base"/>
 
     <style name="ThemeOverlay.Tachiyomi.Amoled" parent="">
+        <item name="colorFloatingSurface">@color/floatingSurfaceAmoled</item>
         <item name="colorSurface">@color/md_black_1000</item>
         <item name="colorPrimaryVariant">@color/md_black_1000</item>
         <item name="background">@color/md_black_1000</item>
@@ -155,6 +158,7 @@
     </style>
 
     <style name="Theme.Tachiyomi.FlatLime">
+        <item name="colorFloatingSurface">@color/floatingSurfaceLime</item>
         <item name="colorPrimary">@color/primaryLime</item>
         <item name="colorPrimaryVariant">@color/primaryVariantLime</item>
         <item name="colorOnPrimary">@color/onPrimaryLime</item>
@@ -184,6 +188,7 @@
     </style>
 
     <style name="Theme.Tachiyomi.MidnightDusk">
+        <item name="colorFloatingSurface">@color/floatingSurfaceDuskDawn</item>
         <item name="colorPrimary">@color/primaryDuskDawn</item>
         <item name="colorPrimaryInverse">@color/primaryInverseDuskDawn</item>
         <item name="colorPrimaryVariant">@color/primaryVariantDuskDawn</item>
@@ -208,6 +213,7 @@
     </style>
 
     <style name="Theme.Tachiyomi.SapphireDusk">
+        <item name="colorFloatingSurface">@color/floatingSurfaceTealSapphire</item>
         <item name="colorPrimary">@color/primaryTealSapphire</item>
         <item name="colorPrimaryInverse">@color/primaryInverseTealSapphire</item>
         <item name="colorPrimaryVariant">@color/primaryVariantTealSapphire</item>
@@ -236,6 +242,7 @@
     </style>
 
     <style name="Theme.Tachiyomi.Lavender">
+        <item name="colorFloatingSurface">@color/floatingSurfaceLavender</item>
         <item name="colorPrimary">@color/lavender_primary</item>
         <item name="colorPrimaryInverse">@color/lavender_primary_inverse</item>
         <item name="colorPrimaryVariant">@color/lavender_primary_variant</item>
@@ -268,6 +275,7 @@
     </style>
 
     <style name="Theme.Tachiyomi.Strawberries">
+        <item name="colorFloatingSurface">@color/floatingSurfaceStrawberry</item>
         <item name="colorPrimary">@color/primaryStrawberry</item>
         <item name="colorPrimaryVariant">@color/primaryVariantStrawberry</item>
         <item name="colorPrimaryInverse">@color/primaryInverseStrawberry</item>
@@ -294,6 +302,7 @@
 
     <!--== Tako Theme ==-->
     <style name="Theme.Tachiyomi.Tako">
+        <item name="colorFloatingSurface">@color/floatingSurfaceTako</item>
         <item name="colorPrimary">@color/primaryTako</item>
         <item name="colorPrimaryInverse">@color/primaryInverseTako</item>
         <item name="colorOnPrimary">@color/onPrimaryTako</item>
@@ -323,6 +332,7 @@
 
     <!--== Yotsuba Theme ==-->
     <style name="Theme.Tachiyomi.Yotsuba">
+        <item name="colorFloatingSurface">@color/floatingSurfaceYotsuba</item>
         <item name="colorPrimary">@color/primaryYotsuba</item>
         <item name="colorPrimaryVariant">@color/primaryVariantYotsuba</item>
         <item name="colorPrimaryInverse">@color/primaryInverseYotsuba</item>
@@ -344,6 +354,7 @@
 
     <!--== Yin Yang theme ==-->
     <style name="Theme.Tachiyomi.YinYang">
+        <item name="colorFloatingSurface">@color/floatingSurfaceYinYang</item>
         <!-- Theme colors -->
         <item name="colorPrimary">@color/primaryYinYang</item>
         <item name="colorPrimaryVariant">@color/primaryVariantYinYang</item>
@@ -369,6 +380,7 @@
 
     <!--== Doki Theme ==-->
     <style name="Theme.Tachiyomi.Doki">
+        <item name="colorFloatingSurface">@color/floatingSurfaceDoki</item>
         <item name="colorPrimary">@color/primaryDoki</item>
         <item name="colorPrimaryVariant">@color/primaryVariantDoki</item>
         <item name="colorOnPrimary">@color/onPrimaryDoki</item>

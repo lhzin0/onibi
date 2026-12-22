@@ -1,13 +1,9 @@
 package eu.kanade.tachiyomi.ui.reader.chapter
 
 import android.content.Context
-import android.content.res.ColorStateList
-import android.graphics.Color
-import android.os.Build
 import android.util.AttributeSet
 import android.view.View
 import android.widget.LinearLayout
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.lifecycle.lifecycleScope
@@ -18,13 +14,10 @@ import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.adapters.ItemAdapter
 import com.mikepenz.fastadapter.listeners.ClickEventHook
 import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.ReaderChaptersSheetBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.system.dpToPx
-import eu.kanade.tachiyomi.util.system.getResourceColor
-import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.view.collapse
 import eu.kanade.tachiyomi.util.view.expand
@@ -35,8 +28,6 @@ import yokai.i18n.MR
 import yokai.util.lang.getString
 import kotlin.math.abs
 import kotlin.math.max
-import kotlin.math.min
-import kotlin.math.roundToInt
 
 class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
@@ -58,19 +49,6 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
 
     fun setup(activity: ReaderActivity) {
         viewModel = activity.viewModel
-        val fullPrimary = activity.getResourceColor(R.attr.colorSurface)
-
-        val primary = ColorUtils.setAlphaComponent(fullPrimary, 200)
-
-        val hasLightNav = Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 || activity.isInNightMode()
-        val navPrimary = ColorUtils.setAlphaComponent(
-            if (hasLightNav) {
-                fullPrimary
-            } else {
-                Color.BLACK
-            },
-            200,
-        )
         sheetBehavior = BottomSheetBehavior.from(this)
         binding.chaptersButton.setOnClickListener {
             if (sheetBehavior.isExpanded()) {
@@ -97,17 +75,8 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     binding.pill.alpha = (1 - max(0f, progress)) * 0.25f
                     val trueProgress = max(progress, 0f)
                     activity.binding.readerNav.root.alpha = (1 - abs(progress)).coerceIn(0f, 1f)
-                    backgroundTintList =
-                        ColorStateList.valueOf(lerpColor(primary, fullPrimary, trueProgress))
+                    activity.binding.readerPanel.setReveal(progress)
                     binding.chapterRecycler.alpha = trueProgress
-                    if (activity.sheetManageNavColor && progress > 0f) {
-                        activity.window.navigationBarColor =
-                            lerpColor(
-                                ColorUtils.setAlphaComponent(navPrimary, if (hasLightNav) 0 else 179),
-                                navPrimary,
-                                trueProgress,
-                            )
-                    }
                     if (lastScale != 1f && scaleY != 1f) {
                         val scaleProgress = ((1f - progress) * (1f - lastScale)) + lastScale
                         scaleX = scaleProgress
@@ -121,6 +90,12 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
 
                 override fun onStateChanged(p0: View, state: Int) {
                     val canShowNav = (viewModel.getCurrentChapter()?.pages?.size ?: 1) > 1
+                    when (state) {
+                        BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_EXPANDED ->
+                            activity.binding.readerPanel.setReveal(0f)
+
+                        BottomSheetBehavior.STATE_HIDDEN -> activity.binding.readerPanel.setReveal(-1f)
+                    }
                     if (state == BottomSheetBehavior.STATE_COLLAPSED) {
                         sheetBehavior?.isHideable = false
                         (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
@@ -144,10 +119,6 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                         }
                         activity.binding.readerNav.root.alpha = 0f
                         binding.chapterRecycler.alpha = 1f
-                        if (activity.sheetManageNavColor) {
-                            activity.window.navigationBarColor =
-                                navPrimary
-                        }
                     }
                     if (state == BottomSheetBehavior.STATE_HIDDEN) {
                         activity.binding.readerNav.root.alpha = 0f
@@ -244,14 +215,6 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
             },
         )
 
-        backgroundTintList = ColorStateList.valueOf(
-            if (!sheetBehavior.isExpanded()) {
-                primary
-            } else {
-                fullPrimary
-            },
-        )
-
         binding.chapterRecycler.addOnScrollListener(
             object : RecyclerView.OnScrollListener() {
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
@@ -294,24 +257,5 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                 binding.chapterRecycler.height / 2 - 30.dpToPx,
             )
         }
-    }
-
-    fun lerpColor(colorStart: Int, colorEnd: Int, percent: Float): Int {
-        val perc = (percent * 100).roundToInt()
-        return Color.argb(
-            lerpColorCalc(Color.alpha(colorStart), Color.alpha(colorEnd), perc),
-            lerpColorCalc(Color.red(colorStart), Color.red(colorEnd), perc),
-            lerpColorCalc(Color.green(colorStart), Color.green(colorEnd), perc),
-            lerpColorCalc(Color.blue(colorStart), Color.blue(colorEnd), perc),
-        )
-    }
-
-    fun lerpColorCalc(colorStart: Int, colorEnd: Int, percent: Int): Int {
-        return (
-            min(colorStart, colorEnd) * (100 - percent) + max(
-                colorStart,
-                colorEnd,
-            ) * percent
-            ) / 100
     }
 }

@@ -7,7 +7,7 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <com.bluelinelabs.conductor.ChangeHandlerFrameLayout
+    <eu.kanade.tachiyomi.widget.BackdropSourceLayout
         android:id="@+id/controller_container"
         android:layout_width="0dp"
         android:layout_height="match_parent"
@@ -25,7 +25,7 @@
             android:layout_height="match_parent"
             android:src="@drawable/shape_gradient_start_shadow"
             android:importantForAccessibility="no" />
-    </com.bluelinelabs.conductor.ChangeHandlerFrameLayout>
+    </eu.kanade.tachiyomi.widget.BackdropSourceLayout>
 
     <eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout
         android:id="@+id/app_bar"
@@ -116,11 +116,10 @@
             android:layout_width="match_parent"
             android:layout_height="?mainActionBarSize" >
 
-            <com.google.android.material.card.MaterialCardView
+            <eu.kanade.tachiyomi.widget.SearchBarCard
                 android:id="@+id/card_view"
                 android:layout_width="match_parent"
                 android:layout_marginTop="4dp"
-                app:cardBackgroundColor="?colorPrimaryVariant"
                 android:layout_marginBottom="4dp"
                 app:strokeWidth="0dp"
                 android:layout_marginStart="10dp"
@@ -196,7 +195,7 @@
                         </LinearLayout>
                     </LinearLayout>
                 </eu.kanade.tachiyomi.ui.base.FloatingToolbar>
-            </com.google.android.material.card.MaterialCardView>
+            </eu.kanade.tachiyomi.widget.SearchBarCard>
         </FrameLayout>
 
         <FrameLayout

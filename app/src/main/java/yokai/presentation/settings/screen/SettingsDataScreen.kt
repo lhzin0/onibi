@@ -63,6 +63,7 @@ import yokai.presentation.settings.ComposableSettings
 import yokai.presentation.settings.screen.data.StorageInfo
 import yokai.presentation.settings.screen.data.awaitCreateBackup
 import yokai.presentation.settings.screen.data.awaitRestoreBackup
+import yokai.presentation.settings.screen.data.getSyncGroup
 import yokai.presentation.settings.screen.data.storageLocationPicker
 import yokai.util.lang.getString
 
@@ -92,6 +93,7 @@ object SettingsDataScreen : ComposableSettings() {
         return persistentListOf(
             getStorageLocationPreference(storagePreferences = storagePreferences),
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
+            getSyncGroup(),
             getDataGroup(),
         )
     }

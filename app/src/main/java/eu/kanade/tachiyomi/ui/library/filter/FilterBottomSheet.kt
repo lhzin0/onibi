@@ -112,7 +112,16 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     var onGroupClicked: (Int) -> Unit = { _ -> }
     private var libraryRecycler: View? = null
     var controller: LibraryController? = null
-    private var bottomBarHeight = 0
+
+    /** Space taken below the sheet by the bottom bar, or the system bars without one */
+    private val bottomBarHeight: Int
+        get() {
+            val controller = controller ?: return 0
+            val barHeight = controller.activityBinding?.bottomNav?.takeIf { !controller.isSubClass }?.height
+                ?: controller.activityBinding?.root?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom
+                ?: 0
+            return barHeight + resources.getDimensionPixelSize(R.dimen.floating_panel_gap)
+        }
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -127,23 +136,21 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         sheetBehavior?.isHideable = true
         this.controller = controller
         libraryRecycler = controller.binding.libraryGridRecycler.recycler
-        libraryRecycler?.post {
-            bottomBarHeight =
-                controller.activityBinding?.bottomNav?.height
-                    ?: controller.activityBinding?.root?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom
-                    ?: 0
-        }
         sheetBehavior?.addBottomSheetCallback(
             object : BottomSheetBehavior.BottomSheetCallback() {
                 override fun onSlide(bottomSheet: View, progress: Float) {
                     this@FilterBottomSheet.controller?.updateFilterSheetY()
-                    binding.pill.alpha = (1 - max(0f, progress)) * 0.25f
+                    updateMotion(progress)
                     updateRootPadding(progress)
                 }
 
                 override fun onStateChanged(p0: View, state: Int) {
                     this@FilterBottomSheet.controller?.updateFilterSheetY()
                     (this@FilterBottomSheet.controller?.activity as? MainActivity)?.reEnableBackPressedCallBack()
+                    when (state) {
+                        BottomSheetBehavior.STATE_COLLAPSED -> updateMotion(0f)
+                        BottomSheetBehavior.STATE_EXPANDED -> updateMotion(1f)
+                    }
                     stateChanged(state)
                 }
             },
@@ -187,16 +194,6 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                     else -> 0f
                 },
             )
-
-            if (binding.secondLayout.width + (binding.groupBy.width * 2) + 20.dpToPx < width) {
-                binding.secondLayout.removeView(binding.viewOptions)
-                binding.firstLayout.addView(binding.viewOptions)
-                binding.secondLayout.isVisible = false
-            } else if (binding.viewOptions.parent == binding.firstLayout) {
-                binding.firstLayout.removeView(binding.viewOptions)
-                binding.secondLayout.addView(binding.viewOptions)
-                binding.secondLayout.isVisible = true
-            }
         }
 
         createTags()
@@ -260,7 +257,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         controller?.updateHopperY()
         if (state == BottomSheetBehavior.STATE_COLLAPSED) {
             libraryRecycler?.updatePaddingRelative(
-                bottom = sheetBehavior?.peekHeight ?: 0 + 10.dpToPx + bottomBarHeight,
+                bottom = (sheetBehavior?.peekHeight ?: 0) + 10.dpToPx + bottomBarHeight,
             )
         }
         if (state == BottomSheetBehavior.STATE_EXPANDED) {
@@ -284,17 +281,35 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         val maxHeight = height
         val trueProgress = progress
             ?: if (sheetBehavior.isExpanded()) 1f else 0f
-        val percent = (trueProgress * 100).roundToInt()
-        val value = (percent * (maxHeight - minHeight) / 100) + minHeight
-        if (trueProgress >= 0) {
-            libraryRecycler?.updatePaddingRelative(bottom = value + 10.dpToPx + bottomBarHeight)
+        val visibleHeight = if (trueProgress >= 0) {
+            minHeight + (max(maxHeight - minHeight, 0) * trueProgress).roundToInt()
         } else {
-            libraryRecycler?.updatePaddingRelative(bottom = (minHeight * (1 + trueProgress)).toInt() + bottomBarHeight)
+            (minHeight * (1 + trueProgress)).roundToInt()
         }
+        libraryRecycler?.updatePaddingRelative(bottom = visibleHeight + 10.dpToPx + bottomBarHeight)
+    }
+
+    /** Animates the panel between hidden (-1), collapsed (0) and expanded (1) */
+    private fun updateMotion(progress: Float) {
+        if (progress.isNaN()) return
+        controller?.binding?.filterSheetContainer?.setReveal(progress)
+        val expansion = progress.coerceIn(0f, 1f)
+        binding.pill.alpha = (1 - expansion) * 0.25f
+        // Bring each row in shortly after the one above it. If everything already fits while
+        // collapsed there is nothing to reveal.
+        val fitsCollapsed = height <= (sheetBehavior?.peekHeight ?: 0)
+        listOf(binding.groupBy, binding.expandCategories, binding.viewOptions)
+            .filter { it.isVisible }
+            .forEachIndexed { index, row ->
+                val reveal = if (fitsCollapsed) 1f else ((expansion - index * 0.15f) / 0.6f).coerceIn(0f, 1f)
+                row.alpha = reveal
+                row.translationY = (1f - reveal) * 12.dpToPx
+            }
     }
 
     fun setExpandText(allExpanded: Boolean?, animated: Boolean = true) {
         binding.expandCategories.isVisible = controller?.isSubClass != true && allExpanded != null
+        if (sheetBehavior.isExpanded()) updateMotion(1f)
         allExpanded ?: return
         binding.expandCategories.setText(
             if (!allExpanded) {

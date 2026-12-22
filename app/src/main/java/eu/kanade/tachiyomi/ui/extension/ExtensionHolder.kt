@@ -4,10 +4,10 @@ import android.animation.AnimatorInflater
 import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.View
+import androidx.appcompat.widget.TooltipCompat
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
 import androidx.core.text.scale
-import androidx.core.view.isGone
 import androidx.core.view.isVisible
 import coil3.dispose
 import coil3.load
@@ -25,7 +25,6 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
-import eu.kanade.tachiyomi.util.view.resetStrokeColor
 import eu.kanade.tachiyomi.util.view.setText
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -60,60 +59,32 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
 
         // Set source name
 
-        val infoText = mutableListOf(extension.versionName)
-        binding.date.isVisible = false
-        if (extension is Extension.Installed && !extension.hasUpdate) {
-            when (InstalledExtensionsOrder.fromValue(adapter.installedSortOrder)) {
-                InstalledExtensionsOrder.RecentlyUpdated -> {
-                    ExtensionLoader.extensionUpdateDate(itemView.context, extension)
-                        .takeUnless { it == 0L }?.let {
-                            binding.date.isVisible = true
-                            binding.date.text = itemView.context.timeSpanFromNow(MR.strings.updated_, it)
-                            infoText.add("")
-                        }
-                }
-
-                InstalledExtensionsOrder.RecentlyInstalled -> {
-                    ExtensionLoader.extensionInstallDate(itemView.context, extension)
-                        .takeUnless { it == 0L }?.let {
-                            binding.date.isVisible = true
-                            binding.date.text =
-                                itemView.context.timeSpanFromNow(
-                                    if (extension.isShared) {
-                                        MR.strings.installed_
-                                    } else {
-                                        MR.strings.added_
-                                    },
-                                    it,
-                                )
-                            infoText.add("")
-                        }
-                }
-
-                else -> binding.date.isVisible = false
-            }
-        } else {
-            binding.date.isVisible = false
+        val language = LocaleHelper.getLocalizedDisplayName(extension.lang)
+        // Shown in place of the language, which moves next to the name, when sorting by it
+        val date = when (extension) {
+            is Extension.Installed -> dateText(extension).takeUnless { extension.hasUpdate }
+            else -> null
         }
-        binding.lang.isVisible = binding.date.isGone
-        binding.extTitle.text = if (infoText.size > 1) {
+        binding.extTitle.text = if (date != null) {
             buildSpannedString {
                 append(extension.name + " ")
                 color(binding.extTitle.context.getResourceColor(AR.attr.textColorSecondary)) {
-                    scale(0.75f) {
-                        append(LocaleHelper.getLocalizedDisplayName(extension.lang))
-                    }
+                    scale(0.75f) { append(language) }
                 }
             }
         } else {
             extension.name
         }
-
-        binding.version.text = infoText.joinToString(" • ")
-        binding.lang.text = LocaleHelper.getLocalizedDisplayName(extension.lang)
+        binding.version.text = listOfNotNull(language.takeIf { date == null }, extension.versionName, date)
+            .joinToString(" • ")
         val context = itemView.context
         val errorColor = context.getResourceColor(R.attr.colorError)
-        val secondaryColor = context.getResourceColor(AR.attr.textColorSecondary)
+        val secondaryColor = context.getColorStateList(R.color.panel_secondary_text).defaultColor
+        val repoUrl = when (extension) {
+            is Extension.Available -> extension.repoUrl
+            is Extension.Installed -> extension.repoUrl
+            is Extension.Untrusted -> null
+        }
         val warnings = buildList {
             extension.contentWarning.label?.let {
                 add(context.getString(it.title) to context.getResourceColor(it.colorAttr))
@@ -126,22 +97,15 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
             if (extension is Extension.Installed && !extension.isShared) {
                 add(context.getString(MR.strings.ext_installer_private) to secondaryColor)
             }
+            repoUrl?.let { adapter.repoNames[it] }?.let { add(it to secondaryColor) }
         }
         binding.warning.isVisible = warnings.isNotEmpty()
         binding.warning.text = buildSpannedString {
             warnings.forEachIndexed { index, (text, textColor) ->
-                if (index > 0) append(" - ")
+                if (index > 0) color(secondaryColor) { append(" • ") }
                 color(textColor) { append(text) }
             }
         }
-        val repoUrl = when (extension) {
-            is Extension.Available -> extension.repoUrl
-            is Extension.Installed -> extension.repoUrl
-            is Extension.Untrusted -> null
-        }
-        val repoName = repoUrl?.let { adapter.repoNames[it] }
-        binding.repoName.text = repoName
-        binding.repoName.isVisible = repoName != null
         binding.installProgress.progress = item.sessionProgress ?: 0
         binding.installProgress.isVisible = item.sessionProgress != null
         binding.cancelButton.isVisible = item.sessionProgress != null
@@ -198,6 +162,23 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
     }
 
     @Suppress("ResourceType")
+    private fun dateText(extension: Extension.Installed): String? {
+        val context = itemView.context
+        return when (InstalledExtensionsOrder.fromValue(adapter.installedSortOrder)) {
+            InstalledExtensionsOrder.RecentlyUpdated ->
+                ExtensionLoader.extensionUpdateDate(context, extension).takeUnless { it == 0L }
+                    ?.let { context.timeSpanFromNow(MR.strings.updated_, it) }
+
+            InstalledExtensionsOrder.RecentlyInstalled ->
+                ExtensionLoader.extensionInstallDate(context, extension).takeUnless { it == 0L }
+                    ?.let {
+                        context.timeSpanFromNow(if (extension.isShared) MR.strings.installed_ else MR.strings.added_, it)
+                    }
+
+            else -> null
+        }
+    }
+
     fun bindButton(item: ExtensionItem) = with(binding.extButton) {
         if (item.installStep == InstallStep.Done) return@with
         isEnabled = true
@@ -214,8 +195,12 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
             extension is Extension.Available &&
             extension.sources.any { it.baseUrl.isNotBlank() }
         strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
+        backgroundTintList = context.getColorStateList(R.color.panel_card_surface)
         rippleColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorControlHighlight))
         stateListAnimator = null
+        icon = null
+        contentDescription = null
+        TooltipCompat.setTooltipText(this, null)
         if (installStep != null) {
             setText(
                 when (installStep) {
@@ -236,6 +221,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
             when {
                 extension.hasUpdate -> {
                     isActivated = true
+                    backgroundTintList = context.getColorStateList(R.color.ext_bg_selector)
                     stateListAnimator =
                         AnimatorInflater.loadStateListAnimator(context, R.animator.icon_btn_state_list_anim)
                     rippleColor = ColorStateList.valueOf(context.getColor(R.color.on_secondary_highlight))
@@ -243,14 +229,16 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
                 }
 
                 else -> {
-                    setText(MR.strings.settings)
+                    // The usual state of the list: an icon leaves the room to the names
+                    text = null
+                    setIconResource(R.drawable.ic_outline_settings_24dp)
+                    contentDescription = context.getString(MR.strings.settings)
+                    TooltipCompat.setTooltipText(this, contentDescription)
                 }
             }
         } else if (extension is Extension.Untrusted) {
-            resetStrokeColor()
             setText(MR.strings.trust)
         } else {
-            resetStrokeColor()
             setText(if (adapter.installPrivately) MR.strings.add else MR.strings.install)
         }
     }

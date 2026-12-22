@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.core.preference.getEnum
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.ui.reader.viewer.pager.PagerConfig
+import eu.kanade.tachiyomi.ui.reader.viewer.webtoon.AutoScrollStepper
 import yokai.i18n.MR
 
 class ReaderPreferences(private val preferenceStore: PreferenceStore) {
@@ -50,6 +51,10 @@ class ReaderPreferences(private val preferenceStore: PreferenceStore) {
     fun pageTransitionSpeed() = preferenceStore.getInt("page_transition_speed", 0)
 
     fun webtoonDoubleTapZoomEnabled() = preferenceStore.getBoolean("pref_enable_double_tap_zoom_webtoon", true)
+
+    fun autoScrollSpeed() = preferenceStore.getInt("reader_auto_scroll_speed", AutoScrollStepper.DEFAULT_SPEED)
+
+    fun autoScrollHintShown() = preferenceStore.getBoolean("reader_auto_scroll_hint_shown", false)
 
     fun debugMode() = preferenceStore.getBoolean("pref_enable_reader_debug_mode", BuildConfig.DEBUG)
 }

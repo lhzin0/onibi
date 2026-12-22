@@ -12,8 +12,8 @@
         <TextView
             android:id="@+id/title"
             style="?textAppearanceHeadlineMedium"
-            android:textColor="?android:textColorPrimary"
-            android:textSize="16sp"
+            android:textColor="@color/panel_secondary_text"
+            android:textSize="14sp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             app:layout_constraintTop_toTopOf="parent"
@@ -22,7 +22,7 @@
             android:layout_marginBottom="8dp"
             android:paddingStart="@dimen/material_component_text_fields_padding_above_and_below_label"
             android:paddingEnd="0dp"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="12dp"
             tools:text="Title"/>
 
         <com.google.android.material.button.MaterialButton

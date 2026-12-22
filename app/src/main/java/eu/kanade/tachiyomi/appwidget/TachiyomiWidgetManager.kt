@@ -10,5 +10,8 @@ class TachiyomiWidgetManager {
         if (manager.getGlanceIds(UpdatesGridGlanceWidget::class.java).isNotEmpty()) {
             UpdatesGridGlanceWidget().loadData()
         }
+        if (manager.getGlanceIds(ContinueReadingWidget::class.java).isNotEmpty()) {
+            ContinueReadingWidget.refresh(this)
+        }
     }
 }

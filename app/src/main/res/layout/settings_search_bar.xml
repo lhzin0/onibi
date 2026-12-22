@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<eu.kanade.tachiyomi.widget.GlassLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:id="@+id/settings_search_bar"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:layout_gravity="bottom|center_horizontal"
+    android:layout_marginStart="@dimen/floating_nav_side_margin"
+    android:layout_marginEnd="@dimen/floating_nav_side_margin"
+    android:clickable="true"
+    android:elevation="6dp"
+    android:focusable="true"
+    android:foreground="@drawable/rect_ripple">
+
+    <com.google.android.material.textview.MaterialTextView
+        style="?textAppearanceTitleMedium"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:drawablePadding="16dp"
+        android:ellipsize="end"
+        android:gravity="center_vertical"
+        android:maxLines="2"
+        android:minHeight="56dp"
+        android:paddingStart="20dp"
+        android:paddingTop="8dp"
+        android:paddingEnd="20dp"
+        android:paddingBottom="8dp"
+        android:text="@string/search_settings"
+        android:textColor="@color/panel_tab_text"
+        app:drawableStartCompat="@drawable/ic_search_24dp"
+        app:drawableTint="?attr/colorSecondary" />
+</eu.kanade.tachiyomi.widget.GlassLayout>

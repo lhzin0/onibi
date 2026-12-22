@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.util.system.WebViewUtil
 import org.koin.dsl.module
 import yokai.domain.backup.BackupPreferences
+import yokai.domain.backup.SyncPreferences
 import yokai.domain.base.BasePreferences
 import yokai.domain.connections.service.ConnectionsPreferences
 import yokai.domain.download.DownloadPreferences
@@ -52,6 +53,8 @@ fun preferenceModule(application: Application) = module {
     single { SecurityPreferences(get()) }
 
     single { BackupPreferences(get()) }
+
+    single { SyncPreferences(get()) }
 
     single { LibraryPreferences(get()) }
 

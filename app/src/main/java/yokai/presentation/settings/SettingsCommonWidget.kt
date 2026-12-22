@@ -1,20 +1,22 @@
 package yokai.presentation.settings
 
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.fastForEachIndexed
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
@@ -26,6 +28,7 @@ import yokai.presentation.AppBarType
 import yokai.presentation.YokaiScaffold
 import yokai.presentation.component.Gap
 import yokai.presentation.component.preference.Preference
+import yokai.presentation.component.preference.PreferenceCard
 import yokai.presentation.component.preference.PreferenceItem
 import yokai.presentation.component.preference.widget.PreferenceGroupHeader
 import yokai.presentation.core.JayAppBarScrollBehavior
@@ -116,18 +119,25 @@ fun PreferenceScreen(
         contentPadding = contentPadding,
         state = listState,
     ) {
+        val firstShown = items.indexOfFirst { it.enabled }
         items.fastForEachIndexed { i, preference ->
             when (preference) {
                 is Preference.PreferenceGroup -> {
                     if (!preference.enabled) return@fastForEachIndexed
 
                     item {
-                        Column {
-                            PreferenceGroupHeader(title = preference.title)
-                        }
+                        PreferenceGroupHeader(
+                            title = preference.title,
+                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.settings_card_margin)),
+                        )
                     }
-                    items(preference.preferenceItems) { item ->
-                        PreferenceItem(item = item, highlightKey = highlightKey)
+                    itemsIndexed(preference.preferenceItems) { j, item ->
+                        PreferenceCard(
+                            isFirst = preference.preferenceItems.take(j).none { it.enabled },
+                            isLast = preference.preferenceItems.drop(j + 1).none { it.enabled },
+                        ) {
+                            PreferenceItem(item = item, highlightKey = highlightKey)
+                        }
                     }
                     item {
                         if (i < items.lastIndex) {
@@ -137,7 +147,15 @@ fun PreferenceScreen(
                 }
 
                 is Preference.PreferenceItem<*> -> item {
-                    PreferenceItem(item = preference, highlightKey = highlightKey)
+                    // Those without a group share a card with the ones next to them
+                    PreferenceCard(
+                        isFirst = items.take(i).lastOrNull { it.enabled } !is Preference.PreferenceItem<*>,
+                        isLast = items.drop(i + 1).firstOrNull { it.enabled } !is Preference.PreferenceItem<*>,
+                        // Titles of groups bring their own space
+                        modifier = if (i == firstShown) Modifier.padding(top = 12.dp) else Modifier,
+                    ) {
+                        PreferenceItem(item = preference, highlightKey = highlightKey)
+                    }
                 }
             }
         }

@@ -1,9 +1,14 @@
 package eu.kanade.tachiyomi.ui.more.stats
 
+import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import co.touchlab.kermit.Logger
 import com.github.mikephil.charting.components.XAxis
 import com.github.mikephil.charting.data.BarData
@@ -16,10 +21,13 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.summary.WeeklySummaryJob
 import eu.kanade.tachiyomi.databinding.StatsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
+import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.more.stats.details.StatsDetailsController
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.mapStatus
@@ -29,13 +37,52 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
+import yokai.util.coil.loadManga
 import yokai.util.lang.getString
+import java.time.LocalDate
 import kotlin.math.roundToInt
 import android.R as AR
 
-class StatsController : BaseLegacyController<StatsControllerBinding>() {
+/** Leaves more to the text, where there's no room for the icons without breaking words */
+internal fun StatsControllerBinding.fitTiles() {
+    val configuration = root.resources.configuration
+    val hasRoom = configuration.screenWidthDp / configuration.fontScale >= 300
+    listOf(
+        statsTotalMangaText, statsTotalChaptersText, statsChaptersReadText, statsReadDurationText,
+        statsChaptersDownloadedText, statsGlobalUpdateMangaText, statsTrackedMangaText, statsMangaMeanScoreText,
+        statsMangaLocalText, statsTotalTagsText, statsSourcesText, statsTrackersText,
+    ).forEach {
+        val texts = it.parent as View
+        (texts.parent as ViewGroup).getChildAt(0).isVisible = hasRoom
+        if (!hasRoom) texts.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
+    }
+    if (!hasRoom) {
+        // The legend goes below the chart
+        mangaStatsStatusPieChart.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            endToStart = ConstraintLayout.LayoutParams.UNSET
+            endToEnd = ConstraintLayout.LayoutParams.PARENT_ID
+            bottomToBottom = ConstraintLayout.LayoutParams.UNSET
+        }
+        mangaStatsStatusRecyclerView.updateLayoutParams<ConstraintLayout.LayoutParams> {
+            marginStart = 0
+            startToEnd = ConstraintLayout.LayoutParams.UNSET
+            startToStart = ConstraintLayout.LayoutParams.PARENT_ID
+            topToTop = ConstraintLayout.LayoutParams.UNSET
+            topToBottom = mangaStatsStatusPieChart.id
+        }
+    }
+}
+
+class StatsController(bundle: Bundle? = null) : BaseLegacyController<StatsControllerBinding>(bundle) {
+
+    /** @param weeksAgo week to start the summary on, 0 for the current one */
+    constructor(weeksAgo: Int) : this(bundleOf(WEEKS_AGO to weeksAgo))
+
+    private var weeksAgo = args.getInt(WEEKS_AGO)
+    private var summaryJob: Job? = null
 
     val presenter = StatsPresenter()
 
@@ -52,6 +99,8 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         scrollViewWith(binding.statsScrollView, true)
+        binding.fitTiles()
+        setupWeeklySummary()
         viewScope.launch {
             val stats = withIOContext { loadGeneralStats() }
             scoresList = stats.scores
@@ -64,6 +113,42 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
             }
             if (scoresList.isNotEmpty()) handleScoreDistribution()
         }
+    }
+
+    private fun setupWeeklySummary() {
+        val preference = presenter.weeklySummaryNotification
+        with(binding.weeklySummary) {
+            previousWeek.setOnClickListener { showWeek(weeksAgo + 1) }
+            nextWeek.setOnClickListener { showWeek(weeksAgo - 1) }
+            weekNotification.isChecked = preference.get()
+            weekNotification.setOnCheckedChangeListener { _, isChecked ->
+                preference.set(isChecked)
+                if (isChecked) (activity as? MainActivity)?.showNotificationPermissionPrompt(true)
+                activity?.applicationContext?.let(WeeklySummaryJob::setupTask)
+            }
+        }
+        showWeek(weeksAgo)
+    }
+
+    private fun showWeek(newWeeksAgo: Int) {
+        weeksAgo = newWeeksAgo.coerceAtLeast(0)
+        summaryJob?.cancel()
+        summaryJob = viewScope.launch {
+            val (summary, manga) = withIOContext { presenter.getWeeklySummary(weeksAgo) }
+            with(binding.weeklySummary) {
+                show(summary, manga?.title, LocalDate.now())
+                manga ?: return@launch
+                weekTopCover.loadManga(manga)
+                weekTop.setOnClickListener {
+                    router.pushController(MangaDetailsController(manga).withFadeTransaction())
+                }
+            }
+        }
+    }
+
+    override fun onSaveViewState(view: View, outState: Bundle) {
+        super.onSaveViewState(view, outState)
+        args.putInt(WEEKS_AGO, weeksAgo)
     }
 
     private fun loadGeneralStats(): GeneralStats {
@@ -220,4 +305,8 @@ class StatsController : BaseLegacyController<StatsControllerBinding>() {
         val amount: Int,
         val color: Int,
     )
+
+    private companion object {
+        const val WEEKS_AGO = "weeks_ago"
+    }
 }

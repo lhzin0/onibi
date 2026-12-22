@@ -16,11 +16,14 @@ import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.forEach
 import androidx.core.view.get
+import androidx.core.view.updateLayoutParams
+import androidx.core.widget.TextViewCompat
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.databinding.MaterialSpinnerViewBinding
 import eu.kanade.tachiyomi.util.lang.tintText
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.toast
 import yokai.i18n.MR
@@ -84,6 +87,18 @@ class MaterialSpinnerView constructor(context: Context, attrs: AttributeSet?) :
 
         val str = a.getString(R.styleable.MaterialSpinnerView_title) ?: ""
         title = str
+
+        val icon = a.getResourceId(R.styleable.MaterialSpinnerView_icon, 0)
+        // Large texts need that room, otherwise words are broken in the middle
+        val hasLargeTexts = resources.configuration.fontScale >= 1.3f
+        if (hasLargeTexts) {
+            binding.titleView.updateLayoutParams<MarginLayoutParams> { marginEnd = 8.dpToPx }
+        }
+        if (icon != 0 && !hasLargeTexts) {
+            binding.titleView.compoundDrawablePadding = 16.dpToPx
+            binding.titleView.setCompoundDrawablesRelativeWithIntrinsicBounds(icon, 0, 0, 0)
+            TextViewCompat.setCompoundDrawableTintList(binding.titleView, binding.titleView.textColors)
+        }
 
         val entries = (a.getTextArray(R.styleable.MaterialSpinnerView_android_entries) ?: emptyArray()).map {
             it.toString()

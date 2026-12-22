@@ -1,0 +1,41 @@
+package yokai.presentation.component.preference
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.dp
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.getResourceColor
+
+/** The part of a card of settings that's behind one of its rows, as these are items of a lazy list */
+@Composable
+fun PreferenceCard(
+    isFirst: Boolean,
+    isLast: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val context = LocalContext.current
+    val color = remember(context) { Color(context.getResourceColor(R.attr.colorFloatingSurface)) }
+    val corner = dimensionResource(R.dimen.settings_card_corner)
+    val top = if (isFirst) corner else 0.dp
+    val bottom = if (isLast) corner else 0.dp
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = dimensionResource(R.dimen.settings_card_margin))
+            .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
+            .background(color),
+    ) {
+        content()
+    }
+}

@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.database.models.MangaChapterHistory
 import eu.kanade.tachiyomi.util.system.toInt
 import yokai.data.DatabaseHandler
 import yokai.domain.history.HistoryRepository
+import yokai.domain.history.models.ReadingEntry
 
 class HistoryRepositoryImpl(private val handler: DatabaseHandler) : HistoryRepository {
     override suspend fun upsert(chapterId: Long, lastRead: Long, timeRead: Long) =
@@ -39,6 +40,16 @@ class HistoryRepositoryImpl(private val handler: DatabaseHandler) : HistoryRepos
 
     override suspend fun getAllByMangaId(mangaId: Long): List<History> =
         handler.awaitList { historyQueries.getByMangaId(mangaId, History::mapper) }
+
+    override suspend fun getReadingEntries(from: Long, until: Long): List<ReadingEntry> =
+        handler.awaitList {
+            historyQueries.getReadingEntries(from, until) { mangaId, lastRead, timeRead, read ->
+                ReadingEntry(mangaId, lastRead ?: 0L, timeRead ?: 0L, read)
+            }
+        }
+
+    override suspend fun getReadTimes(from: Long): List<Long> =
+        handler.awaitList { historyQueries.getReadTimes(from) { it ?: 0L } }
 
     override suspend fun getRecentsUngrouped(
         filterScanlators: Boolean,

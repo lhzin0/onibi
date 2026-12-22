@@ -2,7 +2,7 @@
 <eu.kanade.tachiyomi.ui.library.filter.FilterTagGroup xmlns:android="http://schemas.android.com/apk/res/android"
     android:orientation="horizontal" android:layout_width="wrap_content"
     xmlns:tools="http://schemas.android.com/tools"
-    android:background="@drawable/round_textview_border"
+    android:background="@drawable/bg_filter_chip"
     android:layout_margin="5dp"
     android:layout_height="32dp">
     <TextView
@@ -10,16 +10,15 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:gravity="center"
-        style="?textAppearanceBodyMedium"
-        android:textSize="15sp"
+        style="?textAppearanceLabelLarge"
+        android:textSize="14sp"
         android:textColor="?attr/colorOnBackground"
         android:background="@drawable/oval_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:textStyle="normal"
         tools:text="Item 1"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"/>
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"/>
 
     <View
         android:id="@+id/separator1"
@@ -32,16 +31,15 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:gravity="center"
-        style="?textAppearanceBodyMedium"
-        android:textSize="15sp"
+        style="?textAppearanceLabelLarge"
+        android:textSize="14sp"
         android:textColor="?attr/colorOnBackground"
         android:background="@drawable/oval_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:textStyle="normal"
         tools:text="Item 2"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"/>
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"/>
 
     <View
         android:id="@+id/separator2"
@@ -54,16 +52,15 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:gravity="center"
-        style="?textAppearanceBodyMedium"
-        android:textSize="15sp"
+        style="?textAppearanceLabelLarge"
+        android:textSize="14sp"
         android:textColor="?attr/colorOnBackground"
         android:background="@drawable/oval_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:textStyle="normal"
         tools:text="Item 3"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"/>
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"/>
 
     <View
         android:id="@+id/separator3"
@@ -76,16 +73,15 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:gravity="center"
-        style="?textAppearanceBodyMedium"
-        android:textSize="15sp"
+        style="?textAppearanceLabelLarge"
+        android:textSize="14sp"
         android:textColor="?attr/colorOnBackground"
         android:background="@drawable/oval_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:textStyle="normal"
         tools:text="Item 4"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"/>
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"/>
 
 
     <View
@@ -99,14 +95,13 @@
         android:layout_width="wrap_content"
         android:layout_height="match_parent"
         android:gravity="center"
-        style="?textAppearanceBodyMedium"
-        android:textSize="15sp"
+        style="?textAppearanceLabelLarge"
+        android:textSize="14sp"
         android:textColor="?attr/colorOnBackground"
         android:background="@drawable/oval_ripple"
         android:clickable="true"
         android:focusable="true"
-        android:textStyle="normal"
         tools:text="Item 4"
-        android:paddingStart="20dp"
-        android:paddingEnd="20dp"/>
+        android:paddingStart="18dp"
+        android:paddingEnd="18dp"/>
 </eu.kanade.tachiyomi.ui.library.filter.FilterTagGroup>

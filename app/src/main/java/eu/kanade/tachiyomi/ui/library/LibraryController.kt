@@ -273,7 +273,8 @@ open class LibraryController(
     private var hopperOffset = 0f
     private val maxHopperOffset: Float
         get() = if (activityBinding?.bottomNav != null && !isSubClass) {
-            55f.dpToPx
+            // Enough to go from above the filter sheet's gap to behind the bar
+            67f.dpToPx
         } else {
             (
                 view?.rootWindowInsetsCompat?.getInsets(systemBars())?.bottom?.toFloat()
@@ -410,29 +411,27 @@ open class LibraryController(
         }
     }
 
+    /** Just above the visible filter sheet, or the space reserved for the bottom bar when it's hidden */
+    private val filterSheetY: Float
+        get() {
+            // Floats above the bar, while the sheet makes a single piece with it
+            val gap = if (activityBinding?.bottomNav != null && !isSubClass) {
+                binding.root.resources.getDimensionPixelSize(R.dimen.floating_panel_gap)
+            } else {
+                0
+            }
+            return binding.filterBottomSheet.filterBottomSheet.y + binding.filterSheetContainer.y - gap
+        }
+
     fun updateFilterSheetY() {
         val bottomBar = if (!isSubClass) activityBinding?.bottomNav else null
-        val systemInsets = view?.rootWindowInsetsCompat?.getInsets(systemBars())
-        val bottomSheet = binding.filterBottomSheet.filterBottomSheet
+        val insets = view?.rootWindowInsetsCompat?.getInsets(systemBars())
+        binding.filterSheetContainer.place(bottomBar, insets?.top ?: 0, insets?.bottom ?: 0, isJoined = true)
+        updateHopperY()
         if (bottomBar != null) {
-            bottomSheet.translationY = if (bottomSheet.sheetBehavior.isHidden()) {
-                bottomBar.translationY - bottomBar.height
-            } else {
-                0f
-            }
-            val pad = bottomBar.translationY - bottomBar.height
-            val padding = max((-pad).toInt(), systemInsets?.bottom ?: 0)
-            bottomSheet.updatePaddingRelative(bottom = padding)
-
-            bottomSheet.sheetBehavior?.peekHeight = 60.dpToPx + padding
-            updateHopperY()
             binding.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = -pad.toInt()
+                bottomMargin = (bottomBar.height - bottomBar.translationY).toInt()
             }
-        } else {
-            bottomSheet.updatePaddingRelative(bottom = systemInsets?.bottom ?: 0)
-            updateHopperY()
-            bottomSheet.sheetBehavior?.peekHeight = 60.dpToPx + (systemInsets?.bottom ?: 0)
         }
     }
 
@@ -904,8 +903,8 @@ open class LibraryController(
         val insets = windowInsets ?: view.rootWindowInsetsCompat
         val bottomNav = if (isSubClass) null else activityBinding?.bottomNav
         val listOfYs = mutableListOf(
-            binding.filterBottomSheet.filterBottomSheet.y,
-            bottomNav?.y ?: binding.filterBottomSheet.filterBottomSheet.y,
+            filterSheetY,
+            bottomNav?.y ?: filterSheetY,
         )
         val insetBottom = insets?.getInsets(systemBars())?.bottom ?: 0
         if (!preferences.autohideHopper().get() || bottomNav == null) {
@@ -916,7 +915,7 @@ open class LibraryController(
             listOfYs.add(view.height - (insetKey).toFloat())
         }
         binding.categoryHopperFrame.y = -binding.categoryHopperFrame.height +
-            (listOfYs.minOrNull() ?: binding.filterBottomSheet.filterBottomSheet.y) +
+            (listOfYs.minOrNull() ?: filterSheetY) +
             hopperOffset +
             binding.libraryGridRecycler.recycler.translationY
         if (view.height - insetBottom < binding.categoryHopperFrame.y) {

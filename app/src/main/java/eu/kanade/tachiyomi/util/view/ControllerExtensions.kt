@@ -7,21 +7,17 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.os.Build
-import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
 import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.inputmethod.InputMethodManager
-import android.widget.FrameLayout
 import android.widget.ImageView
 import androidx.activity.BackEventCompat
 import androidx.annotation.CallSuper
 import androidx.annotation.MainThread
 import androidx.appcompat.widget.SearchView
-import androidx.cardview.widget.CardView
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
 import androidx.core.math.MathUtils
@@ -55,7 +51,6 @@ import eu.kanade.tachiyomi.ui.base.controller.BaseComposeController
 import eu.kanade.tachiyomi.ui.base.controller.BaseController
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.CrossFadeChangeHandler
-import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.base.controller.FadeChangeHandler
 import eu.kanade.tachiyomi.ui.base.controller.OneWayFadeChangeHandler
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
@@ -332,7 +327,6 @@ fun Controller.scrollViewWith(
     var lastY = 0f
     var fakeToolbarView: View? = null
     val preferences: PreferencesHelper by injectLazy()
-    var fakeBottomNavView: View? = null
     if (!customPadding) {
         recycler.updatePaddingRelative(
             top = (
@@ -413,11 +407,6 @@ fun Controller.scrollViewWith(
                         parent.removeView(fakeToolbarView)
                         fakeToolbarView = null
                     }
-                    if (fakeBottomNavView?.parent != null) {
-                        val parent = fakeBottomNavView?.parent as? ViewGroup ?: return
-                        parent.removeView(fakeBottomNavView)
-                        fakeBottomNavView = null
-                    }
                 }
             }
 
@@ -464,22 +453,6 @@ fun Controller.scrollViewWith(
                         v.setBackgroundColor(v.context.getResourceColor(R.attr.colorSurface))
                         v.layoutParams = params
                         onLeavingController?.invoke()
-                    }
-                    if (!customPadding && router.backstackSize == 2 && changeType == ControllerChangeType.PUSH_EXIT &&
-                        router.backstack.lastOrNull()?.controller !is DialogController
-                    ) {
-                        val parent = recycler.parent as? ViewGroup ?: return
-                        val bottomNav = activityBinding?.bottomNav ?: return
-                        val v = View(activity)
-                        fakeBottomNavView = v
-                        parent.addView(v)
-                        val params = fakeBottomNavView?.layoutParams
-                        params?.height = bottomNav.height
-                        (params as? FrameLayout.LayoutParams)?.gravity = Gravity.BOTTOM
-                        fakeBottomNavView?.translationY = bottomNav.translationY
-                        params?.width = MATCH_PARENT
-                        v.setBackgroundColor(v.context.getResourceColor(R.attr.colorPrimaryVariant))
-                        v.layoutParams = params
                     }
                     toolbarColorAnim?.cancel()
                     if (activityBinding?.toolbar?.tag == randomTag) {
@@ -741,9 +714,7 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
         (this as? FloatingSearchInterface)?.showFloatingBar() == true && !includeTabView
     if (!isControllerVisible) return
     if (floatingBar) {
-        (activityBinding?.cardView as? CardView)?.setCardBackgroundColor(
-            context.getResourceColor(R.attr.colorPrimaryVariant),
-        )
+        activityBinding?.cardView?.isSolid = false
         if (this !is SmallToolbarInterface && activityBinding?.appBar?.useLargeToolbar == true &&
             activityBinding?.appBar?.compactSearchMode != true
         ) {
@@ -773,16 +744,7 @@ fun Controller.setAppBarBG(value: Float, includeTabView: Boolean = false) {
                 ColorUtils.setAlphaComponent(color, (0.87f * 255).roundToInt())
         }
         if ((this as? FloatingSearchInterface)?.showFloatingBar() == true) {
-            val invColor = ColorUtils.blendARGB(
-                context.getResourceColor(R.attr.colorSurface),
-                context.getResourceColor(R.attr.colorPrimaryVariant),
-                1 - value,
-            )
-            (activityBinding?.cardView as? CardView)?.setCardBackgroundColor(
-                ColorStateList.valueOf(
-                    invColor,
-                ),
-            )
+            activityBinding?.cardView?.isSolid = true
         }
     }
 }

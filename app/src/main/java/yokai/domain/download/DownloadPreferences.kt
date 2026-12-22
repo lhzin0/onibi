@@ -11,6 +11,9 @@ class DownloadPreferences(
 
     fun parallelPageLimit() = preferenceStore.getInt("download_parallel_page_limit", 2)
 
+    /** Whether to download ahead even when the chapters being read aren't downloaded */
+    fun downloadAheadOnline() = preferenceStore.getBoolean("download_ahead_online", false)
+
     /** Megabytes of free space below which the queue pauses itself. Zero disables the check. */
     fun pauseBelowFreeSpaceMb() = preferenceStore.getInt("pause_download_below_free_space_mb", 0)
 }

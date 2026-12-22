@@ -381,6 +381,43 @@
         app:layout_constraintTop_toBottomOf="@id/sub_button_scroll"
         tools:text="Continue Reading Chapter 17.1" />
 
+    <LinearLayout
+        android:id="@+id/notes_section"
+        android:layout_width="0dp"
+        android:layout_height="wrap_content"
+        android:layout_marginTop="8dp"
+        android:background="?attr/selectableItemBackground"
+        android:orientation="vertical"
+        android:paddingHorizontal="16dp"
+        android:paddingVertical="8dp"
+        android:visibility="gone"
+        app:layout_constraintEnd_toEndOf="parent"
+        app:layout_constraintStart_toStartOf="parent"
+        app:layout_constraintTop_toBottomOf="@id/less_button"
+        tools:visibility="visible">
+
+        <com.google.android.material.textview.MaterialTextView
+            android:id="@+id/notes_title"
+            style="?textAppearanceTitleSmall"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:drawablePadding="8dp"
+            android:gravity="center_vertical"
+            android:text="@string/notes"
+            android:textSize="17sp"
+            app:drawableEndCompat="@drawable/ic_note_24dp" />
+
+        <TextView
+            android:id="@+id/notes_text"
+            style="?textAppearanceBodySecondary"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:ellipsize="end"
+            android:maxLines="6"
+            tools:text="Stopped at the tournament" />
+    </LinearLayout>
+
     <androidx.constraintlayout.widget.ConstraintLayout
         android:id="@+id/chapter_layout"
         android:layout_width="match_parent"
@@ -391,7 +428,7 @@
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/less_button">
+        app:layout_constraintTop_toBottomOf="@id/notes_section">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/chapters_title"

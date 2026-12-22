@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.more
 
 import android.app.Dialog
-import android.content.res.ColorStateList
 import android.graphics.Color
 import android.view.ViewGroup
 import androidx.core.graphics.ColorUtils
@@ -22,26 +21,30 @@ import eu.kanade.tachiyomi.util.lang.withSubtitle
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.widget.GlassSurface
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
-import android.R as AR
 
 class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.OverflowDialogTheme) {
 
     val binding = TachiOverflowLayoutBinding.inflate(activity.layoutInflater, null, false)
     val preferences: PreferencesHelper by injectLazy()
 
+    /** Stronger than the usual secondary text, which is hard to read at this size */
+    private val subtitleColor =
+        ColorUtils.setAlphaComponent(activity.getResourceColor(R.attr.colorOnBackground), 184)
+
     init {
         setContentView(binding.root)
 
-        binding.overflowCardView.backgroundTintList = ColorStateList.valueOf(
-            ColorUtils.blendARGB(
-                activity.getResourceColor(R.attr.background),
-                activity.getResourceColor(R.attr.colorSecondary),
-                0.075f,
-            ),
-        )
+        listOf(
+            binding.incognitoModeItem,
+            binding.settingsItem,
+            binding.statsItem,
+            binding.aboutItem,
+            binding.helpItem,
+        ).forEach { it.textSize = 15f }
         binding.touchOutside.setOnClickListener {
             cancel()
         }
@@ -56,7 +59,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
                 incogText,
             )
             val subtitleText = context.getString(MR.strings.pauses_reading_history)
-            text = titleText.withSubtitle(context, subtitleText)
+            text = titleText.withSubtitle(readable(subtitleText))
             setIcon(
                 if (preferences.incognitoMode().get()) {
                     R.drawable.ic_incognito_24dp
@@ -75,7 +78,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
                     },
                     incogText,
                 )
-                text = newTitle.withSubtitle(context, subtitleText)
+                text = newTitle.withSubtitle(readable(subtitleText))
                 val drawable = AnimatedVectorDrawableCompat.create(
                     context,
                     if (incog) {
@@ -104,7 +107,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             "v${BuildConfig.VERSION_NAME}".substringBefore("-")
         }
         val newVName = buildSpannedString {
-            color(context.getResourceColor(AR.attr.textColorSecondary)) {
+            color(subtitleColor) {
                 append(vName)
             }
             if (BuildConfig.BETA) {
@@ -124,6 +127,14 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             dismiss()
         }
 
+        with(binding.overflowCardView) {
+            val surface = context.getResourceColor(R.attr.colorFloatingSurface)
+            // The window behind is blurred as a whole, so the card only has to let it through
+            val alpha = if (GlassSurface.isAvailable(context)) GlassSurface.tintAlpha(surface) else 255
+            setCardBackgroundColor(ColorUtils.setAlphaComponent(surface, alpha))
+            strokeWidth = 1.dpToPx
+            strokeColor = GlassSurface.edgeColor(surface)
+        }
         binding.overflowCardView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = activity.toolbarHeight - 2.dpToPx
         }
@@ -135,6 +146,8 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
             wic.isAppearanceLightNavigationBars = false
         }
     }
+
+    private fun readable(subtitle: String) = buildSpannedString { color(subtitleColor) { append(subtitle) } }
 
     private companion object {
         private const val URL_HELP = "https://rokku-app.github.io/docs/guides/troubleshooting/"

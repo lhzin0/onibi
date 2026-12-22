@@ -30,6 +30,8 @@ import yokai.domain.history.interactor.GetHistory
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
 import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.GetMangaNotes
+import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.track.interactor.GetTrack
@@ -285,6 +287,8 @@ class MigrationProcessAdapter(
                     ),
                 )
             }
+
+            Injekt.get<SetMangaNotes>().awaitIfEmpty(manga.id!!, Injekt.get<GetMangaNotes>().await(prevManga.id!!))
 
             manga.favorite = true
             // Update custom cover & info

@@ -1,13 +1,33 @@
 package eu.kanade.tachiyomi.ui.reader
 
 import android.content.Context
+import android.graphics.Canvas
+import android.graphics.RectF
 import android.os.Build
 import android.util.AttributeSet
 import android.widget.LinearLayout
 import androidx.annotation.RequiresApi
+import eu.kanade.tachiyomi.widget.GlassLayer
+import kotlin.math.min
 
+/** Floating capsule with the seekbar and the buttons to change chapters */
 class ReaderNavView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
+
+    private val glass = GlassLayer(this) {
+        val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        it.setShape(area, min(area.width(), area.height()) / 2f)
+    }
+
+    init {
+        outlineProvider = glass.outlineProvider
+    }
+
+    override fun dispatchDraw(canvas: Canvas) {
+        glass.draw(canvas)
+        super.dispatchDraw(canvas)
+    }
+
     override fun canScrollVertically(direction: Int): Boolean {
         return true
     }

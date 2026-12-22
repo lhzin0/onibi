@@ -50,11 +50,11 @@ class MaterialMenuSheet(
     init {
         binding.menuSheetLayout.checkHeightThen {
             binding.menuSheetRecycler.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                val fullHeight = activity.window.decorView.height
+                val fullHeight = availableHeight
                 val insets = activity.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())
                 matchConstraintMaxHeight =
                     min(
-                        (maxHeight ?: fullHeight) + (insets?.bottom ?: 0),
+                        maxHeight ?: fullHeight,
                         fullHeight - (insets?.top ?: 0) - binding.titleLayout.height - 26.dpToPx,
                     )
             }
@@ -107,8 +107,8 @@ class MaterialMenuSheet(
             elevationAnimator?.cancel()
             isElevated = elevate
             elevationAnimator?.cancel()
-            val nonElevateColor = activity.getResourceColor(R.attr.colorSurface)
-            val elevateColor = activity.getResourceColor(R.attr.colorPrimaryVariant)
+            val nonElevateColor = activity.getResourceColor(R.attr.colorFloatingSurface)
+            val elevateColor = activity.getResourceColor(R.attr.colorSurfaceContainerHigh)
 
             elevationAnimator = ValueAnimator.ofArgb(
                 if (elevate) nonElevateColor else elevateColor,

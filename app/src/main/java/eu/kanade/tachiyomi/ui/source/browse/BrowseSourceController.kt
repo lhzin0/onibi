@@ -24,6 +24,7 @@ import co.touchlab.kermit.Logger
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
 import com.google.android.material.behavior.HideViewOnScrollBehavior
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.snackbar.Snackbar
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
@@ -79,6 +80,7 @@ import eu.kanade.tachiyomi.widget.AutofitRecyclerView
 import eu.kanade.tachiyomi.widget.EmptyView
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import eu.kanade.tachiyomi.widget.useDecayFling
+import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
@@ -232,6 +234,9 @@ open class BrowseSourceController(bundle: Bundle) :
             binding.btnGroupLatest.isVisible = presenter.source.supportsLatest
         }
         val isFiltered = { !presenter.filtersMatchDefault() || presenter.query.isNotBlank() }
+        listOf(binding.btnGroupPopular, binding.btnGroupLatest, binding.btnGroupFilter)
+            .forEach(MaterialButton::useFloatingSelectionColors)
+
         binding.btnGroupPopular.setOnClickListener {
             if (presenter.useLatest || isFiltered()) {
                 presenter.useLatest = false
@@ -314,7 +319,7 @@ open class BrowseSourceController(bundle: Bundle) :
         binding.catalogueView.addView(recycler, 1)
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
             binding.floatingBrowseBar.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = 8.dpToPx
+                bottomMargin = 12.dpToPx
             }
         }
         scrollViewWith(
@@ -332,7 +337,7 @@ open class BrowseSourceController(bundle: Bundle) :
                 searchHistory.updatePadding()
             },
         )
-        binding.floatingBrowseBar.applyBottomAnimatedInsets(8.dpToPx)
+        binding.floatingBrowseBar.applyBottomAnimatedInsets(12.dpToPx)
 
         if (oldPosition != RecyclerView.NO_POSITION) {
             (recycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(

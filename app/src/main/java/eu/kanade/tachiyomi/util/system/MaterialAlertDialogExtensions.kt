@@ -16,15 +16,22 @@ import androidx.core.widget.doAfterTextChanged
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.CustomDialogTitleMessageBinding
 import eu.kanade.tachiyomi.databinding.DialogQuadstateBinding
 import eu.kanade.tachiyomi.databinding.DialogTextInputBinding
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
+import eu.kanade.tachiyomi.widget.WindowBackdrop
+import eu.kanade.tachiyomi.widget.WindowGlassDrawable
 import eu.kanade.tachiyomi.widget.materialdialogs.TriStateMultiChoiceDialogAdapter
 import eu.kanade.tachiyomi.widget.materialdialogs.TriStateMultiChoiceListener
 import yokai.util.lang.getString
 
-fun Context.materialAlertDialog() = MaterialAlertDialogBuilder(withOriginalWidth())
+fun Context.materialAlertDialog(): MaterialAlertDialogBuilder {
+    WindowBackdrop.of(this)?.prepare()
+    return MaterialAlertDialogBuilder(withOriginalWidth())
+        .setBackground(WindowGlassDrawable(this, resources.getDimension(R.dimen.floating_dialog_corner)))
+}
 
 fun MaterialAlertDialogBuilder.addCheckBoxPrompt(
     stringRes: StringResource,

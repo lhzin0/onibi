@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
@@ -34,7 +33,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
@@ -48,6 +47,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
 import eu.kanade.tachiyomi.data.track.TrackManager
@@ -67,10 +67,11 @@ import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.presentation.component.LoadingButton
+import yokai.presentation.component.PrepareWindowGlass
 import yokai.presentation.component.preference.Preference
+import yokai.presentation.component.windowGlass
 import yokai.presentation.settings.ComposableSettings
 import yokai.util.lang.getString
-import kotlin.math.ln
 
 object SettingsTrackingScreen : ComposableSettings() {
 
@@ -363,9 +364,8 @@ object SettingsTrackingScreen : ComposableSettings() {
     ) {
         val configuration = LocalConfiguration.current
         val widthFraction = if (configuration.screenWidthDp > configuration.screenHeightDp) 0.65f else 0.95f
-        val overlayAlpha = (4.5f * ln(6f + 1f) + 2f) / 100f
-        val colors = MaterialTheme.colorScheme
 
+        PrepareWindowGlass()
         BasicAlertDialog(
             onDismissRequest = onDismissRequest,
             properties = DialogProperties(
@@ -377,10 +377,10 @@ object SettingsTrackingScreen : ComposableSettings() {
             Surface(
                 modifier = Modifier
                     .fillMaxWidth(widthFraction)
-                    .padding(10.dp),
-                shape = RoundedCornerShape(28.dp),
-                color = colors.secondary.copy(alpha = overlayAlpha).compositeOver(colors.surface),
-                contentColor = colors.onSurface,
+                    .padding(10.dp)
+                    .windowGlass(R.dimen.floating_dialog_corner),
+                color = Color.Transparent,
+                contentColor = MaterialTheme.colorScheme.onSurface,
                 content = content,
             )
         }

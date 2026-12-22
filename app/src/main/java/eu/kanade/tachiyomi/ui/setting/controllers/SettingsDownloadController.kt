@@ -154,7 +154,15 @@ class SettingsDownloadController : SettingsLegacyController() {
                 )
                 entryValues = listOf(0, 2, 3, 5, 10)
             }
-            infoPreference(MR.strings.download_ahead_info)
+            switchPreference {
+                bindTo(downloadPreferences.downloadAheadOnline())
+                titleRes = MR.strings.download_ahead_online
+                summaryRes = MR.strings.download_ahead_online_summary
+                preferences.autoDownloadWhileReading().changesIn(viewScope) { isVisible = it != 0 }
+            }
+            infoPreference(MR.strings.download_ahead_info).apply {
+                downloadPreferences.downloadAheadOnline().changesIn(viewScope) { isVisible = !it }
+            }
         }
 
         preferenceCategory {

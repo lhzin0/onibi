@@ -9,7 +9,6 @@ import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.children
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePaddingRelative
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -75,7 +74,7 @@ class ExpandedFilterSheet(
         }
         binding.titleLayout.checkHeightThen {
             binding.categoryRecyclerView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                val fullHeight = activity.window.decorView.height
+                val fullHeight = availableHeight
                 val insets = activity.window.decorView.rootWindowInsetsCompat
                 height =
                     fullHeight - (insets?.getInsets(systemBars())?.top ?: 0) -
@@ -205,22 +204,14 @@ class ExpandedFilterSheet(
     }
 
     fun updateBottomButtons() {
-        val bottomSheet = binding.root.parent as View
-        val bottomSheetVisibleHeight = -bottomSheet.top + (activity.window.decorView.height - bottomSheet.height)
-
-        binding.buttonLayout.translationY = bottomSheetVisibleHeight.toFloat()
+        binding.buttonLayout.translationY = pinnedTranslationY()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val headerHeight = (activity as? MainActivity)?.toolbarHeight ?: 0
-        binding.buttonLayout.updatePaddingRelative(
-            bottom = activity.window.decorView.rootWindowInsetsCompat
-                ?.getInsets(systemBars())?.bottom ?: 0,
-        )
-
         binding.buttonLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = headerHeight + binding.buttonLayout.paddingBottom
+            height = headerHeight
         }
 
         binding.clearFiltersButton.setOnClickListener {

@@ -4,7 +4,6 @@ package eu.kanade.tachiyomi.util.view
 
 import android.animation.ValueAnimator
 import android.annotation.SuppressLint
-import android.app.Activity
 import android.app.Dialog
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -21,7 +20,6 @@ import android.graphics.Rect
 import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.ColorDrawable
-import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.PowerManager
 import android.view.Gravity
@@ -62,7 +60,6 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.children
 import androidx.core.view.descendants
 import androidx.core.view.forEach
-import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.interpolator.view.animation.FastOutLinearInInterpolator
@@ -75,7 +72,6 @@ import com.github.florent37.viewtooltip.ViewTooltip
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.card.MaterialCardView
 import com.google.android.material.datepicker.MaterialDatePicker
-import com.google.android.material.math.MathUtils
 import com.google.android.material.navigation.NavigationBarItemView
 import com.google.android.material.navigation.NavigationBarMenuView
 import com.google.android.material.navigation.NavigationBarView
@@ -324,17 +320,6 @@ data class ViewPaddingState(
     val start: Int,
     val end: Int,
 )
-
-fun setBottomEdge(view: View, activity: Activity) {
-    val marginB = view.marginBottom
-    view.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-        bottomMargin = marginB +
-            (
-                activity.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())
-                    ?.bottom ?: 0
-                )
-    }
-}
 
 fun SwipeRefreshLayout.setStyle() {
     setColorSchemeColors(context.getResourceColor(R.attr.actionBarTintColor))
@@ -649,36 +634,6 @@ fun Dialog.blurBehindWindow(
 
 fun TextView.setTextColorAlpha(alpha: Int) {
     setTextColor(ColorUtils.setAlphaComponent(currentTextColor, alpha))
-}
-
-fun View.updateGradiantBGRadius(
-    ogRadius: Float,
-    deviceRadius: Pair<Float, Float>,
-    progress: Float,
-    vararg updateOtherViews: View,
-) {
-    (background as? GradientDrawable)?.let { drawable ->
-        val hasRail = resources.configuration.screenWidthDp >= 720
-        val lerpL = MathUtils.lerp(
-            ogRadius,
-            if (hasRail && resources.isLTR) 0f else deviceRadius.first,
-            max(0f, progress),
-        )
-        val lerpR = MathUtils.lerp(
-            ogRadius,
-            if (hasRail && !resources.isLTR) 0f else deviceRadius.second,
-            max(0f, progress),
-        )
-        drawable.shape = GradientDrawable.RECTANGLE
-        drawable.cornerRadii = floatArrayOf(lerpL, lerpL, lerpR, lerpR, 0f, 0f, 0f, 0f)
-        background = drawable
-        updateOtherViews.forEach {
-            (it.background as? GradientDrawable)?.let { tDrawable ->
-                tDrawable.shape = GradientDrawable.RECTANGLE
-                tDrawable.cornerRadii = floatArrayOf(lerpL, lerpL, lerpR, lerpR, 0f, 0f, 0f, 0f)
-            }
-        }
-    }
 }
 
 @RequiresApi(Build.VERSION_CODES.S)

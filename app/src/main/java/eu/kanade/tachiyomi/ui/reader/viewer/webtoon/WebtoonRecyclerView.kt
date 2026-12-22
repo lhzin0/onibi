@@ -62,8 +62,17 @@ open class WebtoonRecyclerView @JvmOverloads constructor(
     var tapListener: ((MotionEvent) -> Unit)? = null
     var longTapListener: ((MotionEvent) -> Boolean)? = null
 
+    /** Whether there's a finger on it, moving or not */
+    var isTouched = false
+        private set
+
     init {
         useDecayFling()
+    }
+
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        isTouched = ev.actionMasked != MotionEvent.ACTION_UP && ev.actionMasked != MotionEvent.ACTION_CANCEL
+        return super.dispatchTouchEvent(ev)
     }
 
     override fun onMeasure(widthSpec: Int, heightSpec: Int) {
