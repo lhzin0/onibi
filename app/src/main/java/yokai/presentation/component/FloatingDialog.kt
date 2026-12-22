@@ -60,7 +60,7 @@ fun AlertDialog(
 @Composable
 fun PrepareWindowGlass() {
     val context = LocalContext.current
-    remember(context) { WindowBackdrop.of(context)?.prepare() }
+    remember(context) { WindowBackdrop.of(context)?.also(WindowBackdrop::prepare) }
 }
 
 /** The background of something that covers a window of its own */
