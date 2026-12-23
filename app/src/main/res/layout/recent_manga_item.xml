@@ -176,27 +176,27 @@
                     android:layout_width="wrap_content"
                     android:layout_height="48dp"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="4dp"
-                    android:paddingStart="14dp"
+                    android:paddingStart="12dp"
                     android:paddingEnd="10dp"
                     android:visibility="gone"
+                    app:backgroundTint="@android:color/transparent"
                     app:icon="@drawable/ic_expand_more_24dp"
                     app:iconGravity="textEnd"
+                    app:iconPadding="4dp"
+                    app:iconSize="24dp"
                     tools:text="3"
                     tools:visibility="visible" />
 
                 <!-- Only a hint: the whole row resumes the chapter -->
                 <ImageView
                     android:id="@+id/resume"
-                    android:layout_width="40dp"
-                    android:layout_height="40dp"
+                    android:layout_width="45dp"
+                    android:layout_height="30dp"
                     android:layout_gravity="center_vertical"
-                    android:layout_marginEnd="4dp"
-                    android:background="@drawable/bg_tonal_circle"
                     android:importantForAccessibility="no"
-                    android:scaleType="center"
+                    android:scaleType="fitCenter"
                     android:visibility="gone"
-                    app:srcCompat="@drawable/ic_play_arrow_24dp"
+                    app:srcCompat="@drawable/ic_play_arrow_rounded_24dp"
                     app:tint="?attr/colorSecondary" />
 
                 <ImageButton
