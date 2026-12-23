@@ -294,7 +294,7 @@ internal class DownloadNotifier(private val context: Context) {
     private fun showGroupSummary() {
         if (!context.hasNotificationPermission()) return
         val summary = context.notificationBuilder(Notifications.CHANNEL_DOWNLOADER) {
-            setSmallIcon(R.drawable.ic_rokku)
+            setSmallIcon(R.drawable.ic_onibi)
             setGroup(Notifications.GROUP_DOWNLOADS)
             setGroupSummary(true)
             setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)

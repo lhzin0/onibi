@@ -204,8 +204,6 @@
     <string name="battery_optimization_disabled">ಬ್ಯಾಟರಿ ಆಪ್ಟಿಮೈಸೇಶನ್ ಅನ್ನು ಈಗಾಗಲೇ ನಿಷ್ಕ್ರಿಯಗೊಳಿಸಲಾಗಿದೆ</string>
     <string name="source_migration_guide">ಮೂಲ ವಲಸೆ ಮಾರ್ಗದರ್ಶಿ</string>
     <string name="version">ಆವೃತ್ತಿ</string>
-    <string name="send_crash_report">ಕ್ರ್ಯಾಶ್ ವರದಿಗಳನ್ನು ಕಳುಹಿಸಿ</string>
-    <string name="helps_fix_bugs">ಯಾವುದೇ ದೋಷಗಳನ್ನು ಸರಿಪಡಿಸಲು ಸಹಾಯ ಮಾಡುತ್ತದೆ. ಯಾವುದೇ ಸೂಕ್ಷ್ಮ ಡೇಟಾವನ್ನು ಕಳುಹಿಸಲಾಗುವುದಿಲ್ಲ</string>
     <string name="website">ವೆಬ್ಸೈಟ್</string>
     <string name="open_source_licenses">ಓಪನ್ ಸೋರ್ಸ್ ಪರವಾನಗಿಗಳು</string>
     <string name="log_in_to_">%1$s ಗೆ ಲಾಗ್ ಇನ್ ಮಾಡಿ</string>

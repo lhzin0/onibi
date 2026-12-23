@@ -50,7 +50,6 @@
     <string name="invert_volume_keys">Gombok felcserélése</string>
     <string name="background_color">Háttérszín</string>
     <string name="version">Verzió</string>
-    <string name="send_crash_report">Összeomlás-jelentések küldése</string>
     <string name="completed">Befejezett</string>
     <string name="dropped">Dobott</string>
     <string name="plan_to_read">Tervezett</string>
@@ -374,7 +373,6 @@
     <string name="add_tracking">Tracking hozzáadása</string>
     <string name="clear_database_completed">Elemek törölve</string>
     <string name="clear_database_confirmation">Biztos benne\? Nem könyvtári elemek olvasott fejezetei elvesznek</string>
-    <string name="help_translate">Segíts fordítani</string>
     <string name="picture_saved">Kép elmentve</string>
     <string name="download_notifier_split_page_not_found">%d oldal nem található felosztás közben</string>
     <string name="creating_backup">Biztonsági mentés létrehozása</string>
@@ -475,7 +473,6 @@
     <string name="dump_crash_logs">Hibaüzenetetek törlése</string>
     <string name="saves_error_logs">Feljegyzi a hibát egy fájlba, hogy meg lehessen osztani a fejlesztővel</string>
     <string name="network">Hálózat</string>
-    <string name="helps_fix_bugs">Segít a hibák javításában. Semmilyen bizalmas információ nem lesz elküldve</string>
     <string name="new_chapters_found">Új fejezet</string>
     <string name="clear_history">Előzmények törlése</string>
     <string name="theres_no_previous_chapter">Nincs előző fejezet</string>

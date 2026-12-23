@@ -128,8 +128,6 @@
     <string name="build_time">Thời gian tạo</string>
     <string name="check_for_updates">Kiểm tra cập nhật</string>
     <!-- ACRA -->
-    <string name="send_crash_report">Gửi báo cáo lỗi</string>
-    <string name="helps_fix_bugs">Giúp đỡ sửa lỗi. Sẽ không có thông tin nhạy cảm nào được gửi đi</string>
     <!-- Login dialog -->
     <string name="log_in_to_">Đăng nhập vào %1$s</string>
     <string name="username">Tên đăng nhập</string>
@@ -712,7 +710,6 @@
     <string name="show_categories_while_filtering">Hiển thị danh mục trống khi dùng bộ lọc</string>
     <string name="by_chapter_number">Theo số thứ tự chương</string>
     <string name="not_bookmarked">Chưa được đánh dấu</string>
-    <string name="help_translate">Hỗ trợ dịch thuật</string>
     <string name="open_random_series">Mở một phần truyện ngẫu nhiên</string>
     <string name="show_number_of_items">Hiển thị số truyện trong danh mục</string>
     <string name="update_completed">Cập nhật hoàn tất</string>

@@ -30,7 +30,6 @@
     <string name="restoring_backup">Gjenoppretter reservekopi</string>
     <string name="restoring_backup_canceled">Avbroten gjenoppretting</string>
     <string name="version">Versjon</string>
-    <string name="help_translate">Hjelp med å omsetje</string>
     <string name="username">Brukarnamn</string>
     <string name="email">E-postadresse</string>
     <string name="password">Passord</string>

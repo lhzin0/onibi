@@ -87,8 +87,8 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
 
     /**
      * Pushes custom list membership on its own, separate from [updateLibraryManga]. Custom lists
-     * are managed on AniList itself as often as (or more than) from Rokku, so this must only be
-     * called when the user explicitly edits the list membership from Rokku's tracking sheet -
+     * are managed on AniList itself as often as (or more than) from the app, so this must only be
+     * called when the user explicitly edits the list membership from the app's tracking sheet -
      * never as a side effect of a routine progress/status update, or it'll stomp on changes made
      * directly on AniList (see the app's issue tracker, #115).
      */

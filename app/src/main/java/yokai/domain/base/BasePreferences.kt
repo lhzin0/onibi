@@ -33,8 +33,6 @@ class BasePreferences(private val preferenceStore: PreferenceStore) {
 
     fun hasShownOnboarding() = preferenceStore.getBoolean(Preference.appStateKey("onboarding_complete"), false)
 
-    fun crashReport() = preferenceStore.getBoolean("pref_crash_report", true)
-
     fun longTapBrowseNavBehaviour() = preferenceStore.getEnum("pref_browser_long_tap", LongTapBrowse.DEFAULT)
 
     enum class LongTapBrowse(val titleResId: StringResource) {
@@ -55,7 +53,8 @@ class BasePreferences(private val preferenceStore: PreferenceStore) {
 
     fun composeLibrary() = preferenceStore.getBoolean("pref_use_compose_library", false)
 
-    fun appIcon() = preferenceStore.getEnum("pref_app_icon", AppIcons.DEFAULT)
+    // Out of the backups: another device restoring it would show an icon that its launcher does not have
+    fun appIcon() = preferenceStore.getEnum(Preference.appStateKey("app_icon"), AppIcons.DEFAULT)
 
     fun appIconFollowsTheme() = preferenceStore.getBoolean("pref_app_icon_follows_theme", false)
 

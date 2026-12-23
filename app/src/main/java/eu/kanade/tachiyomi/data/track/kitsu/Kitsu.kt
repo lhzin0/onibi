@@ -24,7 +24,7 @@ class Kitsu(private val context: Context, id: Long) : TrackService(id) {
     private data class RatingSystem(
         val name: String,
         val scoreList: List<String>,
-        // Values on the Rokku scale (0–10). Kitsu uses a 2–20 scale, and toApiScore() multiplies the value by 2 upon submission.
+        // Values on the scale of the app (0–10). Kitsu uses a 2–20 scale, and toApiScore() multiplies the value by 2 upon submission.
         val tenScale: List<Float>,
     )
 

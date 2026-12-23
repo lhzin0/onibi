@@ -72,6 +72,7 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.LibraryControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.MiniSearchView
@@ -1237,7 +1238,7 @@ open class LibraryController(
                     listOf(
                         EmptyView.Action(MR.strings.getting_started_guide) {
                             activity?.openInBrowser(
-                                "https://rokku-app.github.io/docs/guides/getting-started#adding-sources",
+                                helpUrl("start"),
                             )
                         },
                     )

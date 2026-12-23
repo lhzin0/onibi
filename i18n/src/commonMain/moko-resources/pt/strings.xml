@@ -107,8 +107,6 @@
     <string name="build_time">Hora da compilação</string>
     <string name="check_for_updates">Verificar por atualizações</string>
     <!-- ACRA -->
-    <string name="send_crash_report">Enviar relatórios de erro</string>
-    <string name="helps_fix_bugs">Ajuda a corrigir qualquer erro. Não serão enviados dados sensíveis</string>
     <!-- Login dialog -->
     <string name="log_in_to_">Iniciar sessão para %1$s</string>
     <string name="username">Nome de utilizador</string>
@@ -785,7 +783,6 @@
     <string name="download_queue_size_warning">Aviso: downloads grandes em massa podem levar as fontes a ficarem lentas e/ou começarem a bloquear o Onibi. Toque para saber mais.</string>
     <string name="ext_installer_shizuku_stopped">O Shizuku não está em execução</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instale e inicie o Shizuku para utilizá-lo como o instalador de extensões.</string>
-    <string name="help_translate">Ajude a traduzir</string>
     <string name="show_outline_around_covers">Mostrar contorno ao redor das capas</string>
     <string name="notification_size_warning">Atualizações grandes podem levar ao aumento do uso da bateria e abrandamento das fontes. Toque para aprender mais.</string>
     <string name="scanlators">Tradutores</string>

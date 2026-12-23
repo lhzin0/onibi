@@ -160,8 +160,6 @@
     <string name="version">Versione</string>
     <string name="build_time">Data de compilatzione</string>
     <string name="check_for_updates">Chirca agiornamentos</string>
-    <string name="send_crash_report">Imbia raportos a pitzu de sos arrestos anòmalos</string>
-    <string name="helps_fix_bugs">Agiudat a acontzare cale si siat faddina. Perunu datu sensìbile at a èssere imbiadu</string>
     <string name="log_in_to_">Intrada pro %1$s</string>
     <string name="username">Nùmene impreadore</string>
     <string name="password">Crae de intrada</string>
@@ -747,7 +745,6 @@
     <string name="sapphire_dusk">Intrinada zafiru</string>
     <string name="teal_ocean">Otzèanu birde abba (teal - fògia de tè)</string>
     <string name="appearance">Aparèntzia</string>
-    <string name="help_translate">Agiuda a bortare</string>
     <string name="filter_groups">Filtra sos grupos de iscansidores</string>
     <string name="cannot_remove_tracking_while_offline">S\'arrastadore non si podet bogare dae %1$s cando no est in lìnia</string>
     <string name="use_suggested_date">Imprea sa data cussigiada</string>

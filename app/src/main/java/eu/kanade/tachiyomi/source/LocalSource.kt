@@ -5,6 +5,7 @@ import android.content.Context
 import androidx.core.net.toFile
 import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
@@ -51,7 +52,7 @@ import java.util.concurrent.TimeUnit
 class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSource {
     companion object {
         const val ID = 0L
-        const val HELP_URL = "https://rokku-app.github.io/docs/guides/local-source/"
+        val HELP_URL get() = helpUrl("local")
 
         private const val COVER_NAME = "cover.jpg"
         private val LATEST_THRESHOLD = TimeUnit.MILLISECONDS.convert(7, TimeUnit.DAYS)

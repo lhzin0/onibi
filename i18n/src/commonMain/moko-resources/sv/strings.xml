@@ -160,8 +160,6 @@
     <string name="version">Version</string>
     <string name="build_time">Byggtid</string>
     <string name="check_for_updates">Sök efter uppdateringar</string>
-    <string name="send_crash_report">Skicka kraschrapporter</string>
-    <string name="helps_fix_bugs">Hjälper till att fixa eventuella buggar. Inga känsliga uppgifter skickas</string>
     <string name="log_in_to_">Login för %1$s</string>
     <string name="username">Användarnamn</string>
     <string name="password">Lösenord</string>
@@ -730,7 +728,6 @@
     <string name="restrictions_">Begränsningar: %1$s</string>
     <string name="no_matches_for_filters_short">Inga träffar med dina filter</string>
     <string name="show_categories_while_filtering">Visa tomma kategorier vid filtrering</string>
-    <string name="help_translate">Hjälp till med översättning</string>
     <string name="split_double_pages">Dela på dubbel sidor</string>
     <string name="recently_installed">Nyligen installerad</string>
     <string name="recently_updated">Nyligen uppdaterad</string>

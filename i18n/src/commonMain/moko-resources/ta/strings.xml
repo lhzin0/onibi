@@ -357,9 +357,6 @@
     <string name="hide_in_library_items">ஏற்கனவே நூலகத்தில் உள்ளீடுகளை மறைக்கவும்</string>
     <string name="source_migration_guide">மூல இடம்பெயர்வு வழிகாட்டி</string>
     <string name="version">பதிப்பு</string>
-    <string name="send_crash_report">செயலிழப்பு அறிக்கைகளை அனுப்பவும்</string>
-    <string name="helps_fix_bugs">எந்த பிழைகளையும் சரிசெய்ய உதவுகிறது. முக்கியமான தரவு எதுவும் அனுப்பப்படாது</string>
-    <string name="help_translate">மொழிபெயர்க்க உதவுங்கள்</string>
     <string name="website">வலைத்தளம்</string>
     <string name="open_source_licenses">திறந்த மூல உரிமங்கள்</string>
     <string name="log_in_to_">%1$s இல் உள்நுழைக</string>

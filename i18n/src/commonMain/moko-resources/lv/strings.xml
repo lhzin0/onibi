@@ -261,12 +261,10 @@
     <string name="pref_low">Zems</string>
     <string name="pref_lowest">Zemākais</string>
     <string name="disabled">Atspējots</string>
-    <string name="help_translate">Palīdzi tulkot</string>
     <string name="installing">Instalē</string>
     <string name="clear_database">Notīrīt datu bāzi</string>
     <string name="show_in_sources_and_extensions">Rādīt avotos un paplašinājumu sarakstos</string>
     <string name="does_not_prevent_unofficial_nsfw">Šis neliedz neoficiāliem vai, iespējams, nepareizi atzīmētiem paplašinājumiem parādīties NSFW (18+) saturu lietotnē.</string>
-    <string name="send_crash_report">Sūtīt avārijas ziņojumus</string>
     <string name="free">Brīvs</string>
     <string name="default_reading_mode">Noklusējuma lasīšanas režīms</string>
     <string name="fit_screen">Ietilpt ekrānā</string>
@@ -431,7 +429,6 @@
     <string name="previous_page">Iepriekšējā lapa</string>
     <string name="no_match_found">Neizdevās atrast</string>
     <string name="progress">Progress</string>
-    <string name="helps_fix_bugs">Palīdz novērst jebkādas problēmas. Sensitīvi dati netiks nosūtīti</string>
     <string name="log_out_from_">Izrakstīties no %1$s\?</string>
     <string name="global_search">Globālā meklēšana…</string>
     <string name="last_used">Pēdējo reizi izmantots</string>

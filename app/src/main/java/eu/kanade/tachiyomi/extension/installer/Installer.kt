@@ -1,13 +1,9 @@
 package eu.kanade.tachiyomi.extension.installer
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
 import android.net.Uri
 import androidx.annotation.CallSuper
-import androidx.localbroadcastmanager.content.LocalBroadcastManager
 import eu.kanade.tachiyomi.extension.ExtensionManager
-import eu.kanade.tachiyomi.extension.util.ExtensionInstaller.Companion.EXTRA_DOWNLOAD_ID
 import uy.kohesive.injekt.injectLazy
 import java.util.Collections
 import java.util.concurrent.atomic.AtomicReference
@@ -22,13 +18,6 @@ abstract class Installer(
 
     private var waitingInstall = AtomicReference<Entry>(null)
     private val queue = Collections.synchronizedList(mutableListOf<Entry>())
-
-    private val cancelReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context, intent: Intent) {
-            val downloadId = intent.getLongExtra(EXTRA_DOWNLOAD_ID, -1).takeIf { it >= 0 } ?: return
-            cancelQueue(downloadId)
-        }
-    }
 
     abstract var ready: Boolean
 
@@ -86,7 +75,6 @@ abstract class Installer(
 
     @CallSuper
     open fun onDestroy() {
-        LocalBroadcastManager.getInstance(context).unregisterReceiver(cancelReceiver)
         queue.forEach { extensionManager.setInstallationResult(it.pkgName, false) }
         queue.clear()
         waitingInstall.set(null)

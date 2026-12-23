@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.lang.chop
@@ -127,7 +128,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     ),
                 )
                 setContentIntent(pendingIntent)
-                setSmallIcon(R.drawable.ic_rokku)
+                setSmallIcon(R.drawable.ic_onibi)
                 addAction(
                     R.drawable.ic_file_open_24dp,
                     context.getString(MR.strings.open_log),
@@ -170,7 +171,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                 // Tapping the body opens the log directly, same as the error notification -
                 // the help page is reached via the explicit "Learn why" action instead.
                 setContentIntent(pendingIntent)
-                setSmallIcon(R.drawable.ic_rokku)
+                setSmallIcon(R.drawable.ic_onibi)
                 addAction(
                     R.drawable.ic_file_open_24dp,
                     context.getString(MR.strings.open_log),
@@ -207,7 +208,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                     notifications.add(
                         Pair(
                             context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                                setSmallIcon(R.drawable.ic_rokku)
+                                setSmallIcon(R.drawable.ic_onibi)
                                 try {
                                     val request = ImageRequest.Builder(context).data(manga.manga.cover())
                                         .networkCachePolicy(CachePolicy.DISABLED)
@@ -281,7 +282,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                 notify(
                     Notifications.ID_NEW_CHAPTERS,
                     context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                        setSmallIcon(R.drawable.ic_rokku)
+                        setSmallIcon(R.drawable.ic_onibi)
                         setLargeIcon(notificationBitmap)
                         setContentTitle(context.getString(MR.strings.new_chapters_found))
                         color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
@@ -381,7 +382,7 @@ class LibraryUpdateNotifier(private val context: Context) {
         private const val TITLE_MAX_LEN = 45
         private const val ICON_SIZE = 192
         private const val PROGRESS_UPDATE_INTERVAL_MS = 1000L
-        const val HELP_SKIPPED_URL = "https://rokku-app.github.io/docs/faq/library#why-is-my-global-update-skipping-entries"
-        const val HELP_WARNING_URL = "https://rokku-app.github.io/docs/faq/library#why-am-i-being-warned-about-bulk-updates-and-downloads"
+        val HELP_SKIPPED_URL get() = helpUrl("skipped")
+        val HELP_WARNING_URL get() = helpUrl("bulk")
     }
 }

@@ -193,7 +193,7 @@ internal class AppUpdateNotifier(private val context: Context) {
                     context.getString(MR.strings.updated_to_, BuildConfig.VERSION_NAME)
                 },
             )
-            setSmallIcon(R.drawable.ic_rokku)
+            setSmallIcon(R.drawable.ic_onibi)
             setAutoCancel(true)
             setOngoing(false)
             setProgress(0, 0, false)

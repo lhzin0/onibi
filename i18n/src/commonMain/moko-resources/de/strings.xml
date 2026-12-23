@@ -393,8 +393,6 @@
     <!-- About section -->
     <string name="version">Version</string>
     <string name="build_time">Erstellt am</string>
-    <string name="send_crash_report">Fehlerberichte senden</string>
-    <string name="helps_fix_bugs">Hilft Fehler zu beheben. Keine sensiblen Daten werden gesendet</string>
     <string name="website">Webseite</string>
     <string name="open_source_licenses">Open-Source-Lizenzen</string>
     <!-- Login/Logout dialog -->
@@ -782,7 +780,6 @@
     <string name="by_default_side_nav_info">Standardmäßig wird die Seitennavigation bei bestimmten Mobiltelefonen und kleinen Tablets im Querformat verwendet und bei größeren Tablets immer angezeigt</string>
     <string name="default_behavior">Standardverhalten</string>
     <string name="use_side_navigation">Seitennavigation verwenden</string>
-    <string name="help_translate">Beim Übersetzen mithelfen</string>
     <string name="filter_groups">Scanlator-Gruppen filtern</string>
     <string name="use_suggested_date">Vorgeschlagenes Datum verwenden</string>
     <string name="log_out">Abmelden</string>

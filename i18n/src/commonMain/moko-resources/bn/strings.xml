@@ -144,8 +144,6 @@
     <string name="version">সংস্করণ</string>
     <string name="build_time">তৈরি সময়</string>
     <string name="check_for_updates">হালনাগাদ এর জন্য অনুসন্ধান করুন</string>
-    <string name="send_crash_report">ক্র‍্যাশের জন্য অভিযোগ পাঠান</string>
-    <string name="helps_fix_bugs">বাগ ঠিক করার জন্য সাহায্য করুন। কোন দরকারি তথ্য পাঠানো হবে না</string>
     <string name="log_in_to_">লগিন করা হয়েছে %1$s</string>
     <string name="username">ব্যাবহারকারীর নাম</string>
     <string name="password">গোপন শব্দ</string>
@@ -563,7 +561,6 @@
     <string name="category_hopper_long_press">ক্যাটাগরি হপার লং-প্রেস অ্যাকশন</string>
     <string name="changing_will_reset_reading_mode">এটি পরিবর্তন করলে এই সিরিজের রিডিং মোড রিসেট হবে</string>
     <string name="backup_in_progress">ব্যাকআপ ইতিমধ্যেই চলছে</string>
-    <string name="help_translate">অনুবাদে সাহায্য করুন</string>
     <string name="can_be_found_in_library_filters">লাইব্রেরি ফিল্টার প্রসারিত করেও পাওয়া যাবে</string>
     <string name="reset_chapter_history">অধ্যায়ের ইতিহাস রিসেট করুন</string>
     <string name="reset_all_chapters_for_this_">এই %1$s এর জন্য সমস্ত অধ্যায় রিসেট কর</string>

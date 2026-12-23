@@ -160,8 +160,6 @@
     <string name="version">Versiune</string>
     <string name="build_time">Data versiunii</string>
     <string name="check_for_updates">Verifică pentru actualizări</string>
-    <string name="send_crash_report">Trimite rapoarte pt. eșuări</string>
-    <string name="helps_fix_bugs">Ajută la rezolvarea bug-urilor. Informații sensibile nu vor fi trimise</string>
     <string name="log_in_to_">Autentificare pentru %1$s</string>
     <string name="username">Nume de utilizator</string>
     <string name="password">Parolă</string>
@@ -737,7 +735,6 @@
     <string name="side_nav_icon_alignment">Alinierea pictogramei de navigare laterală</string>
     <string name="flat_lime">Lime plat</string>
     <string name="use_side_navigation">Utilizați navigarea laterală</string>
-    <string name="help_translate">Ajută la traducere</string>
     <string name="auto_updates">Actualizări automate</string>
     <string name="auto_update_app">Actualizați automat aplicația</string>
     <string name="battery_not_low">Bateria nu este scăzută</string>

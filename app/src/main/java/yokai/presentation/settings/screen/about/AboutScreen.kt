@@ -32,6 +32,7 @@ import cafe.adriel.voyager.navigator.LocalNavigator
 import co.touchlab.kermit.Logger
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.APP_REPO_URL
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.asDateFormat
@@ -62,7 +63,6 @@ import yokai.presentation.component.preference.PreferenceCard
 import yokai.presentation.component.preference.widget.TextPreferenceWidget
 import yokai.presentation.core.components.LinkIcon
 import yokai.presentation.core.icons.CustomIcons
-import yokai.presentation.core.icons.Earth
 import yokai.presentation.core.icons.GitHub
 import yokai.presentation.settings.SettingsScaffold
 import yokai.util.Screen
@@ -194,17 +194,6 @@ class AboutScreen : Screen() {
                     item {
                         PreferenceCard(isFirst = true, isLast = false, modifier = Modifier.padding(top = 12.dp)) {
                             TextPreferenceWidget(
-                                title = stringResource(MR.strings.help_translate),
-                                onPreferenceClick = {
-                                    context.openInBrowser("https://hosted.weblate.org/engage/rokku/")
-                                },
-                            )
-                        }
-                    }
-
-                    item {
-                        PreferenceCard(isFirst = false, isLast = false) {
-                            TextPreferenceWidget(
                                 title = stringResource(MR.strings.credits),
                                 subtitle = stringResource(MR.strings.credits_summary),
                                 onPreferenceClick = { navigator.push(CreditsScreen()) },
@@ -230,14 +219,9 @@ class AboutScreen : Screen() {
                             horizontalArrangement = Arrangement.Center,
                         ) {
                             LinkIcon(
-                                label = "Website",
-                                icon = CustomIcons.Earth,
-                                url = "https://rokku-app.github.io/",
-                            )
-                            LinkIcon(
                                 label = "GitHub",
                                 icon = CustomIcons.GitHub,
-                                url = "https://github.com/rokku-app/rokku",
+                                url = APP_REPO_URL,
                             )
                         }
                     }
@@ -319,4 +303,4 @@ fun getFormattedBuildTime(dateFormat: DateFormat): String {
     }
 }
 
-private const val SOURCE_URL = "https://github.com/rokku-app/rokku/commits/master"
+private const val SOURCE_URL = "$APP_REPO_URL/commits/main"

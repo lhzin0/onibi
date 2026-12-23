@@ -397,8 +397,6 @@
     <!-- About section -->
     <string name="version">Wersja</string>
     <string name="build_time">Data utworzenia kompilacji</string>
-    <string name="send_crash_report">Wysyłaj raporty o awariach</string>
-    <string name="helps_fix_bugs">Pomaga naprawiać błędy. Żadne wrażliwe dane nie będą wysyłane</string>
     <string name="website">Strona WWW</string>
     <string name="open_source_licenses">Licencje typu open source</string>
     <!-- Login/Logout dialog -->
@@ -772,7 +770,6 @@
     <string name="added_to_">Dodano do %1$s</string>
     <string name="change">Zmień</string>
     <string name="affects_library_grid">Wpływa na okładki siatki w bibliotece</string>
-    <string name="help_translate">Pomóż tłumaczyć</string>
     <string name="keep_both_on_service">Zachowaj oba na %1$s i zamień tylko lokalnie</string>
     <string name="remove_x_from_service_and_add_y">Usuń %1$s z %2$s i dodaj %3$s</string>
     <string name="remove_previous_tracker">Usunąć wcześniejsze śledzenie\?</string>

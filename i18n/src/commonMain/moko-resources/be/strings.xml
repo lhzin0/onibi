@@ -316,9 +316,6 @@
     <string name="hide_in_library_items">Хаваць творы, якія ўжо ёсць у бібліятэцы</string>
     <string name="source_migration_guide">Дапаможнік па пераносе крыніц</string>
     <string name="version">Версія</string>
-    <string name="send_crash_report">Адпраўляць справаздачы пра збоі</string>
-    <string name="helps_fix_bugs">Дапамагае выпраўляць памылкі. Ніякія асабістыя даныя не будуць адпраўлены</string>
-    <string name="help_translate">Дапамагчы з перакладам</string>
     <string name="website">Сайт</string>
     <string name="open_source_licenses">Ліцэнзіі адкрытага кода</string>
     <string name="log_in_to_">Увайсці ў %1$s</string>

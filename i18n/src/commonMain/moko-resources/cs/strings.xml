@@ -201,8 +201,6 @@
     <string name="version">Verze</string>
     <string name="build_time">Čas sestavení</string>
     <string name="check_for_updates">Zkontrolovat aktualizace</string>
-    <string name="send_crash_report">Odesílat hlášení o pádu</string>
-    <string name="helps_fix_bugs">Pomáhá opravit chyby. Nebudou odeslány žádné citlivé údaje</string>
     <string name="local">Lokální</string>
     <string name="local_source">Lokální zdroj</string>
     <string name="other">Ostatní</string>
@@ -549,7 +547,6 @@
     <string name="update_completed">Aktualizace dokončena</string>
     <string name="could_not_install_update">Nepodařilo se nainstalovat aktualizaci</string>
     <string name="getting_started_guide">Příručka Začínáme</string>
-    <string name="help_translate">Pomozte s překladem</string>
     <string name="doh">DNS přes HTTPS</string>
     <string name="disabled">Zakázáno</string>
     <string name="show_in_sources_and_extensions">Zobrazovat v seznamu zdrojů a rozšíření</string>

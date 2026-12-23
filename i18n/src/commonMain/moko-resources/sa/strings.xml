@@ -241,9 +241,6 @@
     <string name="label_background_activity">पृष्ठभूमिकार्यक्रमम्</string>
     <string name="source_migration_guide">मूलस्य सङ्क्रमणमार्गदर्शनम्</string>
     <string name="version">संस्करणम्</string>
-    <string name="send_crash_report">ध्वंसावेदनानि प्रेषयतु</string>
-    <string name="helps_fix_bugs">स्खलितानां परिहरणे साहाय्यं करिष्यति। संवेदनशीलदत्तांशाः न प्रेषिष्यते॥</string>
-    <string name="help_translate">अनुवादसाहाय्यं करोतु</string>
     <string name="website">जालस्थानम्</string>
     <string name="open_source_licenses">अपावृतप्रभावकानि अनुज्ञापत्राणि</string>
     <string name="log_in_to_">%1$s प्रति अन्तर्गच्छतु</string>

@@ -121,8 +121,6 @@
     <string name="build_time">Date de compilation</string>
     <string name="check_for_updates">Rechercher des mises à jour</string>
     <!-- ACRA -->
-    <string name="send_crash_report">Envoyer des rapports de crash</string>
-    <string name="helps_fix_bugs">Cela aide à corriger les bugs. Aucune donnée sensible ne sera envoyée</string>
     <!-- Login dialog -->
     <string name="log_in_to_">Se connecter à %1$s</string>
     <string name="username">Nom d\'utilisateur</string>
@@ -781,7 +779,6 @@
     <string name="by_default_side_nav_info">Par défaut, la navigation latérale est utilisée pour certains téléphones et petites tablettes en mode paysage, et elle s\'affiche toujours sur les tablettes plus grandes</string>
     <string name="default_behavior">Comportement par défaut</string>
     <string name="use_side_navigation">Utiliser la navigation latérale</string>
-    <string name="help_translate">Aider à traduire</string>
     <string name="filter_groups">Filtrer les groupes de scanlateurs</string>
     <string name="log_out_from_">Se déconnecter de %1$s \?</string>
     <string name="details_page">Page de détails</string>

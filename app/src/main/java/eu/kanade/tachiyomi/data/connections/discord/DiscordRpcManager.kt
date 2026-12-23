@@ -219,9 +219,9 @@ object DiscordRpcManager {
             Log.i(TAG, "init: already initialized, skipping")
             return
         }
-        Log.i(TAG, "init: loading native library 'rokku_discord'")
+        Log.i(TAG, "init: loading native library 'onibi_discord'")
         try {
-            System.loadLibrary("rokku_discord")
+            System.loadLibrary("onibi_discord")
             Log.i(TAG, "init: native library loaded successfully")
         } catch (e: Throwable) {
             Log.e(TAG, "init: Failed to load native library", e)

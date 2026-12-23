@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.util.compose.LocalDialogHostState
 import eu.kanade.tachiyomi.util.compose.currentOrThrow
 import eu.kanade.tachiyomi.util.relativeTimeSpanString
@@ -348,4 +349,4 @@ object SettingsDataScreen : ComposableSettings() {
     }
 }
 
-const val BACKUPS_HELP_URL = "https://rokku-app.github.io/docs/guides/backups"
+val BACKUPS_HELP_URL get() = helpUrl("backups")

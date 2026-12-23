@@ -19,6 +19,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
 import uy.kohesive.injekt.injectLazy
@@ -80,7 +81,7 @@ internal class StorageStep : OnboardingStep {
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     handler.openUri(
-                        "https://rokku-app.github.io/docs/faq/storage#migrating-from-tachiyomi-v0-14-x-or-earlier",
+                        helpUrl("storage"),
                     )
                 },
             ) {

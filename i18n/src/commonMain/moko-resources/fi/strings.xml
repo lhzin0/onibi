@@ -196,8 +196,6 @@
     <string name="version">Versio</string>
     <string name="build_time">Kasausaika</string>
     <string name="check_for_updates">Tarkista päivitykset</string>
-    <string name="send_crash_report">Lähetä kaatumisilmoituksia</string>
-    <string name="helps_fix_bugs">Auttaa korjaamaan bugeja. Arkaluonteista tietoa ei lähetetä</string>
     <string name="log_in_to_">%1$s kirjautuminen</string>
     <string name="username">Käyttäjätunnus</string>
     <string name="password">Salasana</string>
@@ -739,7 +737,6 @@
 \n
 \nHaluatko silti jatkaa\?</string>
     <string name="pref_low">Alhainen</string>
-    <string name="help_translate">Auta kääntämisessä</string>
     <string name="empty_backup_error">Ei varmuuskopioitavia sarjoja kirjastossa</string>
     <string name="on_hiatus">Tauolla</string>
     <string name="auto_download_while_reading">Automaattinen lataus luetessa</string>

@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.preference.toggle
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.TachiOverflowLayoutBinding
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.lang.withSubtitle
@@ -149,6 +150,6 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
     private fun readable(subtitle: String) = buildSpannedString { color(subtitleColor) { append(subtitle) } }
 
     private companion object {
-        private const val URL_HELP = "https://rokku-app.github.io/docs/guides/troubleshooting/"
+        private val URL_HELP get() = helpUrl("problems")
     }
 }

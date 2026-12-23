@@ -160,8 +160,6 @@
     <string name="version">Sürüm</string>
     <string name="build_time">İnşa tarihi</string>
     <string name="check_for_updates">Güncellemeleri denetle</string>
-    <string name="send_crash_report">Çökme bildirimi gönder</string>
-    <string name="helps_fix_bugs">Hataların düzeltilmesine yardımcı olur. Hiçbir hassas veri gönderilmez</string>
     <string name="log_in_to_">%1$s için giriş</string>
     <string name="username">Kullanıcı adı</string>
     <string name="password">Parola</string>
@@ -747,7 +745,6 @@
     <string name="sapphire_dusk">Safir Alacakaranlık</string>
     <string name="teal_ocean">Mavi Okyanus</string>
     <string name="appearance">Görünüm</string>
-    <string name="help_translate">Çeviriye yardım edin</string>
     <string name="filter_groups">Tarama gruplarını filtrele</string>
     <string name="remove_from_">%1$s ögesinden kaldır</string>
     <string name="use_suggested_date">Önerilen tarihi kullan</string>

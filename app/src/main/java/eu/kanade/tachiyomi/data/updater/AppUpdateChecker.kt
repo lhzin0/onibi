@@ -3,9 +3,12 @@ package eu.kanade.tachiyomi.data.updater
 import android.content.Context
 import android.os.Build
 import androidx.annotation.VisibleForTesting
+import eu.kanade.tachiyomi.APP_REPO
+import eu.kanade.tachiyomi.APP_REPO_URL
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.network.GET
+import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.awaitSuccess
 import eu.kanade.tachiyomi.network.parseAs
@@ -31,50 +34,12 @@ class AppUpdateChecker(
         }
 
         return withIOContext {
-            val repo = if (BuildConfig.NIGHTLY) NIGHTLY_GITHUB_REPO else GITHUB_REPO
-            // Nightly releases are always published as GitHub prereleases, so
-            // `releases/latest` (which excludes prereleases) 404s for that repo -
-            // always use the list endpoint there regardless of the beta preference.
-            val checkResult = if (preferences.checkForBetas().get() || BuildConfig.NIGHTLY) {
-                networkService.client
-                    .newCall(GET("https://api.github.com/repos/$repo/releases"))
-                    .awaitSuccess()
-                    .parseAs<List<GithubRelease>>()
-                    .let { githubReleases ->
-                        val releases =
-                            githubReleases.take(10).filter { isNewVersion(it.version) }
-                        // Check if any of the latest versions are newer than the current version
-                        val release = releases
-                            .maxWithOrNull { r1, r2 ->
-                                when {
-                                    r1.version == r2.version -> 0
-                                    isNewVersion(r2.version, r1.version) -> -1
-                                    else -> 1
-                                }
-                            }
-                        preferences.lastAppCheck().set(Date().time)
-
-                        if (release != null) {
-                            AppUpdateResult.NewUpdate(release)
-                        } else {
-                            AppUpdateResult.NoNewUpdate
-                        }
-                    }
-            } else {
-                networkService.client
-                    .newCall(GET("https://api.github.com/repos/$repo/releases/latest"))
-                    .awaitSuccess()
-                    .parseAs<GithubRelease>()
-                    .let {
-                        preferences.lastAppCheck().set(Date().time)
-
-                        // Check if latest version is newer than the current version
-                        if (isNewVersion(it.version)) {
-                            AppUpdateResult.NewUpdate(it)
-                        } else {
-                            AppUpdateResult.NoNewUpdate
-                        }
-                    }
+            val checkResult = try {
+                findUpdate()
+            } catch (e: HttpException) {
+                // Nothing was released yet
+                if (e.code != 404) throw e
+                AppUpdateResult.NoNewUpdate
             }
             // A manual check always shows the latest version, even one that was skipped
             val result = if (!isUserPrompt && checkResult is AppUpdateResult.NewUpdate && isSkipped(checkResult.release.version)) {
@@ -92,6 +57,53 @@ class AppUpdateChecker(
             }
 
             result
+        }
+    }
+
+    private suspend fun findUpdate(): AppUpdateResult {
+        // Nightly releases are always published as GitHub prereleases, so
+        // `releases/latest` (which excludes prereleases) 404s for that repo -
+        // always use the list endpoint there regardless of the beta preference.
+        return if (preferences.checkForBetas().get() || BuildConfig.NIGHTLY) {
+            networkService.client
+                .newCall(GET("https://api.github.com/repos/$APP_REPO/releases"))
+                .awaitSuccess()
+                .parseAs<List<GithubRelease>>()
+                .let { githubReleases ->
+                    val releases =
+                        githubReleases.take(10).filter { isNewVersion(it.version) }
+                    // Check if any of the latest versions are newer than the current version
+                    val release = releases
+                        .maxWithOrNull { r1, r2 ->
+                            when {
+                                r1.version == r2.version -> 0
+                                isNewVersion(r2.version, r1.version) -> -1
+                                else -> 1
+                            }
+                        }
+                    preferences.lastAppCheck().set(Date().time)
+
+                    if (release != null) {
+                        AppUpdateResult.NewUpdate(release)
+                    } else {
+                        AppUpdateResult.NoNewUpdate
+                    }
+                }
+        } else {
+            networkService.client
+                .newCall(GET("https://api.github.com/repos/$APP_REPO/releases/latest"))
+                .awaitSuccess()
+                .parseAs<GithubRelease>()
+                .let {
+                    preferences.lastAppCheck().set(Date().time)
+
+                    // Check if latest version is newer than the current version
+                    if (isNewVersion(it.version)) {
+                        AppUpdateResult.NewUpdate(it)
+                    } else {
+                        AppUpdateResult.NoNewUpdate
+                    }
+                }
         }
     }
 
@@ -115,12 +127,4 @@ val RELEASE_TAG: String by lazy {
     }
 }
 
-val GITHUB_REPO: String by lazy {
-    "rokku-app/rokku"
-}
-
-val NIGHTLY_GITHUB_REPO: String by lazy {
-    "rokku-app/rokku-nightly"
-}
-
-val RELEASE_URL = "https://github.com/${if (BuildConfig.NIGHTLY) NIGHTLY_GITHUB_REPO else GITHUB_REPO}/releases/tag/$RELEASE_TAG"
+val RELEASE_URL = "$APP_REPO_URL/releases/tag/$RELEASE_TAG"

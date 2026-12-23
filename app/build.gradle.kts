@@ -1,5 +1,3 @@
-import com.google.firebase.crashlytics.buildtools.gradle.CrashlyticsPlugin
-import com.google.gms.googleservices.GoogleServicesPlugin
 import java.time.LocalDateTime
 import java.time.ZoneOffset
 import java.time.format.DateTimeFormatter
@@ -12,16 +10,6 @@ plugins {
     alias(kotlinx.plugins.parcelize)
     alias(libs.plugins.aboutlibraries)
     alias(libs.plugins.aboutlibraries.android)
-    alias(libs.plugins.firebase.crashlytics) apply false
-    alias(libs.plugins.google.services) apply false
-}
-
-// google-services.json only exists for the "standard" flavor, so only
-// activate Firebase for builds of that flavor -- applying it unconditionally
-// would break "dev" flavor builds, which have no matching config file.
-if (gradle.startParameter.taskRequests.toString().contains("standard", true)) {
-    apply<CrashlyticsPlugin>()
-    apply<GoogleServicesPlugin>()
 }
 
 fun runCommand(command: String): String {
@@ -32,7 +20,7 @@ fun runCommand(command: String): String {
 @Suppress("PropertyName")
 // Overridden by CI via -PappVersionName=X.Y.Z when cutting an actual release/beta;
 // this fallback is only what local/nightly builds without that property use.
-val _versionName = (project.findProperty("appVersionName") as String?) ?: "1.9.1"
+val _versionName = (project.findProperty("appVersionName") as String?) ?: "1.0.0"
 val betaCount by lazy {
     val betaTags = runCommand("git tag -l --sort=refname v${_versionName}-b*")
 
@@ -63,8 +51,9 @@ val hasDiscordSdk = discordSdk.exists()
 
 android {
     defaultConfig {
-        applicationId = "app.rokku"
-        versionCode = 164
+        applicationId = "app.onibi"
+        // Goes on from the count of Rokku, since the migrations of the app are numbered by it
+        versionCode = 165
         versionName = _versionName
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         multiDexEnabled = true
@@ -200,14 +189,9 @@ dependencies {
     // Android X libraries
     implementation(androidx.bundles.androidx)
 
-    implementation(platform(libs.firebase))
-    implementation(libs.firebase.analytics)
-    implementation(libs.firebase.crashlytics)
-
     // ReactiveX
     implementation(libs.rxandroid)
     implementation(libs.rxjava)
-    implementation(libs.rxrelay)
 
     // Chucker
     debugImplementation(if (isDailyBuild) libs.chucker.library.no.op else libs.chucker.library)
@@ -228,8 +212,6 @@ dependencies {
 
     // HTML parser
     implementation(libs.jsoup)
-
-    implementation(libs.play.services.gcm)
 
     // Database
     implementation(libs.sqlite.android)
@@ -254,11 +236,9 @@ dependencies {
 
     // UI
     implementation(libs.fastadapter)
-    implementation(libs.fastadapter.extensions.binding)
     implementation(libs.flexible.adapter)
     implementation(libs.flexible.adapter.ui)
     implementation(libs.viewstatepageradapter)
-    implementation(libs.slice)
     implementation(libs.markwon)
     implementation(libs.markwon.image)
     implementation(libs.markwon.linkify)

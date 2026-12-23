@@ -431,8 +431,6 @@
     <!-- About section -->
     <string name="version">Versão</string>
     <string name="build_time">Data de compilação</string>
-    <string name="send_crash_report">Enviar relatórios de erro</string>
-    <string name="helps_fix_bugs">Ajuda a corrigir eventuais erros. Não serão enviados dados sensíveis</string>
     <string name="website">Site</string>
     <string name="open_source_licenses">Licenças de código aberto</string>
     <!-- Login dialog -->
@@ -863,7 +861,6 @@
     <string name="manga_page">Página do mangá</string>
     <string name="colors">Cores</string>
     <string name="remove_previous_tracker">Remover rastreadores anteriores\?</string>
-    <string name="help_translate">Ajude a traduzir</string>
     <string name="strawberry_daiquiri">Coquetel de Morango</string>
     <string name="sapphire_dusk">Safira Sombreado</string>
     <string name="teal_ocean">Verde Azulado Oceânico</string>
@@ -1333,7 +1330,7 @@
     <string name="sync_create_file">Criar o arquivo de sincronização</string>
     <string name="sync_create_file_summary">No primeiro aparelho. Guarde num lugar que todos alcancem, como o Google Drive</string>
     <string name="sync_open_file">Usar o arquivo de outro aparelho</string>
-    <string name="sync_open_file_summary">Escolha o arquivo rokku_sync já criado</string>
+    <string name="sync_open_file_summary">Escolha o arquivo onibi_sync já criado</string>
     <string name="sync_now">Sincronizar agora</string>
     <string name="syncing">Sincronizando…</string>
     <string name="last_sync_">Última sincronização: %1$s</string>

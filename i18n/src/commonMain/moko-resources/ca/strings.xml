@@ -160,8 +160,6 @@
     <string name="version">Versió</string>
     <string name="build_time">Hora de compilació</string>
     <string name="check_for_updates">Comprova si hi ha actualitzacions</string>
-    <string name="send_crash_report">Envia informes de fallades</string>
-    <string name="helps_fix_bugs">Ajuda a solucionar errades. No s’enviaran dades sensibles</string>
     <string name="log_in_to_">Inicieu la sessió a %1$s</string>
     <string name="username">Nom d’usuari</string>
     <string name="password">Contrasenya</string>
@@ -451,7 +449,6 @@
     <string name="download_queue_size_warning">Advertència: Les baixades massa grosses poden fer que les fonts es tornin més lentes i/o bloquin el Onibi. Premeu per a obtenir-ne més informació.</string>
     <string name="no_matches_for_filters">No s’ha trobat cap coincidència amb els vostres filtres actuals</string>
     <string name="backup_in_progress">Ja s’està fent una còpia de seguretat</string>
-    <string name="help_translate">Ajudeu a traduir</string>
     <string name="getting_started_guide">Guia d’introducció</string>
     <string name="updating_">S’està actualitzant %1$s</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Instal·leu i inicieu el Shizuku per a utilitzar-lo com a instal·lador d’extensions.</string>

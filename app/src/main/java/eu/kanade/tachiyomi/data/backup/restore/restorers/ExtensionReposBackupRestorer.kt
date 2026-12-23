@@ -18,7 +18,7 @@ class ExtensionReposBackupRestorer(
             // we want here: the fingerprint is the repo's trust anchor, and a backup should win
             // over whatever base_url a same-fingerprint repo is currently registered under.
             // Mihon's extension store backups reuse this field number but store the full index URL
-            // (e.g. .../index.pb) where Rokku keeps the repo base URL
+            // (e.g. .../index.pb) where the app keeps the repo base URL
             val repo = it.getExtensionRepo()
             val baseUrl = CreateExtensionRepo.normalizeToBaseUrl(repo.baseUrl) ?: repo.baseUrl.removeSuffix("/repo.json")
             extensionRepoRepository.replaceRepository(repo.copy(baseUrl = baseUrl))

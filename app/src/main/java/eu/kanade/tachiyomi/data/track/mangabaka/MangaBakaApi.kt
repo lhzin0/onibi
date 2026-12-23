@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.data.track.mangabaka
 
 import android.net.Uri
 import androidx.core.net.toUri
+import eu.kanade.tachiyomi.APP_REPO_URL
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.track.TrackManager
@@ -50,8 +51,7 @@ class MangaBakaApi(
                 .newBuilder()
                 .header(
                     "User-Agent",
-                    "Rokku/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID}) " +
-                        "(Android) (https://github.com/thiago8rocha/Rokku)",
+                    "Onibi/${BuildConfig.VERSION_NAME} (${BuildConfig.APPLICATION_ID}) (Android) ($APP_REPO_URL)",
                 ).build()
                 .let(it::proceed)
         }.build()

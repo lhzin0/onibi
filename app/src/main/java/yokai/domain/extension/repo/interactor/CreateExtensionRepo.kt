@@ -45,9 +45,8 @@ class CreateExtensionRepo(
      * SaveExtensionRepoException doesn't provide constraint info in exceptions.
      * First check if the conflict was on primary key. if so return RepoAlreadyExists
      * Then check if the conflict was on fingerprint. if so Return DuplicateFingerprint
-     * If neither are found, there was some other Error, and return Result.Error - only
-     * that last, genuinely unexplained case is reported to Crashlytics; a plain "repo
-     * already added" or matching-fingerprint conflict is expected user input.
+     * If neither are found, there was some other Error, and return Result.Error.
+     * A plain "repo already added" or matching-fingerprint conflict is expected user input.
      *
      * @param repo Extension Repo holder for passing to DB/Error Dialog
      */

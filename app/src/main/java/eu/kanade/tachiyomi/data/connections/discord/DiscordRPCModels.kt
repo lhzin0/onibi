@@ -1,10 +1,11 @@
 package eu.kanade.tachiyomi.data.connections.discord
 
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.APP_REPO_URL
 import yokai.i18n.MR
 
 val DOWNLOAD_BUTTON_LABEL = MR.strings.download_app
-const val DOWNLOAD_BUTTON_URL = "https://github.com/rokku-app/rokku/releases"
+const val DOWNLOAD_BUTTON_URL = "$APP_REPO_URL/releases"
 
 val READ_CHAPTER_BUTTON_LABEL = MR.strings.read_chapter_button
 
@@ -29,7 +30,7 @@ enum class DiscordScreen(
     val state: StringResource,
     val imageUrl: String,
 ) {
-    APP(MR.strings.app_name, MR.strings.browsing, MR.strings.library, ROKKU_IMAGE_URL),
+    APP(MR.strings.app_name, MR.strings.browsing, MR.strings.library, APP_IMAGE_URL),
     LIBRARY(MR.strings.app_name, MR.strings.browsing, MR.strings.library, LIBRARY_IMAGE_URL),
     RECENTS(MR.strings.app_name, MR.strings.scrolling, MR.strings.recents, RECENTS_IMAGE_URL),
     BROWSE(MR.strings.app_name, MR.strings.browsing, MR.strings.browse, BROWSE_IMAGE_URL),
@@ -42,7 +43,7 @@ enum class DiscordScreen(
 }
 
 private const val CDN = "https://cdn.discordapp.com/"
-private const val ROKKU_IMAGE_URL = "${CDN}emojis/1553410036825464893.webp?quality=lossless"
+private const val APP_IMAGE_URL = "${CDN}emojis/1553410036825464893.webp?quality=lossless"
 private const val LIBRARY_IMAGE_URL = "${CDN}emojis/1556127745619132456.webp?quality=lossless"
 private const val RECENTS_IMAGE_URL = "${CDN}emojis/1556127752191737906.webp?quality=lossless"
 private const val BROWSE_IMAGE_URL = "${CDN}emojis/1556127749855252540.webp?quality=lossless"

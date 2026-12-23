@@ -183,8 +183,6 @@
     <string name="battery_optimization_disabled">Батарея тупсуруута араарыллынна</string>
     <string name="source_migration_guide">Төрүттэр көһөрүүтүн туһунан салалта</string>
     <string name="version">Биэрсия</string>
-    <string name="send_crash_report">Охтуу туһунан отчуоту ыытыы</string>
-    <string name="helps_fix_bugs">Ханнык баҕар сыаһалары көннөрөргө көмөлөһөр. Бэйэ дааннайдар ылыллыбаттар</string>
     <string name="website">Үөп сир</string>
     <string name="open_source_licenses">Аһаҕас төрүттээх лицензиялар</string>
     <string name="log_in_to_">%1$s\'га киири</string>

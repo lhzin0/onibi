@@ -2,7 +2,7 @@
 <resources>
     <string name="app_name" translatable="false">Onibi</string>
     <!-- Name of the default storage folder: changing it would leave the files of the user behind -->
-    <string name="app_normalized_name" translatable="false">Rokku</string>
+    <string name="app_normalized_name" translatable="false">Onibi</string>
     <string name="action_menu_overflow_description">More options</string>
     <string name="action_bar_up_description">Navigate up</string>
     <string name="onboarding_heading">Welcome!</string>
@@ -1065,10 +1065,7 @@
     <!-- About section -->
     <string name="version">Version</string>
     <string name="build_time">Build time</string>
-    <string name="send_crash_report">Send crash reports</string>
-    <string name="helps_fix_bugs">Helps fix any bugs. No sensitive data will be sent</string>
     <string name="whats_new_this_release">What\'s new in this release</string>
-    <string name="help_translate">Help translate</string>
     <string name="website">Website</string>
     <string name="open_source_licenses">Open source licenses</string>
     <string name="action_open_repo">Open source repo</string>
@@ -1364,7 +1361,7 @@
     <string name="sync_create_file">Create the sync file</string>
     <string name="sync_create_file_summary">On the first device. Keep it somewhere all of them can reach, such as Google Drive</string>
     <string name="sync_open_file">Use the file of another device</string>
-    <string name="sync_open_file_summary">Pick the rokku_sync file created before</string>
+    <string name="sync_open_file_summary">Pick the onibi_sync file created before</string>
     <string name="sync_now">Sync now</string>
     <string name="syncing">Syncing…</string>
     <string name="last_sync_">Last synced: %1$s</string>

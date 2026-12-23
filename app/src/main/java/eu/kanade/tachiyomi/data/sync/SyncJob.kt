@@ -92,7 +92,7 @@ class SyncJob(private val context: Context, workerParams: WorkerParameters) :
         private const val ACCESS = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_GRANT_WRITE_URI_PERMISSION
         private const val OPENING_INTERVAL = 10 * 60 * 1000L
 
-        const val FILE_NAME = "rokku_sync.tachibk"
+        const val FILE_NAME = "onibi_sync.tachibk"
 
         private val mutex = Mutex()
 

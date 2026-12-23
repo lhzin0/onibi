@@ -143,8 +143,6 @@
     <string name="version">Versi</string>
     <string name="build_time">Waktu build</string>
     <string name="check_for_updates">Cek pembaruan</string>
-    <string name="send_crash_report">Kirim laporan crash</string>
-    <string name="helps_fix_bugs">Membantu memperbaiki bug. Tidak ada data sensitif yang dikirim</string>
     <string name="log_in_to_">Masuk ke %1$s</string>
     <string name="username">Nama pengguna</string>
     <string name="password">Kata sandi</string>
@@ -742,7 +740,6 @@
     <string name="show_categories_while_filtering">Tampilkan kategori kosong saat memfilter</string>
     <string name="name">Nama</string>
     <string name="getting_started_guide">Panduan memulai</string>
-    <string name="help_translate">Bantu terjemahkan</string>
     <string name="by_default_side_nav_info">Secara bawaan, navigasi samping dipakai di ponsel tertentu dan tablet kecil saat mode lanskap, dan selalu tampil di tablet yang lebih besar</string>
     <string name="default_behavior">Perilaku bawaan</string>
     <string name="use_side_navigation">Gunakan navigasi samping</string>

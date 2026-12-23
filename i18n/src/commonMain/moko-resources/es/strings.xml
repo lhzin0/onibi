@@ -101,8 +101,6 @@
     <string name="build_time">Hora de compilación</string>
     <string name="check_for_updates">Buscar actualizaciones</string>
     <!-- ACRA -->
-    <string name="send_crash_report">Enviar informes de fallos</string>
-    <string name="helps_fix_bugs">Ayuda a corregir cualquier error. No se enviarán datos sensibles</string>
     <!-- Login dialog -->
     <string name="log_in_to_">Iniciar sesión en %1$s</string>
     <string name="username">Nombre de usuario</string>
@@ -777,7 +775,6 @@
     <string name="by_default_side_nav_info">De manera predeterminada, la navegación lateral se utiliza en ciertos teléfonos y tabletas pequeñas cuando están en horizontal, y siempre se muestra en tabletas más grandes</string>
     <string name="default_behavior">Comportamiento predeterminado</string>
     <string name="use_side_navigation">Usar la navegación lateral</string>
-    <string name="help_translate">Ayudar a traducir</string>
     <string name="filter_groups">Filtrar grupos de scanlations</string>
     <string name="cannot_remove_tracking_while_offline">El seguimiento no se puede retirar de %1$s mientras esta fuera de línea</string>
     <string name="theme_buttons_based_on_cover">Botones del tema basados en la portada</string>

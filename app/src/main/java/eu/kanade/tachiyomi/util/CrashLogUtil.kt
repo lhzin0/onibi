@@ -32,14 +32,14 @@ import java.util.Locale
 class CrashLogUtil(private val context: Context) {
 
     private val notificationBuilder = context.notificationBuilder(Notifications.CHANNEL_CRASH_LOGS) {
-        setSmallIcon(R.drawable.ic_rokku)
+        setSmallIcon(R.drawable.ic_onibi)
     }
 
     private val networkPreferences: NetworkPreferences by injectLazy()
 
     suspend fun dumpLogs(exception: Throwable? = null) = withNonCancellableContext {
         try {
-            val file = context.createFileInCacheDir("rokku_crash_logs.txt")
+            val file = context.createFileInCacheDir("onibi_crash_logs.txt")
             file.appendText(getDebugInfo() + "\n\n")
             // Reading the extensions opens the database, which can be the very thing that crashed the app
             val extensionsInfo = runCatching { getExtensionsInfo() }
@@ -67,7 +67,7 @@ class CrashLogUtil(private val context: Context) {
         runCatching {
             val timestamp = SimpleDateFormat("yyyy-MM-dd_HH-mm-ss", Locale.ENGLISH).format(Date())
             val copy = Injekt.get<StorageManager>().getLogsDirectory()
-                ?.createFile("rokku_crash_logs_$timestamp.txt")
+                ?.createFile("onibi_crash_logs_$timestamp.txt")
                 ?: return
             copy.openOutputStream().use { output -> file.inputStream().use { it.copyTo(output) } }
         }.onFailure { Logger.e(it) { "Failed to save a copy of the crash logs" } }

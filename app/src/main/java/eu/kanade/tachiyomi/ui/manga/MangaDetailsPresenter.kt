@@ -1216,7 +1216,7 @@ class MangaDetailsPresenter(
             downloadManager.context.contentResolver.openInputStream(uri)
         } catch (e: FileNotFoundException) {
             // The photo picker's URI can expire/become invalid between selection and use
-            // (OEM gallery picker quirk) - not a Rokku bug, just fail the cover change.
+            // (OEM gallery picker quirk) - not a bug in the app, just fail the cover change.
             Logger.e(e) { "Failed to open cover stream" }
             null
         } catch (e: SecurityException) {

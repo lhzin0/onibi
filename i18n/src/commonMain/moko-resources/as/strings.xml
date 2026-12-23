@@ -319,9 +319,6 @@
     <string name="hide_in_library_items">পুথিভঁৰালত ইতিমধ্যে থকা প্ৰৱিষ্টি লুকুৱাওক</string>
     <string name="source_migration_guide">উৎস স্থানান্তৰ গাইড</string>
     <string name="version">সংস্কৰণ</string>
-    <string name="send_crash_report">ক্ৰেশ ৰিপৰ্ট পঠিয়াওক</string>
-    <string name="helps_fix_bugs">যিকোনো বাগ ঠিক কৰাত সহায় কৰে। কোনো সংবেদনশীল তথ্য পঠিওৱা নহ\'ব</string>
-    <string name="help_translate">অনুবাদত সহায় কৰক</string>
     <string name="website">ৱেবছাইট</string>
     <string name="open_source_licenses">মুক্ত উৎস লাইচেন্স</string>
     <string name="log_in_to_">%1$s ত লগইন কৰক</string>

@@ -215,8 +215,6 @@
     <string name="pref_global_search">Hľadať všade</string>
     <string name="version">Verzia</string>
     <string name="build_time">Čas sestavenia</string>
-    <string name="send_crash_report">Odosielať správy o zlyhaní</string>
-    <string name="helps_fix_bugs">Pomáha opraviť akékoľvek chyby. Nebudú odoslané žiadne citlivé údaje</string>
     <string name="username">Užívateľské meno</string>
     <string name="password">Heslo</string>
     <string name="cancel_all">Zrušiť všetky</string>
@@ -441,7 +439,6 @@
     <string name="notification_update_error">Zlyhané aktualizácie: %1$d</string>
     <string name="pref_clear_webview_data">Vymazanie údajov WebView</string>
     <string name="email">Emailová adresa</string>
-    <string name="help_translate">Pomôžte s prekladom</string>
     <string name="publishing_finished">Publikovanie ukončené</string>
     <string name="cancelled">Zrušené</string>
     <string name="chapter_not_found">Kapitola sa nenašla</string>

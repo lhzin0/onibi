@@ -58,6 +58,7 @@ import eu.kanade.tachiyomi.data.track.hikka.HikkaApi
 import eu.kanade.tachiyomi.data.track.mangabaka.MangaBakaApi
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi
 import eu.kanade.tachiyomi.data.track.shikimori.ShikimoriApi
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.setting.track.openTrackerLogin
 import eu.kanade.tachiyomi.util.system.toast
@@ -84,7 +85,7 @@ object SettingsTrackingScreen : ComposableSettings() {
     @Composable
     override fun RowScope.AppBarAction() {
         val uriHandler = LocalUriHandler.current
-        IconButton(onClick = { uriHandler.openUri("https://rokku-app.github.io/docs/guides/tracking") }) {
+        IconButton(onClick = { uriHandler.openUri(helpUrl("tracking")) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
                 contentDescription = null,

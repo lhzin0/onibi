@@ -22,7 +22,6 @@ import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.multidex.MultiDex
-import co.touchlab.kermit.LogWriter
 import co.touchlab.kermit.Logger
 import coil3.ImageLoader
 import coil3.PlatformContext
@@ -36,8 +35,6 @@ import coil3.request.allowHardware
 import coil3.request.allowRgb565
 import coil3.request.crossfade
 import coil3.util.DebugLogger
-import com.google.firebase.crashlytics.FirebaseCrashlytics
-import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
@@ -78,8 +75,6 @@ import org.koin.core.context.startKoin
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
-import yokai.core.CrashlyticsLogWriter
-import yokai.core.RollingUniFileLogWriter
 import yokai.core.di.appModule
 import yokai.core.di.domainModule
 import yokai.core.di.initExpensiveComponents
@@ -87,7 +82,6 @@ import yokai.core.di.preferenceModule
 import yokai.core.migration.Migrator
 import yokai.core.migration.migrations.migrations
 import yokai.domain.base.BasePreferences
-import yokai.domain.storage.StorageManager
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -99,7 +93,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
     val preferences: PreferencesHelper by injectLazy()
     val basePreferences: BasePreferences by injectLazy()
     val networkPreferences: NetworkPreferences by injectLazy()
-    private val storageManager: StorageManager by injectLazy()
 
     private val disableIncognitoReceiver = DisableIncognitoReceiver()
 
@@ -135,21 +128,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
         val scope = ProcessLifecycleOwner.get().lifecycleScope
 
-        networkPreferences.verboseLogging().changes()
-            .onEach { enabled ->
-                Logger.setToDefault(buildLogWritersToAdd(storageManager.getLogsDirectory(), enabled))
-            }
-            .launchIn(scope)
-
-        basePreferences.crashReport().changes()
-            .onEach {
-                try {
-                    FirebaseCrashlytics.getInstance().setCrashlyticsCollectionEnabled(it)
-                } catch (e: Exception) {
-                    // Probably already enabled/disabled
-                }
-            }
-            .launchIn(scope)
+        Logger.setToDefault()
 
         setupNotificationChannels()
 
@@ -380,23 +359,6 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         }
             .build()
     }
-}
-
-fun buildLogWritersToAdd(logPath: UniFile?): List<LogWriter> {
-    val networkPreferences: NetworkPreferences = Injekt.get()
-    return buildLogWritersToAdd(logPath, networkPreferences.verboseLogging().get())
-}
-
-fun buildLogWritersToAdd(
-    logPath: UniFile?,
-    isVerbose: Boolean,
-) = buildList {
-    if (!BuildConfig.DEBUG) add(CrashlyticsLogWriter())
-
-    // Disabled: RollingUniFileLogWriter writes to the user's SAF storage tree and keeps the
-    // ExternalStorageProvider OutputStream open indefinitely, which makes ActivityManager kill
-    // the app in the background whenever it reaps com.android.externalstorage (see #138).
-    // if (logPath != null && !BuildConfig.DEBUG) add(RollingUniFileLogWriter(logPath = logPath, isVerbose = isVerbose))
 }
 
 private const val ACTION_DISABLE_INCOGNITO_MODE = "tachi.action.DISABLE_INCOGNITO_MODE"

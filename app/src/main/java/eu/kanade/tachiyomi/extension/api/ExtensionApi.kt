@@ -57,7 +57,7 @@ internal class ExtensionApi {
                 .filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
         } catch (e: Throwable) {
             // Handled: this repo just contributes no extensions this refresh. A dead or
-            // misconfigured repo (404, HTML, timeout) is not a Rokku bug.
+            // misconfigured repo (404, HTML, timeout) is not a bug in the app.
             Logger.w(e) { "Failed to get extensions from $repoBaseUrl" }
             emptyList()
         }

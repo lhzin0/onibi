@@ -143,8 +143,6 @@
     <string name="version">اﻹصدار</string>
     <string name="build_time">تاريخ ووقت البناء</string>
     <string name="check_for_updates">تحقَّق من وجود تحديثات</string>
-    <string name="send_crash_report">إرسال تقارير الأعطال</string>
-    <string name="helps_fix_bugs">هذا يساعد فى حل أى مشاكل، لن يتم إرسال أية بيانات حساسة</string>
     <string name="log_in_to_">تسجيل الدخول إلى %1$s</string>
     <string name="username">اسم المستخدم</string>
     <string name="password">كلمة المرور</string>
@@ -747,7 +745,6 @@
     <string name="clear_filters">مسح المرشحات</string>
     <string name="sapphire_dusk">غسق ياقوتي</string>
     <string name="teal_ocean">محيط أزرق مخضرٌّ</string>
-    <string name="help_translate">ساعد بالترجمة</string>
     <string name="notification_size_warning">قد تؤدي التحديثات الكبيرة إلى زيادة استخدام البطارية، وقد تبطِّئ المصادر. اضغط هنا للمزيد من المعلومات.</string>
     <string name="use_suggested_date">استخدم التاريخ المقترح</string>
     <string name="log_in">تسجيل الدخول</string>

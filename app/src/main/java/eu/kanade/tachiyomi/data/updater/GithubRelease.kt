@@ -35,7 +35,7 @@ data class GithubRelease(
                 else -> ""
             }
 
-            return assets.find { it.downloadLink.contains("rokku$apkVariant-") }?.downloadLink
+            return assets.find { it.downloadLink.contains("onibi$apkVariant-") }?.downloadLink
                 ?: assets[0].downloadLink
         }
 

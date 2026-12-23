@@ -144,8 +144,6 @@
     <string name="version">संस्करण</string>
     <string name="build_time">निर्माण समय</string>
     <string name="check_for_updates">अद्यतन के लिए जाँच</string>
-    <string name="send_crash_report">क्रैश रिपोर्ट भेजें</string>
-    <string name="helps_fix_bugs">किसी भी बग को ठीक करने में मदद करता है कोई संवेदनशील डेटा नहीं भेजा जाएगा</string>
     <string name="log_in_to_">%1$s के लिए लॉगिन</string>
     <string name="username">उपयोगकर्ता नाम</string>
     <string name="password">पासवर्ड</string>
@@ -363,7 +361,6 @@
     <string name="source_unsupported">स्रोत समर्थित नहीं है</string>
     <string name="restore_miui_warning">MIUI ऑप्टिमाइज़ेशन अक्षम होने पर बैकअप/पुनर्स्थापना ठीक से काम नहीं कर सकता है।</string>
     <string name="error_sharing_cover">कवर पेज साझा करने में त्रुटि</string>
-    <string name="help_translate">अनुवाद में मदद करें</string>
     <string name="about_dont_kill_my_app">कुछ निर्माताओं के पास अतिरिक्त ऐप प्रतिबंध हैं जो पृष्ठभूमि सेवाओं को मारते हैं। इस वेबसाइट में इसे ठीक करने के बारे में अधिक जानकारी है।</string>
     <string name="cover_saved">कवर पेज सहेजा गया</string>
     <string name="error_saving_cover">कवर पेज सहेजने में त्रुटि</string>

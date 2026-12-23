@@ -194,7 +194,7 @@ class Anilist(private val context: Context, id: Long) : TrackService(id) {
 
     // Custom list membership is pushed separately from status/progress (see updateCustomLists)
     // so that routine progress updates never touch it: AniList is the source of truth for list
-    // membership except when the user edits it from Rokku's own tracking sheet.
+    // membership except when the user edits it from the app's own tracking sheet.
     override suspend fun updateCustomLists(track: Track): Track {
         if (track.library_id == null || track.library_id!! == 0L) {
             val libManga = api.findLibManga(track, getUsername().toInt())

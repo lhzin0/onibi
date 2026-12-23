@@ -5,7 +5,12 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.network.NetworkHelper
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
@@ -21,6 +26,19 @@ class AppUpdateCheckerTest {
         val preferences = mockk<PreferencesHelper>()
 
         appUpdateChecker = AppUpdateChecker(json, network, preferences)
+    }
+
+    @Test
+    fun `No release published yet is not an error`() = runTest {
+        val client = OkHttpClient.Builder().addInterceptor {
+            Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1).code(404).message("Not Found").build()
+        }.build()
+        val network = mockk<NetworkHelper> { every { this@mockk.client } returns client }
+        val preferences = mockk<PreferencesHelper> { every { checkForBetas().get() } returns false }
+
+        val result = AppUpdateChecker(mockk(), network, preferences).checkForUpdate(mockk(), isUserPrompt = true)
+
+        assertEquals(AppUpdateResult.NoNewUpdate, result)
     }
 
     @Test

@@ -160,8 +160,6 @@
     <string name="version">Versjon</string>
     <string name="build_time">Byggtid</string>
     <string name="check_for_updates">Se etter oppdateringer</string>
-    <string name="send_crash_report">Send kræsjrapporter</string>
-    <string name="helps_fix_bugs">Hjelper til med fiksing av feil. Ingen sensitiv data vil bli sendt.</string>
     <string name="log_in_to_">Innlogging for %1$s</string>
     <string name="username">Brukernavn</string>
     <string name="password">Passord</string>
@@ -363,7 +361,6 @@
     <string name="cancel_all_for_series">Avbryt alle for denne serien</string>
     <string name="about_dont_kill_my_app">Noen produsenter har ytterligere appbegrensninger som dreper bakgrunnstjenester. Denne nettsiden har mer info om hvordan det kan fikses.</string>
     <string name="restore_miui_warning">Sikkerhetskopier/gjenoppretting kan krangle hvis MIUI-optimalisering er avskrudd.</string>
-    <string name="help_translate">Bistå oversettelsen</string>
     <string name="no_description">Ingen beskrivelse</string>
     <string name="actions">Handlinger</string>
     <string name="vertically">Loddrett</string>

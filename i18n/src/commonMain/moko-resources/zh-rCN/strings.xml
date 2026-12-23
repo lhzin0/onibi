@@ -160,8 +160,6 @@
     <string name="version">版本</string>
     <string name="build_time">构建时间</string>
     <string name="check_for_updates">检查更新</string>
-    <string name="send_crash_report">发送错误数据</string>
-    <string name="helps_fix_bugs">帮助我们修复bug。不会发送个人信息</string>
     <string name="log_in_to_">登录到%1$s</string>
     <string name="username">用户名</string>
     <string name="password">密码</string>
@@ -747,7 +745,6 @@
     <string name="by_default_side_nav_info">侧导航默认仅用于某些手机和小型平板电脑上的横屏模式；在较大平板电脑上不论横屏或竖屏总是显示</string>
     <string name="default_behavior">默认行为</string>
     <string name="use_side_navigation">使用侧导航</string>
-    <string name="help_translate">协助翻译</string>
     <string name="filter_groups">过滤扫译群组</string>
     <string name="cannot_remove_tracking_while_offline">离线时无法从 %1$s 删除追踪器</string>
     <string name="use_suggested_date">使用建议日期</string>

@@ -160,8 +160,6 @@
     <string name="version">Έκδοση</string>
     <string name="build_time">Χρόνος κατασκευής</string>
     <string name="check_for_updates">Έλεγχος για ενημερώσεις</string>
-    <string name="send_crash_report">Αποστολή αναφορών σφαλμάτων</string>
-    <string name="helps_fix_bugs">Βοηθά στην επιδιόρθωση τυχόν σφαλμάτων. Δε θα αποστέλλονται ευαίσθητα δεδομένα</string>
     <string name="log_in_to_">Σύνδεση για %1$s</string>
     <string name="username">Όνομα χρήστη</string>
     <string name="password">Κωδικός πρόσβασης</string>
@@ -748,7 +746,6 @@
     <string name="no_matches_for_filters_short">Δεν υπάρχουν αντιστοιχίσεις για τα φίλτρα σας</string>
     <string name="show_categories_while_filtering">Εμφάνιση κενών κατηγοριών κατά το φιλτράρισμα</string>
     <string name="getting_started_guide">Οδηγός για τα πρώτα βήματα</string>
-    <string name="help_translate">Βοηθήστε στη μετάφραση</string>
     <string name="filter_groups">Φιλτράρισμα ομάδων scanlator</string>
     <string name="details_page">Σελίδα λεπτομερειών</string>
     <string name="cannot_remove_tracking_while_offline">Δεν είναι δυνατή η κατάργηση του ιχνηλάτη από το %1$s ενώ είστε εκτός σύνδεσης</string>

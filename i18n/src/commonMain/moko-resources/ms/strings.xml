@@ -143,8 +143,6 @@
     <string name="version">Versi</string>
     <string name="build_time">Masa binaan aplikasi</string>
     <string name="check_for_updates">Semak untuk kemas kini</string>
-    <string name="send_crash_report">Hantar laporan ranap</string>
-    <string name="helps_fix_bugs">Bantu membaiki aplikasi. Tiada data sensitif dihantar</string>
     <string name="log_in_to_">Log masuk untuk %1$s</string>
     <string name="username">Nama pengguna</string>
     <string name="password">Kata laluan</string>
@@ -693,7 +691,6 @@
     <string name="pure_black_dark_mode">Mod gelap hitam legam</string>
     <string name="restore_miui_warning">Sandaran/memulih mungkin tidak berfungsi dengan betul jika pengoptimuman MIUI dinyahaktifkan.</string>
     <string name="show_in_sources_and_extensions">Tunjuk dalam senarai sumber dan sambungan</string>
-    <string name="help_translate">Bantu menterjemah</string>
     <string name="log_out">Log keluar</string>
     <string name="log_out_from_">Log keluar daripada %1$s\?</string>
     <string name="include_">Hanya: %s</string>

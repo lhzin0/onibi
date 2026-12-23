@@ -149,7 +149,6 @@
     <string name="on_hold">Haltetita</string>
     <string name="local_source">Loka fonta</string>
     <string name="check_for_updates">Kontroli por trovi ĝisdatigojn</string>
-    <string name="help_translate">Helpu traduki</string>
     <string name="restoring_backup">Restaŭras savkopion</string>
     <string name="restore_completed">Restaŭrado kompletita</string>
     <string name="untrusted_extension">Malfidinda kromaĵo</string>
@@ -324,7 +323,6 @@
     <string name="channel_errors">Eraroj</string>
     <string name="type">Speco</string>
     <string name="complete">Finitaj</string>
-    <string name="send_crash_report">Sendadi raportojn de rompoj</string>
     <string name="local_invalid_format">Nevalida ĉapitra formato</string>
     <string name="order_by">Ordigi laŭ</string>
     <string name="grayscale">Grizoskalo</string>
@@ -481,7 +479,6 @@
     <string name="label_background_activity">Fona aktiveco</string>
     <string name="hide_in_library_items">Kaŝi elementojn jam en biblioteko</string>
     <string name="source_migration_guide">Gvidilo pri fonta migrado</string>
-    <string name="helps_fix_bugs">Helpas ripari cimojn. Neniuj konfidencaj datumoj estos sendotaj</string>
     <string name="move_series_to_top">Movi serion al supro</string>
     <string name="move_series_to_bottom">Movi serion al malsupro</string>
     <string name="download_notifier_split_page_not_found">Paĝo %d netrovita dum dividado</string>

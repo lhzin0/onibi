@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.connections.discord.DiscordSdk
+import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.more.AboutController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
@@ -197,6 +198,6 @@ class SettingsMainController : SettingsLegacyController(), FloatingSearchInterfa
     }
 
     private companion object {
-        private const val URL_HELP = "https://rokku-app.github.io/docs/guides/troubleshooting/"
+        private val URL_HELP get() = helpUrl("problems")
     }
 }
