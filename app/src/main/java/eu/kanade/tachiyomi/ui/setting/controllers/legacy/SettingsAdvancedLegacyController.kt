@@ -182,7 +182,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
         if (isUpdaterEnabled) {
             switchPreference {
                 titleMRes = MR.strings.check_for_beta_releases
-                summaryMRes = MR.strings.try_new_features
+                summaryMRes = MR.strings.no_beta_releases_yet
                 bindTo(preferences.checkForBetas())
 
                 onChange {
@@ -191,7 +191,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                         activity!!.materialAlertDialog()
                             .setTitle(MR.strings.warning)
                             .setMessage(
-                                if (it) MR.strings.warning_enroll_into_beta else MR.strings.warning_unenroll_from_beta,
+                                if (it) MR.strings.warning_no_beta_releases_yet else MR.strings.warning_unenroll_from_beta,
                             )
                             .setPositiveButton(R.string.ok) { _, _ -> isChecked = it }
                             .setNegativeButton(R.string.cancel, null)

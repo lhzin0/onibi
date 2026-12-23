@@ -121,7 +121,8 @@ object SettingsAdvancedScreen : ComposableSettings() {
         val router = LocalRouter.currentOrThrow
 
         return Preference.PreferenceItem.TextPreference(
-            title = stringResource(MR.strings.view_errors),
+            title = stringResource(MR.strings.titles_with_problems),
+            subtitle = stringResource(MR.strings.titles_with_problems_summary),
             onClick = {
                 router.pushController(LibraryUpdateErrorController().withFadeTransaction())
             },
@@ -192,14 +193,14 @@ object SettingsAdvancedScreen : ComposableSettings() {
         return Preference.PreferenceItem.SwitchPreference(
             pref = pref,
             title = stringResource(MR.strings.check_for_beta_releases),
-            subtitle = stringResource(MR.strings.try_new_features),
+            subtitle = stringResource(MR.strings.no_beta_releases_yet),
             onValueChanged = {
                 if (it != BuildConfig.BETA) {
                     scope.launch {
                         alertDialog.simple {
                             titleRes = MR.strings.warning
                             textRes =
-                                if (it) MR.strings.warning_enroll_into_beta else MR.strings.warning_unenroll_from_beta
+                                if (it) MR.strings.warning_no_beta_releases_yet else MR.strings.warning_unenroll_from_beta
                             onConfirm = {
                                 pref.set(it)
                             }
