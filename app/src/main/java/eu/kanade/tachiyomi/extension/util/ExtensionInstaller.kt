@@ -261,8 +261,11 @@ internal class ExtensionInstaller(private val context: Context) {
                 val step = when (downloadState) {
                     // Paused is the system waiting to try again after losing the connection
                     DownloadManager.STATUS_PENDING, DownloadManager.STATUS_PAUSED -> InstallStep.Pending
+
                     DownloadManager.STATUS_RUNNING -> InstallStep.Downloading
+
                     DownloadManager.STATUS_FAILED -> InstallStep.Error
+
                     else -> return@flatMapConcat emptyFlow()
                 }
                 flowOf(ExtensionIntallInfo(step, null))

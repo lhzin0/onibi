@@ -429,6 +429,9 @@
     salvas e fontes para migrar em massa</string>
     <string name="you_can_migrate_in_library">Você também pode migrar selecionando o mangá na sua biblioteca</string>
     <!-- Extension repos -->
+    <string name="no_extensions">Nenhuma extensão para mostrar</string>
+    <string name="no_extensions_add_repo">As extensões trazem as fontes de leitura. Adicione um repositório para encontrá-las</string>
+    <string name="no_extensions_check_repos">Seus repositórios não têm nada para os idiomas e conteúdos permitidos, ou não responderam</string>
     <string name="source_repos">Repositórios de extensões</string>
     <string name="label_add_repo">Adicionar novo Repositório</string>
     <string name="action_add_repo">Adicionar</string>

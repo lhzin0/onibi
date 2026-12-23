@@ -9,6 +9,9 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Extension
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.core.net.toUri
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
@@ -53,12 +56,14 @@ import eu.kanade.tachiyomi.util.view.setText
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import eu.kanade.tachiyomi.widget.EmptyView
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
 import yokai.domain.base.BasePreferences.ExtensionInstaller
 import yokai.i18n.MR
+import yokai.presentation.extension.repo.ExtensionRepoController
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -449,6 +454,26 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             extAdapter?.updateDataSet(extensions)
         }
         updateExtUpdateAllButton()
+        updateEmptyView()
+    }
+
+    /** Says why the list is empty, and where to go from there */
+    private fun updateEmptyView() {
+        val emptyView = extensionFrameLayout?.binding?.emptyView ?: return
+        when {
+            (extAdapter?.itemCount ?: 0) > 0 -> emptyView.hide()
+
+            controller.extQuery.isNotBlank() -> emptyView.show(Icons.Outlined.SearchOff, MR.strings.no_results_found)
+
+            else -> emptyView.showGuide(
+                Icons.Outlined.Extension,
+                MR.strings.no_extensions,
+                if (presenter.repoNames.isEmpty()) MR.strings.no_extensions_add_repo else MR.strings.no_extensions_check_repos,
+                EmptyView.Action(MR.strings.source_repos) {
+                    controller.router.pushController(ExtensionRepoController().withFadeTransaction())
+                },
+            )
+        }
     }
 
     fun canStillGoBack(): Boolean {
@@ -557,6 +582,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             (view as RecyclerWithScrollerView).onBind(adapters[position]!!)
             view.setTag("TabbedRecycler$position")
             boundViews.add(view)
+            updateEmptyView()
         }
 
         /**

@@ -1091,6 +1091,9 @@
     <string name="no_related_mangas_found">No suggestions found</string>
     <string name="does_not_prevent_unofficial_nsfw">This does not prevent unofficial or potentially incorrectly flagged extensions from surfacing NSFW (18+) content within the app</string>
     <!-- Extension repos -->
+    <string name="no_extensions">No extensions to show</string>
+    <string name="no_extensions_add_repo">Extensions bring the sources you read from. Add a repo to find them</string>
+    <string name="no_extensions_check_repos">Your repos had nothing for the languages and content you allow, or couldn\'t be reached</string>
     <string name="source_repos">Extension Repos</string>
     <string name="label_add_repo">Add new repo</string>
     <string name="action_add_repo">Add repo</string>
