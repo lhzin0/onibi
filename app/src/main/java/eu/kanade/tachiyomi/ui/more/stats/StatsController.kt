@@ -86,7 +86,7 @@ class StatsController(bundle: Bundle? = null) : BaseLegacyController<StatsContro
 
     val presenter = StatsPresenter()
 
-    private val mangaDistinct = presenter.mangaDistinct
+    private val mangaDistinct get() = presenter.mangaDistinct
     private var scoresList = emptyList<Double>()
 
     /**

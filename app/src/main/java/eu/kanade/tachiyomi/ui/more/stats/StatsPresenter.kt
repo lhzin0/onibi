@@ -44,8 +44,9 @@ class StatsPresenter(
     private val getManga: GetManga by injectLazy()
     private val getWeeklySummary: GetWeeklySummary by injectLazy()
 
-    private val libraryMangas = getLibrary()
-    val mangaDistinct = libraryMangas.distinct()
+    // Read from the database on first use, which has to be off the main thread
+    private val libraryMangas by lazy { getLibrary() }
+    val mangaDistinct by lazy { libraryMangas.distinct() }
 
     private fun getLibrary(): MutableList<LibraryManga> {
         return runBlocking { getLibraryManga.await() }.toMutableList()
