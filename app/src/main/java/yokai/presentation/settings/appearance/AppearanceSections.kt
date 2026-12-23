@@ -21,6 +21,7 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -257,7 +258,9 @@ fun SegmentedOptions(options: List<String>, selected: Int, onSelect: (Int) -> Un
                     lineHeight = 16.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     textAlign = TextAlign.Center,
-                    maxLines = 2,
+                    // A single word gets smaller with big fonts, instead of breaking in the middle
+                    maxLines = if (' ' in option) 2 else 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 10.sp, maxFontSize = 14.sp),
                     overflow = TextOverflow.Ellipsis,
                 )
             }

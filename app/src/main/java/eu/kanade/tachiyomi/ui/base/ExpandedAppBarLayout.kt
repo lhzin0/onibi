@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.base
 import android.animation.ValueAnimator
 import android.content.Context
 import android.content.res.Configuration
+import android.graphics.Typeface
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewPropertyAnimator
@@ -352,6 +353,8 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             val resId = ta.getResourceId(0, 0)
             ta.recycle()
             TextViewCompat.setTextAppearance(bigTitleView, resId)
+            // The style above brings its own weight
+            bigTitleView?.setTypeface(bigTitleView?.typeface, Typeface.BOLD)
             bigTitleView.setTextColor(context.getResourceColor(R.attr.actionBarTintColor))
             bigTitleView.updateLayoutParams<MarginLayoutParams> {
                 topMargin = 12.dpToPx
