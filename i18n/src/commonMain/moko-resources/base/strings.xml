@@ -1397,4 +1397,20 @@
     <string name="settings_security_summary">App lock and incognito mode</string>
     <string name="settings_advanced_summary">Logs, background activity and network</string>
     <string name="settings_about_summary">Version, updates and licenses</string>
+    <string name="credits">Credits</string>
+    <string name="credits_summary">The apps Onibi was made from</string>
+    <string name="credits_lineage">Where Onibi comes from</string>
+    <string name="credits_tachiyomi">The first one, which all of the others come from</string>
+    <string name="credits_j2k">Recents, the library in a single list and pages with the colors of the cover</string>
+    <string name="credits_yokai">Went on with J2K, with extension repositories and new screens</string>
+    <string name="credits_rokku">The base of Onibi, with up to date extensions and downloads that resume</string>
+    <string name="credits_other_projects">Code from other projects</string>
+    <string name="credits_mihon">Goes on with Tachiyomi. Many fixes and features come from it</string>
+    <string name="credits_sy">Filter for adult content in the library</string>
+    <string name="credits_eh">Migration of many entries at once</string>
+    <string name="credits_komikku">List of entries that failed to update</string>
+    <string name="credits_neko">Parts of the library and of the downloads</string>
+    <string name="credits_thanks">Thank you to everyone who coded, translated and tested</string>
+    <string name="credits_license">Apache License 2.0</string>
+    <string name="credits_license_summary">Onibi and the apps it comes from are free, with their code open to anyone</string>
 </resources>

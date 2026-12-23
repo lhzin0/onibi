@@ -145,7 +145,7 @@ private fun rememberStatusBarScroll(): NestedScrollConnection {
 fun getTopAppBarColor(title: String): Pair<Color, Color> {
     return when (title.isEmpty()) {
         true -> Color.Transparent to Color.Transparent
-        false -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.primaryContainer
+        false -> MaterialTheme.colorScheme.surface to MaterialTheme.colorScheme.surface
     }
 }
 

@@ -203,6 +203,16 @@ class AboutScreen : Screen() {
                     }
 
                     item {
+                        PreferenceCard(isFirst = false, isLast = false) {
+                            TextPreferenceWidget(
+                                title = stringResource(MR.strings.credits),
+                                subtitle = stringResource(MR.strings.credits_summary),
+                                onPreferenceClick = { navigator.push(CreditsScreen()) },
+                            )
+                        }
+                    }
+
+                    item {
                         PreferenceCard(isFirst = false, isLast = true) {
                             TextPreferenceWidget(
                                 title = stringResource(MR.strings.open_source_licenses),

@@ -1366,4 +1366,20 @@
     <string name="settings_security_summary">Bloqueio do app e modo anônimo</string>
     <string name="settings_advanced_summary">Registros, segundo plano e rede</string>
     <string name="settings_about_summary">Versão, novidades e licenças</string>
+    <string name="credits">Créditos</string>
+    <string name="credits_summary">Os apps que deram origem ao Onibi</string>
+    <string name="credits_lineage">De onde vem o Onibi</string>
+    <string name="credits_tachiyomi">O primeiro, de onde todos os outros vieram</string>
+    <string name="credits_j2k">Recentes, a biblioteca em lista única e páginas com as cores da capa</string>
+    <string name="credits_yokai">Deu sequência ao J2K, com repositórios de extensões e telas novas</string>
+    <string name="credits_rokku">A base do Onibi, com extensões em dia e downloads que continuam de onde pararam</string>
+    <string name="credits_other_projects">Código de outros projetos</string>
+    <string name="credits_mihon">Dá sequência ao Tachiyomi. Muitas correções e funções vêm dele</string>
+    <string name="credits_sy">Filtro de conteúdo adulto na biblioteca</string>
+    <string name="credits_eh">Migração de vários títulos de uma vez</string>
+    <string name="credits_komikku">Lista de títulos que não atualizaram</string>
+    <string name="credits_neko">Partes da biblioteca e dos downloads</string>
+    <string name="credits_thanks">Obrigado a quem programou, traduziu e testou</string>
+    <string name="credits_license">Licença Apache 2.0</string>
+    <string name="credits_license_summary">O Onibi e os apps de origem são livres, com o código aberto a qualquer pessoa</string>
 </resources>
