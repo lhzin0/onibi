@@ -6,7 +6,7 @@ O Onibi não tem anúncios, contas, estatísticas de uso nem envio de relatório
 
 ## O que fica no aparelho
 
-Sua biblioteca, histórico, categorias, notas, estatísticas, configurações, downloads e os logins dos rastreadores. Os backups e o arquivo que mantém os aparelhos iguais vão para a pasta que você escolhe; se ela for de um serviço de nuvem, esse serviço recebe os arquivos.
+Sua biblioteca, histórico, categorias, notas, estatísticas, configurações, downloads e os logins dos rastreadores. Os backups vão para a pasta que você escolhe; se ela for de um serviço de nuvem, esse serviço recebe os arquivos.
 
 Se o backup do próprio Android estiver ligado, o sistema também salva a biblioteca do aplicativo na sua conta Google. Você pode desligá-lo nas configurações do Android.
 
@@ -18,7 +18,8 @@ Como em qualquer site que você visita, cada um destes serviços vê seu endere�
 |---|---|---|
 | Fontes e suas extensões | Quando você navega, pesquisa, lê, baixa ou atualiza a biblioteca | O que o site precisa para responder. Uma extensão é um programa feito por outras pessoas e pode se conectar a outros endereços |
 | Repositórios de extensões | Quando o aplicativo lista extensões ou procura atualizações delas, só nos endereços que você adicionou | O pedido da lista e dos arquivos |
-| Rastreadores (AniList e MyAnimeList) | Só depois que você entra em um ou pesquisa nele | Seu login, e o progresso, a nota e as datas dos títulos que você ligou |
+| Rastreadores (AniList, MyAnimeList e MangaUpdates) | Só depois que você entra em um ou pesquisa nele | Seu login, e o progresso, a nota e as datas dos títulos que você ligou |
+| MangaUpdates, mesmo sem login | Quando você liga um título a um rastreador e ele não conhece o nome | O nome do título, para descobrir o original |
 | GitHub | Quando o aplicativo procura versão nova, no máximo uma vez por dia sozinho | O pedido da última versão |
 | Provedor de DNS sobre HTTPS | Só se você escolher um nas configurações avançadas | Os nomes dos sites que o aplicativo abre |
 

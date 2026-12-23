@@ -66,10 +66,10 @@
 | Find | Read | Keep |
 |---|---|---|
 | Library with categories, filters and dynamic groups | Paged and webtoon readers, with automatic scrolling | Backups, on demand or on a schedule |
-| Recents in three tabs: all, history and updates | Two pages side by side on large screens | Library kept in step between devices through a file you control |
+| Recents in three tabs: all, history and updates | Two pages side by side on large screens | Restore that names what is missing and can leave out what you do not use |
 | Search in all your sources at once | Chapter list and an end-of-chapter page inside the reader | Notes for each title, saved in the backups |
 | Move titles from one source to another, one by one or in bulk | Downloads that resume, and the next chapters ahead of time | Reading statistics with a weekly summary |
-| Local files, with ComicInfo support | "Continue reading" widget on the home screen | Progress sent to MyAnimeList and AniList |
+| Local files, with ComicInfo support | "Continue reading" widget on the home screen | Progress sent to MyAnimeList, AniList and MangaUpdates |
 
 Onibi has no content of its own. It opens files on your device and works with extensions from repositories that you choose to add.
 

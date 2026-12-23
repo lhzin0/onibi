@@ -65,11 +65,11 @@
 
 | Encontrar | Ler | Guardar |
 |---|---|---|
-| Biblioteca com categorias, filtros e grupos dinâmicos | Leitor por páginas e em tira longa, com rolagem automática | Backups, na hora ou agendados |
-| Recentes em três abas: tudo, histórico e atualizações | Duas páginas lado a lado em telas grandes | Biblioteca igual entre aparelhos por um arquivo que você controla |
+| Biblioteca com categorias, filtros e grupos dinâmicos | Leitor por páginas e em webtoon, com rolagem automática | Backups, na hora ou agendados |
+| Recentes em três abas: tudo, histórico e atualizações | Duas páginas lado a lado em telas grandes | Restauração que mostra o que falta e pode deixar de fora o que você não usa |
 | Busca em todas as suas fontes de uma vez | Lista de capítulos e página de fim de capítulo dentro do leitor | Notas em cada título, salvas nos backups |
 | Migração de títulos entre fontes, um a um ou em lote | Downloads que continuam de onde pararam, e os próximos capítulos adiantados | Estatísticas de leitura com resumo da semana |
-| Arquivos locais, com suporte a ComicInfo | Widget "Continuar lendo" na tela inicial | Progresso enviado ao MyAnimeList e ao AniList |
+| Arquivos locais, com suporte a ComicInfo | Widget "Continuar lendo" na tela inicial | Progresso enviado ao MyAnimeList, ao AniList e ao MangaUpdates |
 
 O Onibi não tem conteúdo próprio. Ele abre arquivos do seu aparelho e funciona com extensões de repositórios que você escolhe adicionar.
 

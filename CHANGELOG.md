@@ -24,16 +24,25 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Drag the bar of the reader up to turn it into the chapter list
 - Added a Credits page (Settings > About) with the projects Onibi comes from
 - Added a help page and a privacy page of Onibi
+- Trackers that don't know the name of an entry, such as a translated one, are now asked for its original title and its author too
+- Restoring a backup can leave out what is of no use: titles out of the library and settings of sources you don't use. The file stays as it is
+- New installs come with a storage folder ready to use, and another can still be chosen
 
 ### Changes
 - New floating bars, search, panels, dialogs and settings in the whole app
 - Recents, Browse, the extensions panel, global search, migration, tracking, categories and downloads were redrawn
 - The buttons and the background of the manga page take their color from the cover
+- The page bar of the reader is horizontal in every reading mode. The vertical one is still in the settings
+- The long strip mode is now called Webtoon
 - The default storage folder of new installs is now called "Onibi"
 
 ### Fixes
 - Fixed the buttons of Recents staying out of sight when the page had no titles
+- Fixed the reader closing when automatic scrolling started
+- Fixed the wait before the restore options appear, and sources shown by a number in them
+- Fixed the battery permission showing as not granted right after granting it
 - Fixes brought from Rokku:
+  - Creating, checking and restoring backups no longer holds the whole library in memory
   - Library updates skip the rest of a source after three of its entries in a row can't be reached, instead of waiting for each one
   - Recents loads faster on large libraries, and its search ignores the case of accented and non-Latin letters
   - The long strip reader no longer piles up progress updates for pages loaded more than once
@@ -43,5 +52,5 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 ### Other
 - Removed crash reports and usage statistics (Firebase): the app no longer sends anything about you or your device by itself
 - Updates are now looked for in the repository of Onibi
-- Tracking works with AniList and MyAnimeList in this version. Links to other services stay saved, but are not updated
+- Tracking works with AniList, MyAnimeList and MangaUpdates in this version. Links to other services stay saved, but are not updated
 - Removed libraries that nothing used
