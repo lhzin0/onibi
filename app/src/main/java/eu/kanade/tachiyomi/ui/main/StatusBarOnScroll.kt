@@ -41,6 +41,8 @@ class StatusBarOnScroll(private val activity: Activity, private val onShownChang
         activity.window.attributes = activity.window.attributes.apply {
             layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_ALWAYS
         }
+        // The window outlives a change of theme, and would keep the bar hidden
+        controller.show(statusBars())
         controller.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
         ViewCompat.setOnApplyWindowInsetsListener(root) { _, insets -> insets.withStatusBar() }
         ViewCompat.setWindowInsetsAnimationCallback(
