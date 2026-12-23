@@ -1147,6 +1147,8 @@ class MangaDetailsController :
         updateMenuVisibility(activityBinding?.toolbar?.menu)
     }
     private fun addMangaHeader() {
+        // The presenter sets it as well, but the first time that's before this has a view to tell
+        presenter.headerItem.isTablet = isTablet
         val tabletHeader = presenter.tabletChapterHeaderItem
         if (tabletHeader != null && tabletAdapter?.scrollableHeaders?.isEmpty() == true) {
             tabletAdapter?.removeAllScrollableHeaders()
