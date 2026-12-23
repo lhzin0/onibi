@@ -25,6 +25,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,6 +40,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -53,7 +55,13 @@ import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.core.storage.preference.collectAsState
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.util.system.SideNavMode
+import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.widget.GlassLevel
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import yokai.i18n.MR
 
 /** How far the colour of a cover reaches on the page of its manga */
@@ -98,30 +106,115 @@ private fun PreviewColors.withAccentOf(cover: SampleCover): PreviewColors {
     )
 }
 
+/** What the rest of the options of the appearance change, on a list and on the page of a manga */
+@Composable
+fun MoreOptionsPreview(preferences: PreferencesHelper = Injekt.get()) {
+    val context = LocalContext.current
+    val colors = remember { context.previewColors() }
+    val hasLargeTitle by preferences.useLargeToolbar().collectAsState()
+    val sideNavMode by preferences.sideNavMode().collectAsState()
+    val sideNavAlignment by preferences.sideNavIconAlignment().collectAsState()
+    val hasCards by preferences.groupedChapterCards().collectAsState()
+    val hasImages by preferences.renderDescriptionImages().collectAsState()
+    val hasSideNav = when (sideNavMode) {
+        SideNavMode.ALWAYS.prefValue -> true
+        SideNavMode.NEVER.prefValue -> false
+        else -> context.isTablet()
+    }
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
+        modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp).clearAndSetSemantics {},
+    ) {
+        Phone(colors.background, colors) {
+            if (hasSideNav) {
+                Row {
+                    NavItems(colors, Modifier.width(84.dp).fillMaxHeight(), sideNavAlignment)
+                    Box(Modifier.weight(1f)) { RecentsPreview(colors, hasLargeTitle, hasNav = false) }
+                }
+            } else {
+                RecentsPreview(colors, hasLargeTitle)
+            }
+        }
+        Phone(colors.background, colors) { ChaptersPreview(colors, hasCards, hasImages) }
+    }
+}
+
+@Composable
+private fun ChaptersPreview(colors: PreviewColors, hasCards: Boolean, hasImages: Boolean) {
+    Column(Modifier.fillMaxWidth().padding(16.dp)) {
+        Label(stringResource(MR.strings.about_this_), colors.text, 18.sp, FontWeight.SemiBold)
+        listOf(1f, 0.94f, 0.6f).forEach {
+            Box(
+                Modifier
+                    .padding(top = 12.dp)
+                    .fillMaxWidth(it)
+                    .height(8.dp)
+                    .background(colors.mutedText.copy(alpha = 0.3f), CircleShape),
+            )
+        }
+        if (hasImages) {
+            CoverPicture(SampleCover.PEAK, Modifier.padding(top = 14.dp).fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp)))
+        }
+        Label(
+            pluralStringResource(MR.plurals.chapters_plural, 53, "53"),
+            colors.text,
+            18.sp,
+            FontWeight.SemiBold,
+            Modifier.padding(top = 22.dp, bottom = 10.dp),
+        )
+        repeat(5) { index ->
+            Row(
+                modifier = Modifier
+                    .padding(vertical = 2.dp)
+                    .fillMaxWidth()
+                    .background(if (hasCards) colors.bars else Color.Transparent, cardShape(isFirst = index == 0))
+                    .padding(horizontal = if (hasCards) 16.dp else 0.dp, vertical = 10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Label(stringResource(MR.strings.chapter_, "${53 - index}"), colors.text, 16.sp)
+                    Label(timeAgo(7 + index * 26), colors.mutedText, 13.sp)
+                }
+                Symbol(R.drawable.ic_arrow_downward_24dp, colors.accent, 22.dp)
+            }
+        }
+    }
+}
+
+private fun cardShape(isFirst: Boolean) =
+    if (isFirst) RoundedCornerShape(12.dp, 12.dp, 3.dp, 3.dp) else RoundedCornerShape(3.dp)
+
 /** The page is laid out in its full size, and then drawn small */
 @Composable
-private fun Phone(background: Color, colors: PreviewColors, content: @Composable BoxScope.() -> Unit) {
+internal fun Phone(
+    background: Color,
+    colors: PreviewColors,
+    width: Dp = PAGE_WIDTH,
+    height: Dp = PAGE_HEIGHT,
+    scale: Float = SCALE,
+    content: @Composable BoxScope.() -> Unit,
+) {
     val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = Modifier
-            .size(PAGE_WIDTH * SCALE, PAGE_HEIGHT * SCALE)
+            .size(width * scale, height * scale)
             .clip(shape)
             .background(background)
             .border(1.dp, colors.text.copy(alpha = 0.18f), shape),
         contentAlignment = Alignment.Center,
     ) {
         // Without the size of the text of the system, as it's a picture
-        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * SCALE, fontScale = 1f)) {
-            Box(Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT), content = content)
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * scale, fontScale = 1f)) {
+            Box(Modifier.requiredSize(width, height), content = content)
         }
     }
 }
 
 @Composable
-private fun BoxScope.RecentsPreview(colors: PreviewColors) {
+private fun BoxScope.RecentsPreview(colors: PreviewColors, hasLargeTitle: Boolean = true, hasNav: Boolean = true) {
     Column {
         Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(stringResource(MR.strings.recents), colors.text, 30.sp, FontWeight.Bold, Modifier.weight(1f))
+            Label(stringResource(MR.strings.recents), colors.text, if (hasLargeTitle) 30.sp else 20.sp, FontWeight.Bold, Modifier.weight(1f))
             Symbol(R.drawable.ic_tune_24dp, colors.text, 22.dp)
             Spacer(Modifier.width(22.dp))
             Symbol(R.drawable.ic_more_vert_24dp, colors.text, 22.dp)
@@ -159,16 +252,24 @@ private fun BoxScope.RecentsPreview(colors: PreviewColors) {
             Symbol(R.drawable.ic_arrow_downward_24dp, colors.accent, 22.dp, Modifier.padding(end = 13.dp))
         }
     }
+    if (!hasNav) return
     Bar(
         colors,
         Modifier.align(Alignment.BottomCenter).padding(16.dp).height(68.dp),
         Arrangement.spacedBy(4.dp),
     ) {
         Spacer(Modifier.width(2.dp))
-        NavItem(R.drawable.ic_library_outline_24dp, MR.strings.library, colors, isSelected = false)
-        NavItem(R.drawable.ic_recents_filled_24dp, MR.strings.recents, colors, isSelected = true)
-        NavItem(R.drawable.ic_browse_outline_24dp, MR.strings.browse, colors, isSelected = false)
+        NAV_ITEMS.forEach { (icon, name) -> NavItem(icon, name, colors, Modifier.weight(1f)) }
         Spacer(Modifier.width(2.dp))
+    }
+}
+
+/** @param alignment as in the preference: 0 for the top, 1 for the center and 2 for the bottom */
+@Composable
+private fun NavItems(colors: PreviewColors, modifier: Modifier, alignment: Int) {
+    val position = listOf(Alignment.Top, Alignment.CenterVertically, Alignment.Bottom)[alignment]
+    Column(modifier.background(colors.bars).padding(6.dp), Arrangement.spacedBy(8.dp, position)) {
+        NAV_ITEMS.forEach { (icon, name) -> NavItem(icon, name, colors, Modifier.fillMaxWidth()) }
     }
 }
 
@@ -261,7 +362,7 @@ private fun BoxScope.MangaPreview(colors: PreviewColors, page: Color, glassLevel
 }
 
 @Composable
-private fun Bar(
+internal fun Bar(
     colors: PreviewColors,
     modifier: Modifier,
     arrangement: Arrangement.Horizontal = Arrangement.Start,
@@ -292,11 +393,11 @@ private fun RowScope.Tab(text: StringResource, colors: PreviewColors, isSelected
 }
 
 @Composable
-private fun RowScope.NavItem(@DrawableRes icon: Int, name: StringResource, colors: PreviewColors, isSelected: Boolean) {
+private fun NavItem(@DrawableRes icon: Int, name: StringResource, colors: PreviewColors, modifier: Modifier) {
+    val isSelected = name == MR.strings.recents
     val color = if (isSelected) colors.onSelection else colors.mutedText
     Column(
-        modifier = Modifier
-            .weight(1f)
+        modifier = modifier
             .height(56.dp)
             .background(if (isSelected) colors.selection else Color.Transparent, CircleShape),
         verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
@@ -320,7 +421,7 @@ private fun Glass(color: Color, width: Dp, modifier: Modifier = Modifier, conten
 }
 
 @Composable
-private fun Label(
+internal fun Label(
     text: String,
     color: Color,
     size: TextUnit,
@@ -341,7 +442,7 @@ private fun Label(
 }
 
 @Composable
-private fun Symbol(@DrawableRes icon: Int, color: Color, size: Dp, modifier: Modifier = Modifier) {
+internal fun Symbol(@DrawableRes icon: Int, color: Color, size: Dp, modifier: Modifier = Modifier) {
     Icon(painterResource(icon), contentDescription = null, tint = color, modifier = modifier.size(size))
 }
 
@@ -352,7 +453,7 @@ private fun timeAgo(hours: Int): String = remember(hours) {
 }
 
 @Composable
-private fun CoverPicture(cover: SampleCover, modifier: Modifier) {
+internal fun CoverPicture(cover: SampleCover, modifier: Modifier) {
     Box(
         modifier.drawBehind {
             drawRect(cover.dark)
@@ -392,7 +493,7 @@ fun HiddenCoverSample() {
 }
 
 /** Made up, so that no real cover is needed */
-private enum class SampleCover(
+internal enum class SampleCover(
     val title: StringResource,
     val dark: Color,
     val light: Color,
@@ -421,6 +522,12 @@ private fun DrawScope.shape(vararg points: Pair<Float, Float>) = Path().apply {
 }
 
 private val PreviewColors.mutedText get() = text.copy(alpha = 0.66f)
+
+private val NAV_ITEMS = listOf(
+    R.drawable.ic_library_outline_24dp to MR.strings.library,
+    R.drawable.ic_recents_filled_24dp to MR.strings.recents,
+    R.drawable.ic_browse_outline_24dp to MR.strings.browse,
+)
 
 private val PAGE_WIDTH = 390.dp
 private val PAGE_HEIGHT = 560.dp

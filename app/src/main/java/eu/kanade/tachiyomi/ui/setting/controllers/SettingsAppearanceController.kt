@@ -2,20 +2,16 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 
 import android.os.Build
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
-import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.ui.setting.ComposePreference
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
-import eu.kanade.tachiyomi.ui.setting.add
+import eu.kanade.tachiyomi.ui.setting.composePreference
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
@@ -35,7 +31,6 @@ import yokai.presentation.settings.appearance.OptionSection
 import yokai.presentation.settings.appearance.ThemeSection
 import yokai.presentation.settings.appearance.coverColorAsState
 import yokai.presentation.settings.appearance.setCoverColor
-import yokai.util.lang.getString
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys as Keys
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
@@ -118,16 +113,4 @@ class SettingsAppearanceController : SettingsLegacyController(), SmallToolbarInt
     private fun recreateActivity() {
         (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
     }
-
-    private fun PreferenceGroup.composePreference(
-        key: String,
-        titleRes: StringResource,
-        isOnCard: Boolean = true,
-        content: @Composable () -> Unit,
-    ) = add(
-        ComposePreference(context, isOnCard, content).also {
-            it.key = key
-            it.title = context.getString(titleRes)
-        },
-    )
 }

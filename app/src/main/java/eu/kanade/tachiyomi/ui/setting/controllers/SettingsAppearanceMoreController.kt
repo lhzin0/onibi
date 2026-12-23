@@ -8,6 +8,7 @@ import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.bindTo
+import eu.kanade.tachiyomi.ui.setting.composePreference
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.intListPreference
 import eu.kanade.tachiyomi.ui.setting.onChange
@@ -20,6 +21,7 @@ import eu.kanade.tachiyomi.util.system.labelRes
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.moveRecyclerViewUp
 import yokai.i18n.MR
+import yokai.presentation.settings.appearance.MoreOptionsPreview
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys as Keys
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
@@ -28,6 +30,8 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.more_options
+
+        composePreference("more_options_preview", isOnCard = false) { MoreOptionsPreview() }
 
         preferenceCategory {
             titleRes = MR.strings.bars

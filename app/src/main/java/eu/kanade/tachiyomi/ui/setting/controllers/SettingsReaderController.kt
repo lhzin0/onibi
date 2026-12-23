@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.bindTo
+import eu.kanade.tachiyomi.ui.setting.composePreference
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.infoPreference
 import eu.kanade.tachiyomi.ui.setting.intListPreference
@@ -33,6 +34,8 @@ import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.CutoutBehaviour
 import yokai.domain.ui.settings.ReaderPreferences.LandscapeCutoutBehaviour
 import yokai.i18n.MR
+import yokai.presentation.settings.appearance.ReaderPreview
+import yokai.presentation.settings.appearance.TapZonesSection
 import yokai.util.lang.getString
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys as Keys
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
@@ -110,6 +113,7 @@ class SettingsReaderController : SettingsLegacyController(), SmallToolbarInterfa
         preferenceCategory {
             titleRes = MR.strings.display
 
+            composePreference("reader_preview") { ReaderPreview(hasBars = false) }
             intListPreference(activity) {
                 key = Keys.defaultOrientationType
                 titleRes = MR.strings.default_orientation
@@ -210,14 +214,7 @@ class SettingsReaderController : SettingsLegacyController(), SmallToolbarInterfa
         preferenceCategory {
             titleRes = MR.strings.paged
 
-            intListPreference(activity) {
-                key = Keys.navigationModePager
-                titleRes = MR.strings.tap_zones
-                entries = context.resources.getStringArray(R.array.reader_nav).also { values ->
-                    entryRange = 0..values.size
-                }.toList()
-                defaultValue = "0"
-            }
+            composePreference(Keys.navigationModePager, MR.strings.tap_zones) { TapZonesSection(isPaged = true) }
             listPreference(activity) {
                 key = Keys.pagerNavInverted
                 titleRes = MR.strings.invert_tapping
@@ -336,14 +333,7 @@ class SettingsReaderController : SettingsLegacyController(), SmallToolbarInterfa
         preferenceCategory {
             titleRes = MR.strings.long_strip
 
-            intListPreference(activity) {
-                key = Keys.navigationModeWebtoon
-                titleRes = MR.strings.tap_zones
-                entries = context.resources.getStringArray(R.array.reader_nav).also { values ->
-                    entryRange = 0..values.size
-                }.toList()
-                defaultValue = "0"
-            }
+            composePreference(Keys.navigationModeWebtoon, MR.strings.tap_zones) { TapZonesSection(isPaged = false) }
             listPreference(activity) {
                 key = Keys.webtoonNavInverted
                 titleRes = MR.strings.invert_tapping
@@ -417,6 +407,7 @@ class SettingsReaderController : SettingsLegacyController(), SmallToolbarInterfa
         preferenceCategory {
             titleRes = MR.strings.navigation
 
+            composePreference("reader_bars_preview") { ReaderPreview(hasBars = true) }
             switchPreference {
                 key = Keys.readWithVolumeKeys
                 titleRes = MR.strings.volume_keys
