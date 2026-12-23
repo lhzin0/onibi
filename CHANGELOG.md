@@ -29,6 +29,9 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Restoring a backup can leave out what is of no use: titles out of the library and settings of sources you don't use. The file stays as it is
 - The first start offers to create the storage folder with its name filled in, or to use the one that is already on the device
 - Untrusted extensions have a section of their own, where all of them can be trusted at once
+- Titles that fail in a library update are kept in a list, from where they can be checked again, migrated or removed. It opens from Recents, Migration, the notification and the advanced settings
+- Categories can be locked with a fingerprint or the lock of the device. Their titles stay out of the library, Recents, widgets and notifications until they are opened
+- The option for beta updates says that there are none for now
 
 ### Changes
 - New floating bars, search, panels, dialogs and settings in the whole app
@@ -37,6 +40,9 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - The page bar of the reader is horizontal in every reading mode. The vertical one is still in the settings
 - The long strip mode is now called Webtoon
 - The filters of the library are chips that show at a glance which ones are on. Reading progress is a single group, and tapping a chip again turns it off
+- The sort and filter sheet of chapters, the display options, the filters of the sources, the settings inside the reader, the category shortcut, the editing of titles, the licenses and the errors of the reader were redrawn
+- Library updates check up to 8 sources at once and 3 titles of each one, and slow down when a source asks for it. Only the details that are needed are fetched
+- The list of extensions opens from what was saved and is only downloaded again after 10 minutes
 - Floating sheets slide in and out whole, without turning transparent, and the bottom bar comes back along with them
 - The default storage folder of new installs is now called "Onibi"
 
