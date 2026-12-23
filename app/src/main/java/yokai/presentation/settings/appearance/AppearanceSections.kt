@@ -32,7 +32,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
@@ -49,6 +48,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.Themes
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isDarkMode
 import eu.kanade.tachiyomi.widget.GlassLevel
 import uy.kohesive.injekt.Injekt
@@ -199,8 +199,14 @@ private fun ThemeCircle(colors: PreviewColors) {
 
 @Composable
 private fun AnyColorCircle() {
-    val colors = remember { (0..360 step 40).map { Color(seedOfHue(it.toFloat())) } }
-    Box(Modifier.size(52.dp).background(Brush.sweepGradient(colors), CircleShape), Alignment.Center) {
+    val colors = remember { (0 until 360 step 5).map { Color(seedOfHue(it.toFloat())) } }
+    Box(
+        Modifier.size(52.dp).drawBehind {
+            // Slices, because a sweep gradient leaves a line of another color where the circle closes
+            colors.forEachIndexed { index, color -> drawArc(color, index * 5f, sweepAngle = 6f, useCenter = true) }
+        },
+        Alignment.Center,
+    ) {
         Icon(painterResource(R.drawable.ic_drop_24dp), contentDescription = null, tint = Color.Black, modifier = Modifier.size(22.dp))
     }
 }
@@ -213,7 +219,7 @@ fun SettingTitle(title: String) {
         style = MaterialTheme.typography.bodyLarge,
         fontWeight = FontWeight.Medium,
         letterSpacing = 0.sp,
-        color = MaterialTheme.colorScheme.onSurface,
+        color = Color(LocalContext.current.getResourceColor(android.R.attr.textColorPrimary)),
     )
 }
 

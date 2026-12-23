@@ -354,7 +354,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             ta.recycle()
             TextViewCompat.setTextAppearance(bigTitleView, resId)
             // The style above brings its own weight
-            bigTitleView?.setTypeface(bigTitleView?.typeface, Typeface.BOLD)
+            bigTitleView.setTypeface(bigTitleView.typeface, Typeface.BOLD)
             bigTitleView.setTextColor(context.getResourceColor(R.attr.actionBarTintColor))
             bigTitleView.updateLayoutParams<MarginLayoutParams> {
                 topMargin = 12.dpToPx
