@@ -4,10 +4,11 @@
     <string name="onboarding_description">Vamos definir algumas coisas primeiro. Você sempre pode fazer alterações nas configurações depois também.</string>
     <string name="onboarding_finish">Começar</string>
     <string name="onboarding_storage_info">Escolha uma pasta onde o %1$s irá armazenar os downloads de capítulos, backups e mais.\n\nUma pasta dedicada é recomendada.\n\nPasta selecionada: %2$s</string>
-    <string name="onboarding_storage_action_select">Selecionar uma pasta</string>
-    <string name="onboarding_storage_action_other">Escolher outra pasta</string>
-    <string name="onboarding_storage_suggestion">Esta já está pronta: é só continuar, a não ser que prefira outra. Ela fica no aparelho mesmo se o app for removido. Para ler arquivos seus colocados nela, escolha você mesmo a pasta.</string>
-    <string name="onboarding_storage_suggestion_temporary">Esta já está pronta: é só continuar, a não ser que prefira outra. Ela é apagada junto com o app, então escolha outra para guardar seus backups.</string>
+    <string name="onboarding_storage_action_select">Escolher outra pasta</string>
+    <string name="onboarding_storage_action_reuse">Usar a mesma pasta</string>
+    <string name="onboarding_storage_action_create">Criar a pasta %1$s</string>
+    <string name="onboarding_storage_existing">Este aparelho já tem uma pasta do %1$s:\n%2$s\n\nQuer usar a mesma? O que está nela é mantido.\n\nEla abre na próxima tela: toque em Usar esta pasta e depois em Permitir.</string>
+    <string name="onboarding_storage_new">O %1$s guarda downloads de capítulos, backups e mais em uma pasta:\n%2$s\n\nA próxima tela já abre com o nome preenchido: toque em Salvar, em Usar esta pasta e depois em Permitir.</string>
     <string name="onboarding_storage_help_info">Atualizando de uma versão anterior e não tem certeza do que selecionar? Consulte o guia de armazenamento para mais informações.</string>
     <string name="onboarding_storage_help_action">Guia de armazenamento</string>
     <string name="onboarding_permission_type_required">Obrigatório</string>
@@ -176,6 +177,8 @@
     <string name="installing">Instalando</string>
     <string name="installed">Instalada</string>
     <string name="trust">Confiar</string>
+    <string name="trust_all">Confiar em todas</string>
+    <string name="trust_all_message">%1$s\n\nExtensões maliciosas podem ler qualquer credencial de login armazenada ou executar código arbitrário.\n\nSó continue se souber de onde vieram todas elas.</string>
     <string name="untrusted">Não confiável</string>
     <string name="uninstall">Desinstalar</string>
     <string name="ext_installer_private">Privado</string>
@@ -1042,8 +1045,6 @@
     <string name="by_week">Por semana</string>
     <string name="by_series">Por séries</string>
     <string name="updates_last_update_info">Biblioteca verificada %s</string>
-    <string name="check">Verificar</string>
-    <string name="try_again">Tentar de novo</string>
     <string name="checking">Verificando…</string>
     <string name="checking_n_of_n">Verificando %1$d de %2$d</string>
     <string name="no_new_chapters_now">Nenhum capítulo novo · agora</string>

@@ -9,10 +9,11 @@
     <string name="onboarding_description">Let\'s pick some defaults. You can always change these things later in the settings.</string>
     <string name="onboarding_finish">Get started</string>
     <string name="onboarding_storage_info">Select a folder where %1$s will store chapter downloads, backups, and more.\n\nA dedicated folder is recommended.\n\nSelected folder: %2$s</string>
-    <string name="onboarding_storage_action_select">Select a folder</string>
-    <string name="onboarding_storage_action_other">Choose another folder</string>
-    <string name="onboarding_storage_suggestion">This one is ready to use: just go on, unless you prefer another. It stays on the device even if the app is removed. To read files of your own that you put there, choose the folder yourself.</string>
-    <string name="onboarding_storage_suggestion_temporary">This one is ready to use: just go on, unless you prefer another. It is deleted along with the app, so choose another to keep your backups.</string>
+    <string name="onboarding_storage_action_select">Choose another folder</string>
+    <string name="onboarding_storage_action_reuse">Use the same folder</string>
+    <string name="onboarding_storage_action_create">Create the %1$s folder</string>
+    <string name="onboarding_storage_existing">This device already has a folder of %1$s:\n%2$s\n\nDo you want to use the same one? What is in it is kept.\n\nIt opens on the next screen: tap Use this folder and then Allow.</string>
+    <string name="onboarding_storage_new">%1$s keeps chapter downloads, backups and more in one folder:\n%2$s\n\nIt opens on the next screen with the name filled in: tap Save, Use this folder and then Allow.</string>
     <string name="onboarding_storage_help_info">Updating from an older version and not sure what to select? Refer to the Tachiyomi upgrade section on the Mihon storage guide for more information.</string>
     <string name="onboarding_storage_help_action">Storage guide</string>
     <string name="onboarding_permission_type_required">Required</string>
@@ -324,8 +325,6 @@
     <string name="added_">Added %1$s</string>
     <string name="fetched_">Fetched %1$s</string>
     <string name="updates_last_update_info">Library checked %s</string>
-    <string name="check">Check</string>
-    <string name="try_again">Try again</string>
     <string name="checking">Checking…</string>
     <string name="checking_n_of_n">Checking %1$d of %2$d</string>
     <string name="no_new_chapters_now">No new chapters · just now</string>
@@ -418,6 +417,8 @@
     <string name="installing">Installing</string>
     <string name="installed">Installed</string>
     <string name="trust">Trust</string>
+    <string name="trust_all">Trust all</string>
+    <string name="trust_all_message">%1$s\n\nMalicious extensions can read any stored login credentials or execute arbitrary code.\n\nOnly go on if you know where all of them came from.</string>
     <string name="untrusted">Untrusted</string>
     <string name="uninstall">Uninstall</string>
     <string name="ext_installer_shizuku_stopped">Shizuku is not running</string>

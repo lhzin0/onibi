@@ -1,7 +1,9 @@
 package yokai.presentation.settings.screen
 
 import android.content.ActivityNotFoundException
+import android.content.Context
 import android.content.Intent
+import android.provider.DocumentsContract
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -25,6 +27,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.net.toUri
 import co.touchlab.kermit.Logger
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
@@ -63,6 +66,7 @@ import yokai.presentation.settings.ComposableSettings
 import yokai.presentation.settings.screen.data.StorageInfo
 import yokai.presentation.settings.screen.data.awaitCreateBackup
 import yokai.presentation.settings.screen.data.awaitRestoreBackup
+import yokai.presentation.settings.screen.data.pickerUriOf
 import yokai.presentation.settings.screen.data.storageLocationPicker
 import yokai.util.lang.getString
 
@@ -108,7 +112,7 @@ object SettingsDataScreen : ComposableSettings() {
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory()),
             onClick = {
                 try {
-                    pickStoragePicker.launch(null)
+                    pickStoragePicker.launch(pickerUriOf(storagePreferences.baseStorageDirectory().get().toUri()))
                 } catch (e: ActivityNotFoundException) {
                     context.toast(MR.strings.file_picker_error)
                 }
@@ -125,7 +129,14 @@ object SettingsDataScreen : ComposableSettings() {
         val storageManager = remember { Injekt.get<StorageManager>() }
 
         val chooseBackup = rememberLauncherForActivityResult(
-            ActivityResultContracts.OpenDocument(),
+            object : ActivityResultContracts.OpenDocument() {
+                override fun createIntent(context: Context, input: Array<String>): Intent =
+                    super.createIntent(context, input).apply {
+                        storageManager.getBackupsDirectory()?.let {
+                            putExtra(DocumentsContract.EXTRA_INITIAL_URI, pickerUriOf(it.uri))
+                        }
+                    }
+            },
         ) {
             if (it == null) return@rememberLauncherForActivityResult
 
