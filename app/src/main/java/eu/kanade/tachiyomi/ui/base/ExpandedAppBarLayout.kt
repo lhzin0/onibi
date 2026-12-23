@@ -12,6 +12,8 @@ import android.widget.ImageView
 import android.widget.TextView
 import androidx.core.math.MathUtils
 import androidx.core.view.ScrollingView
+import androidx.core.view.doOnLayout
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
@@ -387,6 +389,19 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             yAnimator?.cancel()
         }
         if (lockYPos) return
+        if (!isLaidOut) {
+            // The sizes below are not known yet, and an empty list never scrolls to correct what comes out of them
+            doOnLayout {
+                doOnPreDraw {
+                    // Asked for before the lock
+                    val wasLocked = lockYPos
+                    lockYPos = false
+                    updateAppBarAfterY(scrollView, cancelAnim)
+                    lockYPos = wasLocked
+                }
+            }
+            return
+        }
         val offset = scrollView?.computeVerticalScrollOffset() ?: 0
         val bigHeight = bigView?.let { it.height + it.marginTop } ?: 0
         val realHeight = preLayoutHeightWhileSearching + paddingTop
@@ -491,8 +506,9 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
      * is at the top, which can't be seen through it.
      */
     private fun alphaAboveClock(toolbar: View): Float {
+        if (toolbar.height == 0) return 1f
         val shownPart = (toolbar.bottom + toolbar.translationY + y - paddingTop) / toolbar.height
-        return if (shownPart.isNaN()) 1f else MathUtils.clamp((shownPart - 0.2f) / 0.8f, 0f, 1f)
+        return MathUtils.clamp((shownPart - 0.2f) / 0.8f, 0f, 1f)
     }
 
     /**

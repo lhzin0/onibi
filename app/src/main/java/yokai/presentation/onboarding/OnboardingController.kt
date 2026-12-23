@@ -20,8 +20,6 @@ class OnboardingController :
         val finishOnboarding: () -> Unit = {
             basePreferences.hasShownOnboarding().set(true)
             router.popCurrentController()
-            // The bar has only just got a size, and leaves out the buttons it was given before that
-            view?.post { activity?.invalidateOptionsMenu() }
         }
 
         BackHandler(
