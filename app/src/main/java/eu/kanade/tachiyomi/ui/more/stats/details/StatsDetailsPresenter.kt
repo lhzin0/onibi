@@ -60,13 +60,12 @@ class StatsDetailsPresenter(
 
     private val context
         get() = view?.view?.context ?: prefs.context
-    var libraryMangas = runBlocking { getLibrary() }
-        set(value) {
-            field = value
-            mangasDistinct = field.distinct()
-        }
-    private var mangasDistinct = libraryMangas.distinct()
-    val sources = getEnabledSources()
+
+    // Read from the database on first use, which has to be off the main thread
+    private var library = lazy { runBlocking { getLibrary() }.let { it to it.distinct() } }
+    private val libraryMangas get() = library.value.first
+    private val mangasDistinct get() = library.value.second
+    val sources by lazy { getEnabledSources() }
     val extensionManager by injectLazy<ExtensionManager>()
     val enabledLanguages = prefs.enabledLanguages().get()
 
@@ -90,7 +89,10 @@ class StatsDetailsPresenter(
         add(Calendar.WEEK_OF_YEAR, 1)
     }
     private var daysRange = getDaysRange()
-    var history = getMangaHistoryGroupedByDay()
+
+    // Also from the database
+    private var periodHistory = lazy { getMangaHistoryGroupedByDay() }
+    val history get() = periodHistory.value
     var historyByDayAndManga = emptyMap<Calendar, Map<Manga, List<History>>>()
 
     var currentStats: ArrayList<StatsData>? = null
@@ -582,7 +584,7 @@ class StatsDetailsPresenter(
     }
 
     fun updateLibrary() {
-        presenterScope.launch { libraryMangas = getLibrary() }
+        presenterScope.launch { library = getLibrary().let { lazyOf(it to it.distinct()) } }
     }
 
     private suspend fun getLibrary(): MutableList<LibraryManga> {
@@ -664,7 +666,7 @@ class StatsDetailsPresenter(
     }
 
     fun updateMangaHistory() {
-        history = getMangaHistoryGroupedByDay()
+        periodHistory = lazyOf(getMangaHistoryGroupedByDay())
     }
 
     fun convertCalendarToLongString(calendar: Calendar): String {
