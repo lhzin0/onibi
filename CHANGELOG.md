@@ -33,6 +33,12 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 
 ### Fixes
 - Fixed the buttons of Recents staying out of sight when the page had no titles
+- Fixes brought from Rokku:
+  - Library updates skip the rest of a source after three of its entries in a row can't be reached, instead of waiting for each one
+  - Recents loads faster on large libraries, and its search ignores the case of accented and non-Latin letters
+  - The long strip reader no longer piles up progress updates for pages loaded more than once
+  - "Add to app" links of extension stores work when the same link is opened again
+  - Fixed crashes when installing several extensions with Shizuku, installing one without storage available, and saving the cover of a local title
 
 ### Other
 - Removed crash reports and usage statistics (Firebase): the app no longer sends anything about you or your device by itself
