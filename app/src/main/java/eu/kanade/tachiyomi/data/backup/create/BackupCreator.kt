@@ -21,7 +21,6 @@ import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.emptyFlow
-import kotlinx.coroutines.flow.toList
 import kotlinx.serialization.protobuf.ProtoBuf
 import okio.buffer
 import okio.gzip
@@ -80,7 +79,8 @@ class BackupCreator(
                 throw BackupCreateException(context.getString(MR.strings.backup_location_unavailable))
             }
 
-            val backupManga = entries(options)
+            val readNotFavorites = if (options.readManga) getManga.awaitReadNotFavorites() else emptyList()
+            val backupManga = backupMangas(getManga.awaitFavorites() + readNotFavorites, options)
 
             try {
                 file.openOutputStream().also {
@@ -93,7 +93,16 @@ class BackupCreator(
                         writer.writeEntry(manga)
                         sourceIds += manga.source
                     }
-                    writer.writeMetadata(metadata(options, sourceIds))
+                    writer.writeMetadata(
+                        Backup(
+                            backupManga = emptyList(),
+                            backupCategories = backupCategories(options),
+                            backupSources = backupSources(sourceIds),
+                            backupPreferences = backupAppPreferences(options),
+                            backupSourcePreferences = backupSourcePreferences(options),
+                            backupExtensionRepo = backupExtensionRepos(options),
+                        ),
+                    )
                     if (writer.isEmpty) {
                         throw IllegalStateException(context.getString(MR.strings.empty_backup_error))
                     }
@@ -117,26 +126,6 @@ class BackupCreator(
             throw e
         }
     }
-
-    suspend fun create(options: BackupOptions): Backup {
-        val backupManga = entries(options).toList()
-        return metadata(options, backupManga.mapTo(mutableSetOf()) { it.source }).copy(backupManga = backupManga)
-    }
-
-    private suspend fun entries(options: BackupOptions): Flow<BackupManga> {
-        val readNotFavorites = if (options.readManga) getManga.awaitReadNotFavorites() else emptyList()
-        return backupMangas(getManga.awaitFavorites() + readNotFavorites, options)
-    }
-
-    /** Everything but the entries, which come from [sourceIds] */
-    private suspend fun metadata(options: BackupOptions, sourceIds: Set<Long>) = Backup(
-        backupManga = emptyList(),
-        backupCategories = backupCategories(options),
-        backupSources = backupSources(sourceIds),
-        backupPreferences = backupAppPreferences(options),
-        backupSourcePreferences = backupSourcePreferences(options),
-        backupExtensionRepo = backupExtensionRepos(options),
-    )
 
     private suspend fun backupCategories(options: BackupOptions): List<BackupCategory> {
         if (!options.categories) return emptyList()

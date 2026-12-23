@@ -387,7 +387,7 @@ class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInt
             .setTitle(MR.strings.what_should_backup)
             .setMultiChoiceItems(
                 options.toTypedArray(),
-                defaultOptions.asBooleanArray(),
+                entries.map { it.getter(defaultOptions) }.toBooleanArray(),
                 null,
             )
             .setPositiveButton(MR.strings.restore) { dialog, _ ->

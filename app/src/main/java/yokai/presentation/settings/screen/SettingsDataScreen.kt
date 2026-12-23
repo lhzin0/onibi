@@ -29,7 +29,6 @@ import co.touchlab.kermit.Logger
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
-import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.cache.ChapterCache
@@ -64,7 +63,6 @@ import yokai.presentation.settings.ComposableSettings
 import yokai.presentation.settings.screen.data.StorageInfo
 import yokai.presentation.settings.screen.data.awaitCreateBackup
 import yokai.presentation.settings.screen.data.awaitRestoreBackup
-import yokai.presentation.settings.screen.data.getSyncGroup
 import yokai.presentation.settings.screen.data.storageLocationPicker
 import yokai.util.lang.getString
 
@@ -94,7 +92,6 @@ object SettingsDataScreen : ComposableSettings() {
         return persistentListOf(
             getStorageLocationPreference(storagePreferences = storagePreferences),
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
-            getSyncGroup(),
             getDataGroup(),
         )
     }
@@ -141,18 +138,8 @@ object SettingsDataScreen : ComposableSettings() {
                 Logger.e(e) { "Unable to persist backup file URI permission" }
             }
 
-            val results = try {
-                Pair(BackupFileValidator().validate(context, it), null)
-            } catch (e: Exception) {
-                Pair(null, e)
-            }
-
             scope.launch {
-                alertDialog.awaitRestoreBackup(
-                    context = context,
-                    uri = it,
-                    pair = results,
-                )
+                alertDialog.awaitRestoreBackup(context = context, uri = it)
             }
         }
 

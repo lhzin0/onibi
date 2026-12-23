@@ -4,12 +4,14 @@ import android.content.Context
 import android.net.Uri
 import eu.kanade.tachiyomi.data.backup.BackupDecoder
 import eu.kanade.tachiyomi.data.backup.BackupNotifier
+import eu.kanade.tachiyomi.data.backup.BackupSummary
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionReposBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
+import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
@@ -32,6 +34,7 @@ class BackupRestorer(
     private val preferenceBackupRestorer: PreferenceBackupRestorer = PreferenceBackupRestorer(context),
     private val extensionReposBackupRestorer: ExtensionReposBackupRestorer = ExtensionReposBackupRestorer(),
     private val backupDecoder: BackupDecoder = BackupDecoder(context),
+    private val sourceManager: SourceManager = Injekt.get(),
 ) {
     companion object {
         private const val RESTORE_CHUNK_SIZE = 100
@@ -63,8 +66,9 @@ class BackupRestorer(
 
     private suspend fun performRestore(uri: Uri, options: RestoreOptions) {
         val (entryCount, backup) = backupDecoder.decodeMetadata(uri)
+        val summary = if (options.cleanUp) BackupSummary.of(backupDecoder, uri) else null
 
-        restoreAmount = (if (options.libraryEntries) entryCount else 0) +
+        restoreAmount = (if (options.libraryEntries) entryCount - (summary?.extraEntries ?: 0) else 0) +
             listOf(options.categories, options.appPrefs, options.sourcePrefs, options.extensionRepos).count { it }
 
         sourceMapping = backup.backupSources.associate { it.sourceId to it.name }
@@ -88,7 +92,9 @@ class BackupRestorer(
             }
             if (options.sourcePrefs) {
                 ensureActive()
-                preferenceBackupRestorer.restoreSourcePreferences(backup.backupSourcePreferences) {
+                val extraKeys = summary?.extraSourcePreferences { sourceManager.get(it) != null }.orEmpty()
+                val sourcePreferences = backup.backupSourcePreferences.filter { it.sourceKey !in extraKeys }
+                preferenceBackupRestorer.restoreSourcePreferences(sourcePreferences) {
                     restoreProgress += 1
                     showRestoreProgress(restoreProgress, restoreAmount, context.getString(MR.strings.source_settings))
                 }
@@ -104,6 +110,7 @@ class BackupRestorer(
             if (options.libraryEntries) {
                 val chunk = mutableListOf<BackupManga>()
                 backupDecoder.decodeEntries(uri).collect { manga ->
+                    if (options.cleanUp && !manga.favorite) return@collect
                     chunk += manga
                     if (chunk.size == RESTORE_CHUNK_SIZE) {
                         restoreMangaChunk(chunk, backup.backupCategories)

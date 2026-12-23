@@ -47,7 +47,6 @@ import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.summary.WeeklySummaryJob
-import eu.kanade.tachiyomi.data.sync.SyncJob
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.library.LibraryPresenter
@@ -66,7 +65,6 @@ import eu.kanade.tachiyomi.util.system.setToDefault
 import eu.kanade.tachiyomi.widget.GlassLevel
 import eu.kanade.tachiyomi.widget.GlassSurface
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import okio.Path.Companion.toOkioPath
@@ -217,20 +215,10 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
     override fun onStart(owner: LifecycleOwner) {
         DiscordRPCService.start(applicationContext)
-        syncIfNeeded(isVisible = true)
     }
 
     override fun onStop(owner: LifecycleOwner) {
         DiscordRPCService.stop(applicationContext)
-        syncIfNeeded(isVisible = false)
-    }
-
-    private fun syncIfNeeded(isVisible: Boolean) {
-        ProcessLifecycleOwner.get().lifecycleScope.launchIO {
-            // Whatever was being read is only saved around this same moment
-            if (!isVisible) delay(2_000L)
-            SyncJob.onAppVisibilityChanged(applicationContext, isVisible)
-        }
     }
 
     override fun onPause(owner: LifecycleOwner) {

@@ -10,6 +10,8 @@ data class RestoreOptions(
     val appPrefs: Boolean = true,
     val sourcePrefs: Boolean = true,
     val extensionRepos: Boolean = true,
+    /** Leaves out what [eu.kanade.tachiyomi.data.backup.BackupSummary] finds to be of no use */
+    val cleanUp: Boolean = false,
 ) {
     fun asBooleanArray() = booleanArrayOf(
         libraryEntries,
@@ -17,6 +19,7 @@ data class RestoreOptions(
         appPrefs,
         sourcePrefs,
         extensionRepos,
+        cleanUp,
     )
 
     fun canRestore() = libraryEntries || categories || appPrefs || sourcePrefs || extensionRepos
@@ -56,6 +59,7 @@ data class RestoreOptions(
             appPrefs = array[2],
             sourcePrefs = array[3],
             extensionRepos = array.getOrElse(4) { true },
+            cleanUp = array.getOrElse(5) { false },
         )
     }
 

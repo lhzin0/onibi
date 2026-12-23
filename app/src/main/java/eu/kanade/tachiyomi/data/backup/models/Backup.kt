@@ -17,9 +17,6 @@ data class Backup(
     @ProtoNumber(105) var backupSourcePreferences: List<BackupSourcePreferences> = emptyList(),
     @ProtoNumber(106) var backupExtensionRepo: List<BackupExtensionRepo> = emptyList(),
 
-    // Only in the file that keeps devices in sync, which is a backup otherwise
-    @ProtoNumber(820) var syncMarks: List<BackupSyncMark> = emptyList(),
-    @ProtoNumber(821) var syncVersion: Int = 0,
 ) {
 
     companion object {

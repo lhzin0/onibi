@@ -2,13 +2,11 @@ package eu.kanade.tachiyomi.data.backup
 
 import android.content.Context
 import android.net.Uri
-import eu.kanade.tachiyomi.data.backup.models.BackupTracking
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.source.SourceManager
-import kotlinx.serialization.Serializable
-import kotlinx.serialization.protobuf.ProtoNumber
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import yokai.i18n.MR
 import yokai.util.lang.getString
 
 class BackupFileValidator(
@@ -17,41 +15,55 @@ class BackupFileValidator(
 ) {
 
     /**
-     * Checks for critical backup file data.
+     * Reads the whole file, which takes a while with a large library.
      *
      * @throws Exception if manga cannot be found.
-     * @return List of missing sources or missing trackers.
+     * @return what the app is missing to use the backup, and what a clean restore would leave out.
      */
     fun validate(context: Context, uri: Uri): Results {
-        val trackerIds = mutableSetOf<Long>()
-        val backup = try {
-            BackupDecoder(context).decodeMetadata(uri, TrackedManga.serializer()) { manga ->
-                manga.tracking.mapTo(trackerIds) { it.syncId.toLong() }
-            }.backup
+        val summary = try {
+            BackupSummary.of(BackupDecoder(context), uri)
         } catch (e: Exception) {
             throw IllegalStateException(e)
         }
 
-        val sources = backup.backupSources.associate { it.sourceId to it.name }
-        val missingSources = sources
-            .filter { sourceManager.get(it.key) == null }
-            .map { sourceManager.getOrStub(it.key).name }
-            .sorted()
+        val names = summary.metadata.backupSources.associate { it.sourceId to it.name }
+        // The file has the ID for a name when the source was already missing as it was created
+        val (named, unnamed) = summary.entriesBySource.toList()
+            .filter { (id, _) -> sourceManager.get(id) == null }
+            .map { (id, count) ->
+                listOf(names[id], sourceManager.getOrStub(id).name)
+                    .firstOrNull { !it.isNullOrBlank() && it != id.toString() } to count
+            }
+            .partition { (name, _) -> name != null }
+        val missingSources = named.sortedByDescending { it.second }.map { (name, count) ->
+            context.getString(MR.strings.missing_source_, name!!, context.titleCount(count))
+        } + listOfNotNull(
+            unnamed.takeIf { it.isNotEmpty() }?.let {
+                context.getString(MR.strings.missing_sources_unnamed, it.size, context.titleCount(it.sumOf { (_, count) -> count }))
+            },
+        )
 
-        val missingTrackers = trackerIds
+        val missingTrackers = summary.trackerIds
             .mapNotNull { trackManager.getService(it) }
             .filter { !it.isLogged }
             .map { context.getString(it.nameRes()) }
             .sorted()
 
-        return Results(missingSources, missingTrackers)
+        return Results(
+            missingSources = missingSources,
+            missingTrackers = missingTrackers,
+            extraEntries = summary.extraEntries,
+            extraSettings = summary.extraSourcePreferences { sourceManager.get(it) != null }.size,
+        )
     }
 
-    data class Results(val missingSources: List<String>, val missingTrackers: List<String>)
+    private fun Context.titleCount(count: Int) = getString(MR.plurals.titles_plural, count, count)
 
-    // Only the field validation reads, so decoding skips the rest of each entry
-    @Serializable
-    private class TrackedManga(
-        @ProtoNumber(18) val tracking: List<BackupTracking> = emptyList(),
+    data class Results(
+        val missingSources: List<String>,
+        val missingTrackers: List<String>,
+        val extraEntries: Int,
+        val extraSettings: Int,
     )
 }
