@@ -15,6 +15,7 @@
         android:id="@+id/check_row"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
+        android:layout_marginBottom="4dp"
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:visibility="gone"
@@ -34,7 +35,7 @@
             style="@style/Widget.Tachiyomi.Button.Tonal"
             android:layout_width="wrap_content"
             android:layout_height="48dp"
-            tools:text="@string/check" />
+            tools:text="@string/stop" />
     </LinearLayout>
 
     <com.google.android.material.progressindicator.LinearProgressIndicator

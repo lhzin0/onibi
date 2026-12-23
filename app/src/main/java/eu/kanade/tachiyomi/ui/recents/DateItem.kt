@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.library.LibraryCheck
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
+import eu.kanade.tachiyomi.util.view.setText
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.util.*
@@ -63,7 +64,8 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
         private val checkProgress: LinearProgressIndicator = view.findViewById(R.id.check_progress)
 
         init {
-            checkButton.setOnClickListener { adapter.delegate.onCheckLibraryClicked() }
+            checkButton.setText(MR.strings.stop)
+            checkButton.setOnClickListener { adapter.delegate.onStopCheckClicked() }
         }
 
         fun bind(item: DateItem) {
@@ -71,14 +73,22 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
             bindCheck()
         }
 
-        /** Tells how the check of the library went, and offers what can be done about it */
+        /** Tells how the check of the library went */
         fun bindCheck() {
             val check = adapter.libraryCheck
             checkRow.isVisible = bindingAdapterPosition == 0 && adapter.viewType.isUpdates &&
                 (adapter.lastUpdatedTime > 0L || check != null)
-            checkProgress.isVisible = checkRow.isVisible && check is LibraryCheck.Running
+            // Pulling the list down starts a check, so there is only a button to stop it
+            val isRunning = checkRow.isVisible && check is LibraryCheck.Running
+            checkButton.isVisible = isRunning
+            checkProgress.isVisible = isRunning
             // The button has room of its own above the text
-            itemView.updatePadding(top = if (checkRow.isVisible) 0 else 16.dpToPx)
+            val topPadding = when {
+                isRunning -> 0
+                checkRow.isVisible -> 8.dpToPx
+                else -> 16.dpToPx
+            }
+            itemView.updatePadding(top = topPadding)
             if (!checkRow.isVisible) return
             val context = itemView.context
             lastUpdatedText.text = when (check) {
@@ -107,13 +117,6 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
                 context.getResourceColor(
                     if (check is LibraryCheck.Failed) androidx.appcompat.R.attr.colorError else AR.attr.textColorSecondary,
                 ),
-            )
-            checkButton.text = context.getString(
-                when (check) {
-                    is LibraryCheck.Running -> MR.strings.stop
-                    is LibraryCheck.Failed -> MR.strings.try_again
-                    else -> MR.strings.check
-                },
             )
         }
 

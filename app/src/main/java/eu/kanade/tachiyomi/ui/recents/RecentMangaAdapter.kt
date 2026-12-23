@@ -157,7 +157,7 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         fun markGroupAsRead(position: Int)
         fun downloadGroup(position: Int)
         fun onHeaderClicked(recentsType: Int)
-        fun onCheckLibraryClicked()
+        fun onStopCheckClicked()
         fun alwaysExpanded(): Boolean
         fun scope(): CoroutineScope
         fun getViewType(): RecentsViewType

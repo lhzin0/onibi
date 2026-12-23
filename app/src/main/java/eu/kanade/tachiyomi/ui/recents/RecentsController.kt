@@ -783,13 +783,8 @@ class RecentsController(bundle: Bundle? = null) :
         )
     }
 
-    override fun onCheckLibraryClicked() {
-        val context = activity ?: return
-        if (adapter.libraryCheck is LibraryCheck.Running) {
-            LibraryUpdateJob.stop(context)
-        } else {
-            LibraryUpdateJob.startNow(context)
-        }
+    override fun onStopCheckClicked() {
+        LibraryUpdateJob.stop(activity ?: return)
     }
 
     private fun openChapter(view: View?, manga: Manga, chapter: Chapter) {
