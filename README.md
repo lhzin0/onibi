@@ -73,6 +73,12 @@
 
 Onibi has no content of its own. It opens files on your device and works with extensions from repositories that you choose to add.
 
+## Private by default
+
+No ads, no accounts, no usage statistics and no crash reports. The app talks only to the sources, repositories and trackers that you choose, and to GitHub to look for a new version. Details in [Privacy](docs/PRIVACY.md).
+
+Coming from Rokku, Yōkai, Mihon or Tachiyomi? Your backup works here: see [how to move](docs/HELP.md#moving). For everything else, there is the [help page](docs/HELP.md).
+
 ## Build it yourself
 
 You need JDK 21 and the Android SDK (Android Studio brings both).
@@ -83,8 +89,8 @@ You need JDK 21 and the Android SDK (Android Studio brings both).
 
 The APKs go to `app/build/outputs/apk/standard/debug`. The debug app installs next to other versions, with its own data.
 
-> [!IMPORTANT]
-> Until 1.0.0, builds still use some services of Rokku, the base project: the app ID, the update address, tracker registrations, crash reports and usage statistics. They will be replaced or removed before the first public release.
+> [!NOTE]
+> The login to some trackers still goes through the registrations of Rokku, the base project, until Onibi has its own. If both apps are installed, Android asks which one should receive the login: choose Onibi.
 
 ## Where it comes from
 

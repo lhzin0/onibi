@@ -3,7 +3,7 @@
 # This only produces a starting point: CHANGELOG.md's existing sections are hand-polished
 # release notes, not raw commit logs, so the generated draft is meant to be rewritten/reworded
 # by a human (via the PR the changelog workflow opens) before a version is cut, not committed
-# to master as-is. See CONTRIBUTING.md for the commit convention this relies on.
+# to main as-is. See CONTRIBUTING.md for the commit convention this relies on.
 
 [changelog]
 header = ""
