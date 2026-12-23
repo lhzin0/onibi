@@ -26,7 +26,6 @@ import androidx.compose.material.icons.filled.SearchOff
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import androidx.transition.TransitionManager
@@ -61,7 +60,6 @@ import eu.kanade.tachiyomi.util.system.toUtcCalendar
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.RecyclerWindowInsetsListener
-import eu.kanade.tachiyomi.util.view.checkHeightThen
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
@@ -146,11 +144,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
             true
         }
 
-        binding.displayBottomSheet.checkHeightThen {
-            binding.trackSearchLayout.updateLayoutParams<ViewGroup.LayoutParams> {
-                height = availableHeight - (insets?.top ?: 0) - 16.dpToPx
-            }
-        }
+        sheetBehavior.maxHeight = availableHeight - (insets?.top ?: 0) - 16.dpToPx
 
         controller.viewScope.launchIO {
             suggestedStartDate = presenter.getSuggestedDate(ReadingDate.Start)

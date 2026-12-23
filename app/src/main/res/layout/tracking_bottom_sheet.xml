@@ -36,7 +36,7 @@
     <LinearLayout
         android:id="@+id/track_search_layout"
         android:layout_width="match_parent"
-        android:layout_height="match_parent"
+        android:layout_height="wrap_content"
         android:orientation="vertical"
         android:visibility="gone"
         tools:visibility="visible">
@@ -94,15 +94,17 @@
                 android:inputType="text" />
         </com.google.android.material.textfield.TextInputLayout>
 
+        <!-- Only as tall as the results, unless there's no room for all of them -->
         <FrameLayout
             android:layout_width="match_parent"
-            android:layout_height="0dp"
-            android:layout_weight="1">
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:minHeight="160dp">
 
             <androidx.recyclerview.widget.RecyclerView
                 android:id="@+id/track_search_recycler"
                 android:layout_width="match_parent"
-                android:layout_height="match_parent"
+                android:layout_height="wrap_content"
                 android:clipToPadding="false"
                 android:nestedScrollingEnabled="false"
                 android:paddingTop="4dp"
@@ -121,7 +123,7 @@
             <eu.kanade.tachiyomi.widget.EmptyView
                 android:id="@+id/search_empty_view"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
+                android:layout_height="320dp"
                 android:layout_gravity="center"
                 android:visibility="gone" />
         </FrameLayout>
