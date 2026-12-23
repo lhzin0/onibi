@@ -447,7 +447,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
                 mainToolbar?.alpha = 0f
                 cardFrame?.backgroundColor = null
             } else {
-                mainToolbar?.alpha = 1f
+                mainToolbar?.let { it.alpha = alphaAboveClock(it) }
             }
             useSearchToolbarForMenu(compactSearchMode || offset > realHeight - shortH - tabHeight)
             return
@@ -467,9 +467,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
                 ).roundToInt(),
         )
         val mainToolbar = mainToolbar ?: return
-        // A bit of it is left below the status bar once the search bar is at the top, which can't be seen through it
-        val shownPart = (mainToolbar.bottom + mainToolbar.translationY + y - paddingTop) / mainToolbar.height
-        mainToolbar.alpha = MathUtils.clamp((shownPart - 0.2f) / 0.8f, 0f, 1f)
+        mainToolbar.alpha = alphaAboveClock(mainToolbar)
         val mainActivity = mainActivity ?: return
         val useSearchToolbar = mainToolbar.alpha <= 0.025f
         val idle = RecyclerView.SCROLL_STATE_IDLE
@@ -486,6 +484,15 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         ) {
             useSearchToolbarForMenu(useSearchToolbar)
         }
+    }
+
+    /**
+     * Fades the toolbar out before it gets to the clock. A bit of it is left below the status bar once the search bar
+     * is at the top, which can't be seen through it.
+     */
+    private fun alphaAboveClock(toolbar: View): Float {
+        val shownPart = (toolbar.bottom + toolbar.translationY + y - paddingTop) / toolbar.height
+        return if (shownPart.isNaN()) 1f else MathUtils.clamp((shownPart - 0.2f) / 0.8f, 0f, 1f)
     }
 
     /**

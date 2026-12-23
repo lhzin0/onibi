@@ -36,6 +36,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -325,7 +326,10 @@ fun JayTopAppBar(
                     .windowInsetsPadding(windowInsets),
             ) {
                 Row(
-                    modifier = Modifier.padding(contentPadding),
+                    modifier = Modifier
+                        .padding(contentPadding)
+                        // Gone before it gets to the clock
+                        .graphicsLayer { alpha = 1f - 3f * (scrollBehavior?.collapsedFraction ?: 0f).coerceIn(0f, 1f / 3f) },
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     navigationIcon?.let {
