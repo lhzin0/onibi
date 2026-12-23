@@ -39,6 +39,8 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
     protected fun setPanelTitle(title: StringResource) {
         binding.titleRow.isVisible = true
         binding.title.text = activity.getString(title)
+        // As wide as the rest of the panel
+        binding.tabs.tabMode = TabLayout.MODE_FIXED
         binding.close.setOnClickListener { dismiss() }
         binding.pager.maxHeight -= 52.dpToPx
     }

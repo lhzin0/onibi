@@ -64,6 +64,7 @@
             app:menu="@menu/download_queue"
             app:navigationIcon="@drawable/ic_close_24dp"
             app:navigationIconTint="?actionBarTintColor"
+            app:titleTextAppearance="@style/TextAppearance.Tachiyomi.PanelTitle"
             app:titleTextColor="?actionBarTintColor" >
 
             <com.google.android.material.textview.MaterialTextView
