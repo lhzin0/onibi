@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.scrollViewWith
+import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -26,6 +27,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.manga.interactor.GetManga
 import yokai.i18n.MR
+import yokai.presentation.libraryUpdateError.LibraryUpdateErrorController
 import yokai.util.lang.getString
 
 class MigrationController :
@@ -88,6 +90,10 @@ class MigrationController :
             presenter.setSelectedSource(item.source)
         }
         return false
+    }
+
+    override fun onProblemsClick() {
+        router.pushController(LibraryUpdateErrorController().withFadeTransaction())
     }
 
     override fun onAllClick(position: Int) {

@@ -166,4 +166,14 @@
         <item quantity="many">Migrar %d prontos</item>
         <item quantity="other">Migrar %d prontos</item>
     </plurals>
+    <plurals name="x_titles_with_problems">
+        <item quantity="one">%1$d título com problema</item>
+        <item quantity="many">%1$d títulos com problema</item>
+        <item quantity="other">%1$d títulos com problema</item>
+    </plurals>
+    <plurals name="remove_x_titles">
+        <item quantity="one">Remover %1$d título da biblioteca?</item>
+        <item quantity="many">Remover %1$d títulos da biblioteca?</item>
+        <item quantity="other">Remover %1$d títulos da biblioteca?</item>
+    </plurals>
 </resources>

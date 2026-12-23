@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration
 
 import android.view.View
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.AbstractHeaderItem
@@ -13,8 +14,10 @@ import yokai.util.lang.getString
 
 /**
  * Item that contains the selection header.
+ *
+ * @param problemCount how many titles failed to update or migrate
  */
-class SelectionHeader : AbstractHeaderItem<SelectionHeader.Holder>() {
+class SelectionHeader(private val problemCount: Int) : AbstractHeaderItem<SelectionHeader.Holder>() {
 
     /**
      * Returns the layout resource of this item.
@@ -39,21 +42,29 @@ class SelectionHeader : AbstractHeaderItem<SelectionHeader.Holder>() {
         position: Int,
         payloads: MutableList<Any?>?,
     ) {
-        // Intentionally empty
+        holder.bind(problemCount)
     }
 
     class Holder(view: View, adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>) : BaseFlexibleViewHolder(
         view,
         adapter,
     ) {
+        private val binding = SourceHeaderItemBinding.bind(view)
+
         init {
-            val binding = SourceHeaderItemBinding.bind(view)
             binding.title.text = view.context.getString(MR.strings.select_a_source_then_item_to_migrate)
+            binding.problemsButton.setOnClickListener { (adapter as? SourceAdapter)?.allClickListener?.onProblemsClick() }
+        }
+
+        fun bind(problemCount: Int) {
+            binding.problemsButton.isVisible = problemCount > 0
+            binding.problemsButton.text =
+                itemView.context.getString(MR.plurals.x_titles_with_problems, problemCount, problemCount)
         }
     }
 
     override fun equals(other: Any?): Boolean {
-        return other is SelectionHeader
+        return other is SelectionHeader && other.problemCount == problemCount
     }
 
     override fun hashCode(): Int {

@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.system.launchIO
@@ -66,6 +67,9 @@ class RecentsPresenter(
     private val updateChapter: UpdateChapter by injectLazy()
     private val getHistory: GetHistory by injectLazy()
     private val upsertHistory: UpsertHistory by injectLazy()
+
+    /** When it only gathers the titles for the widgets and shortcuts */
+    private var isOutsideApp = false
 
     private var recentsJob: Job? = null
     var recentItems = listOf<RecentMangaItem>()
@@ -147,6 +151,13 @@ class RecentsPresenter(
                 }
                 .launchIn(presenterScope)
         }
+        CategoryLock.closedFlow
+            .drop(1)
+            .onEach {
+                resetOffsets()
+                getRecents()
+            }
+            .launchIn(presenterScope)
         recentsPreferences.groupRecentsByType().changes()
             .drop(1)
             .onEach { if (viewType.isAll) toggleGroupRecents(RecentsViewType.allType(it)) }
@@ -327,9 +338,11 @@ class RecentsPresenter(
         }
 
         if (query != oldQuery) return
+        // Only now, as the pages are counted with all of them
+        val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp)
         val mangaList = cReading.distinctBy {
             if (query.isEmpty() && viewType.isAll) it.manga.id else it.chapter.id
-        }.filter { mch ->
+        }.filterNot { it.manga.id in hiddenTitles }.filter { mch ->
             if (updatePageCount && !isOnFirstPage && query.isEmpty()) {
                 if (viewType.isAll) {
                     recentItems.none { mch.manga.id == it.mch.manga.id }
@@ -766,6 +779,7 @@ class RecentsPresenter(
         suspend fun getRecentManga(includeRead: Boolean = false, customAmount: Int = 0): List<Pair<Manga, Long>> {
             val presenter = RecentsPresenter()
             presenter.viewType = RecentsViewType.UngroupedAll
+            presenter.isOutsideApp = true
             SHORT_LIMIT = when {
                 customAmount > 0 -> (customAmount * 1.5).roundToInt()
                 includeRead -> 50

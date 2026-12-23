@@ -21,6 +21,8 @@ import kotlinx.serialization.decodeFromByteArray
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.okio.decodeFromBufferedSource
 import kotlinx.serialization.protobuf.ProtoBuf
+import okhttp3.Cache
+import okhttp3.CacheControl
 import okio.BufferedSource
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -28,10 +30,11 @@ import uy.kohesive.injekt.injectLazy
 import yokai.domain.extension.repo.interactor.GetExtensionRepo
 import yokai.domain.extension.repo.interactor.UpdateExtensionRepo
 import yokai.domain.extension.repo.model.ExtensionRepo
+import java.io.File
+import kotlin.time.Duration.Companion.minutes
 
 internal class ExtensionApi {
 
-    private val networkService: NetworkHelper by injectLazy()
     private val getExtensionRepo: GetExtensionRepo by injectLazy()
     private val updateExtensionRepo: UpdateExtensionRepo by injectLazy()
 
@@ -44,6 +47,15 @@ internal class ExtensionApi {
         }
     }
 
+    /** The extensions as they were the last time, without using the network. Empty if there is nothing saved */
+    suspend fun findSavedExtensions(): List<Extension.Available> = withIOContext {
+        getExtensionRepo.getAll().flatMap { getSavedExtensions(it).orEmpty() }
+    }
+
+    private suspend fun getSavedExtensions(repo: ExtensionRepo): List<Extension.Available>? =
+        fetchExtensionsOrNull(repo, CacheControl.FORCE_CACHE)
+            ?.filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
+
     private suspend fun getExtensions(repo: ExtensionRepo): List<Extension.Available> {
         val current = if (repo.indexUrl == null) updateExtensionRepo.await(repo) ?: repo else repo
         val extensions = fetchExtensionsOrNull(current)
@@ -51,18 +63,24 @@ internal class ExtensionApi {
             ?: updateExtensionRepo.await(current)
                 ?.takeIf { it.indexUrl != current.indexUrl || it.isLegacy != current.isLegacy }
                 ?.let { fetchExtensionsOrNull(it) }
-            ?: return emptyList()
+            ?: return getSavedExtensions(current).orEmpty()
         return extensions.filter { it.libVersion in ExtensionLoader.SUPPORTED_LIB_VERSIONS }
     }
 
-    private suspend fun fetchExtensionsOrNull(repo: ExtensionRepo): List<Extension.Available>? {
+    private suspend fun fetchExtensionsOrNull(
+        repo: ExtensionRepo,
+        cacheControl: CacheControl = CacheControl.Builder().maxAge(10.minutes).build(),
+    ): List<Extension.Available>? {
         val indexUrl = repo.indexUrl ?: return null
         val extensionListUrl = repo.extensionListUrl
         return try {
             when {
-                extensionListUrl != null -> fetchExtensionList(extensionListUrl).toExtensions(repo.baseUrl)
-                repo.isLegacy -> fetchLegacyExtensions(indexUrl.removeSuffix("/$REPO_JSON_FILE"), repo.baseUrl)
-                else -> fetchStoreExtensions(indexUrl, repo.baseUrl)
+                extensionListUrl != null -> fetchExtensionList(extensionListUrl, cacheControl).toExtensions(repo.baseUrl)
+
+                repo.isLegacy ->
+                    fetchLegacyExtensions(indexUrl.removeSuffix("/$REPO_JSON_FILE"), repo.baseUrl, cacheControl)
+
+                else -> fetchStoreExtensions(indexUrl, repo.baseUrl, cacheControl)
             }
         } catch (e: CancellationException) {
             throw e
@@ -73,27 +91,38 @@ internal class ExtensionApi {
         }
     }
 
-    private suspend fun fetchLegacyExtensions(indexBaseUrl: String, repoUrl: String): List<Extension.Available> {
-        return networkService.client
-            .newCall(GET("$indexBaseUrl/$LEGACY_INDEX_FILE"))
+    private suspend fun fetchLegacyExtensions(
+        indexBaseUrl: String,
+        repoUrl: String,
+        cacheControl: CacheControl,
+    ): List<Extension.Available> {
+        return indexClient
+            .newCall(GET("$indexBaseUrl/$LEGACY_INDEX_FILE", cache = cacheControl))
             .awaitSuccess()
             .parseAs<List<ExtensionJsonObject>>()
             .toExtensions(repoUrl)
     }
 
-    private suspend fun fetchStoreExtensions(indexUrl: String, repoUrl: String): List<Extension.Available> {
-        val store = networkService.client.newCall(GET(indexUrl)).awaitSuccess().body.source()
+    private suspend fun fetchStoreExtensions(
+        indexUrl: String,
+        repoUrl: String,
+        cacheControl: CacheControl,
+    ): List<Extension.Available> {
+        val store = indexClient.newCall(GET(indexUrl, cache = cacheControl)).awaitSuccess().body.source()
             .decompressIfGzipped().use { it.decodeExtensionStore() }
             ?: error("$indexUrl is a legacy index, not a store")
         val extensionList = store.extensionList
-            ?: store.extensionListUrl?.let { fetchExtensionList(it) }
+            ?: store.extensionListUrl?.let { fetchExtensionList(it, cacheControl) }
             ?: error("$indexUrl has no extension list")
         return extensionList.toExtensions(repoUrl)
     }
 
     @OptIn(ExperimentalSerializationApi::class)
-    private suspend fun fetchExtensionList(listUrl: String): NetworkExtensionStore.ExtensionList {
-        return networkService.client.newCall(GET(listUrl)).awaitSuccess().body.source()
+    private suspend fun fetchExtensionList(
+        listUrl: String,
+        cacheControl: CacheControl,
+    ): NetworkExtensionStore.ExtensionList {
+        return indexClient.newCall(GET(listUrl, cache = cacheControl)).awaitSuccess().body.source()
             .decompressIfGzipped().use { source: BufferedSource ->
                 when (source.peek().readByte()) {
                     0x7B.toByte() -> Injekt.get<Json>().decodeFromBufferedSource<NetworkExtensionStoreList>(source)
@@ -159,6 +188,19 @@ internal class ExtensionApi {
                     repoUrl = repoUrl,
                 )
             }
+    }
+
+    private companion object {
+        /**
+         * Has a cache of its own, because a check of the library goes through the shared one several times over.
+         * There can only be one for each folder.
+         */
+        val indexClient by lazy {
+            val networkService = Injekt.get<NetworkHelper>()
+            networkService.client.newBuilder()
+                .cache(Cache(File(networkService.context.cacheDir, "extension_index"), 20L * 1024 * 1024))
+                .build()
+        }
     }
 
     fun getApkUrl(extension: ExtensionManager.ExtensionInfo): String {

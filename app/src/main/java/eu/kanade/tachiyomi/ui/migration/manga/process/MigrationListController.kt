@@ -58,6 +58,9 @@ import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
+import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
+import yokai.domain.libraryUpdateError.model.LibraryUpdateFailure
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.i18n.MR
@@ -80,6 +83,7 @@ class MigrationListController(bundle: Bundle? = null) :
     val config = args.getParcelableCompat(CONFIG_EXTRA, MigrationProcedureConfig::class.java)
 
     private val getManga: GetManga by injectLazy()
+    private val libraryUpdateErrorRepository: LibraryUpdateErrorRepository by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
 
     private val preferences: PreferencesHelper by injectLazy()
@@ -325,6 +329,11 @@ class MigrationListController(bundle: Bundle? = null) :
 
                 manga.migrationStatus =
                     if (result == null) MigrationStatus.MANGA_NOT_FOUND else MigrationStatus.MANGA_FOUND
+                if (result == null) {
+                    libraryUpdateErrorRepository.insertErrors(
+                        mapOf(mangaObj to LibraryUpdateFailure(LibraryUpdateErrorKind.NO_MATCH, null)),
+                    )
+                }
                 adapter?.sourceFinished()
                 manga.searchResult.initialize(result?.id)
             }

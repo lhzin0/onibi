@@ -21,5 +21,7 @@ class SourceAdapter(val allClickListener: OnAllClickListener) :
      */
     interface OnAllClickListener {
         fun onAllClick(position: Int)
+
+        fun onProblemsClick()
     }
 }

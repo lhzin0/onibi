@@ -29,6 +29,7 @@ import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.history.interactor.GetHistory
 import yokai.domain.history.interactor.UpsertHistory
 import yokai.domain.library.custom.model.CustomMangaInfo.Companion.getMangaInfo
+import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.manga.interactor.SetMangaNotes
@@ -287,6 +288,8 @@ class MigrationProcessAdapter(
                     ),
                 )
             }
+
+            Injekt.get<LibraryUpdateErrorRepository>().deleteByMangaIds(listOf(prevManga.id!!))
 
             Injekt.get<SetMangaNotes>().awaitIfEmpty(manga.id!!, Injekt.get<GetMangaNotes>().await(prevManga.id!!))
 

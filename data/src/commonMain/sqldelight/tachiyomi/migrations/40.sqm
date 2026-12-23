@@ -1,0 +1,2 @@
+-- What made the entry fail, so the list can group them and tell what to do about each one
+ALTER TABLE library_update_errors ADD COLUMN kind INTEGER NOT NULL DEFAULT 0;

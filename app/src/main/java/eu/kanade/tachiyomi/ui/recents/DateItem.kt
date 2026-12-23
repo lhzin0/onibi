@@ -61,11 +61,13 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
         private val checkRow: View = view.findViewById(R.id.check_row)
         private val lastUpdatedText: TextView = view.findViewById(R.id.last_updated_text)
         private val checkButton: MaterialButton = view.findViewById(R.id.check_button)
+        private val problemsButton: MaterialButton = view.findViewById(R.id.problems_button)
         private val checkProgress: LinearProgressIndicator = view.findViewById(R.id.check_progress)
 
         init {
             checkButton.setText(MR.strings.stop)
             checkButton.setOnClickListener { adapter.delegate.onStopCheckClicked() }
+            problemsButton.setOnClickListener { adapter.delegate.onProblemsClicked() }
         }
 
         fun bind(item: DateItem) {
@@ -82,6 +84,12 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
             val isRunning = checkRow.isVisible && check is LibraryCheck.Running
             checkButton.isVisible = isRunning
             checkProgress.isVisible = isRunning
+            problemsButton.isVisible = checkRow.isVisible && !isRunning && adapter.problemCount > 0
+            problemsButton.text = itemView.context.getString(
+                MR.plurals.x_titles_with_problems,
+                adapter.problemCount,
+                adapter.problemCount,
+            )
             // The button has room of its own above the text
             val topPadding = when {
                 isRunning -> 0

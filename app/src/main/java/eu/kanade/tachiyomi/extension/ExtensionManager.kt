@@ -31,6 +31,8 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.parcelize.Parcelize
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -61,6 +63,9 @@ class ExtensionManager(
      * API where all the available extensions can be found.
      */
     private val api = ExtensionApi()
+
+    /** A second look for extensions waits for the first, and then takes what it left saved */
+    private val findAvailableMutex = Mutex()
 
     /**
      * The installer which installs, updates and uninstalls the extensions.
@@ -94,6 +99,10 @@ class ExtensionManager(
 
     /** Whether all of the source is marked as 18+. The mark is of the extension, none of its titles have one */
     fun isNsfwSource(sourceId: Long): Boolean = getExtension(sourceId)?.contentWarning == ContentWarning.NSFW
+
+    /** Whether the extension of the source is recent enough to keep data of its own in each title */
+    fun canKeepMemo(sourceId: Long): Boolean =
+        (getExtension(sourceId)?.libVersion ?: 0.0) >= ExtensionLoader.LIB_VERSION_WITH_MEMO
 
     private fun getExtension(sourceId: Long) =
         _installedExtensionsFlow.value.find { ext -> ext.sources.any { it.id == sourceId } }
@@ -198,21 +207,28 @@ class ExtensionManager(
     /**
      * Finds the available extensions in the [api] and updates [availableExtensionsFlow].
      */
-    suspend fun findAvailableExtensions() {
+    suspend fun findAvailableExtensions() = findAvailableMutex.withLock {
+        // What was found the last time is good enough to look at while the new list comes
+        if (availableExtensionsFlow.value.isEmpty()) {
+            api.findSavedExtensions().takeIf { it.isNotEmpty() }?.let(::setAvailableExtensions)
+        }
         val extensions: List<Extension.Available> = try {
             api.findExtensions()
         } catch (e: Exception) {
             Logger.e(e) { "Failed to find available extensions" }
-            return
+            return@withLock
         }
 
         enableAdditionalSubLanguages(extensions)
+        setAvailableExtensions(extensions)
+        emitToInstaller("Finished/Available/${extensions.size}", (InstallStep.Done to null))
+        prefetchIcons(extensions)
+    }
 
+    private fun setAvailableExtensions(extensions: List<Extension.Available>) {
         _availableExtensionsFlow.value = extensions.distinctBy { it.pkgName }
         updatedInstalledExtensionsStatuses(extensions)
         setupAvailableSourcesMap()
-        emitToInstaller("Finished/Available/${extensions.size}", (InstallStep.Done to null))
-        prefetchIcons(extensions)
     }
 
     /**

@@ -320,6 +320,10 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
         Values.MigrationSourceOrder.Alphabetically.value,
     )
 
+    /** Not in backups, as the ids of the categories may be other ones after restoring */
+    fun lockedCategories() =
+        preferenceStore.getStringSet(Preference.appStateKey("locked_categories"), emptySet())
+
     fun collapsedCategories() = preferenceStore.getStringSet("collapsed_categories", mutableSetOf())
 
     fun collapsedDynamicCategories() = preferenceStore.getStringSet("collapsed_dynamic_categories", mutableSetOf())

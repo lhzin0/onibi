@@ -111,9 +111,8 @@ object AuthenticatorUtil {
             isAuthenticating = false
         }
 
+        // The prompt stays open for another try, so it's still authenticating
         @CallSuper
-        override fun onAuthenticationFailed() {
-            isAuthenticating = false
-        }
+        override fun onAuthenticationFailed() = Unit
     }
 }

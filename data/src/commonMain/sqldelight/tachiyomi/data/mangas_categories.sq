@@ -20,6 +20,12 @@ insert:
 INSERT INTO mangas_categories(manga_id, category_id)
 VALUES (:mangaId, :categoryId);
 
+titlesOnlyIn:
+SELECT manga_id
+FROM mangas_categories
+GROUP BY manga_id
+HAVING sum(category_id NOT IN :categoryIds) = 0;
+
 countTitles:
 SELECT mangas_categories.category_id, COUNT(*) AS title_count
 FROM mangas_categories

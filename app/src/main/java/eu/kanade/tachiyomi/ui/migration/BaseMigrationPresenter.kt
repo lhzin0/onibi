@@ -10,11 +10,13 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.ui.UiPreferences
 
@@ -24,6 +26,7 @@ abstract class BaseMigrationPresenter<T : BaseMigrationInterface>(
     val preferences: PreferencesHelper = Injekt.get(),
 ) : BaseCoroutinePresenter<T>() {
     private val getManga: GetManga by injectLazy()
+    private val libraryUpdateErrorRepository: LibraryUpdateErrorRepository by injectLazy()
 
     private var selectedSource: Pair<String, Long>? = null
     var sourceItems = emptyList<SourceItem>()
@@ -52,8 +55,8 @@ abstract class BaseMigrationPresenter<T : BaseMigrationInterface>(
         }
     }
 
-    private fun findSourcesWithManga(library: List<Manga>): List<SourceItem> {
-        val header = SelectionHeader()
+    private suspend fun findSourcesWithManga(library: List<Manga>): List<SourceItem> {
+        val header = SelectionHeader(libraryUpdateErrorRepository.subscribeCount().first())
         val sourceGroup = library.groupBy { it.source }
         val sortOrder = PreferenceValues.MigrationSourceOrder.fromPreference(preferences)
         val extensions = extensionManager.installedExtensionsFlow.value

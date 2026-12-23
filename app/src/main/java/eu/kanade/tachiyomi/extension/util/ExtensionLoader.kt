@@ -50,6 +50,7 @@ internal object ExtensionLoader {
     private const val METADATA_CONTENT_WARNING = "tachiyomix.contentWarning"
 
     val SUPPORTED_LIB_VERSIONS = listOf(1.4, 1.6)
+    const val LIB_VERSION_WITH_MEMO = 1.6
 
     @Suppress("DEPRECATION")
     private val PACKAGE_FLAGS = PackageManager.GET_CONFIGURATIONS or

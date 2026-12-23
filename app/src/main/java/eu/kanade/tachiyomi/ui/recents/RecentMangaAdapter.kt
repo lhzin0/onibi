@@ -18,7 +18,10 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
 import yokai.domain.recents.RecentsPreferences
 import yokai.domain.ui.UiPreferences
 import java.text.DecimalFormat
@@ -41,6 +44,10 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
     var showOutline = uiPreferences.outlineOnCovers().get()
     var sortByFetched = preferences.sortFetchedTime().get()
     var lastUpdatedTime = preferences.libraryUpdateLastTimestamp().get()
+
+    /** How many titles failed to update or migrate */
+    var problemCount = 0
+        private set
 
     /** Null when there's nothing to tell besides [lastUpdatedTime] */
     var libraryCheck: LibraryCheck? = null
@@ -102,6 +109,12 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
             lastUpdatedTime = it
             showLibraryCheck()
         }
+        Injekt.get<LibraryUpdateErrorRepository>().subscribeCount()
+            .onEach {
+                problemCount = it
+                showLibraryCheck()
+            }
+            .launchIn(delegate.scope())
         LibraryUpdateJob.checkFlow
             .onEach {
                 val doneAgo = (it as? LibraryCheck.Done)?.let { check -> System.currentTimeMillis() - check.time } ?: 0L
@@ -158,6 +171,7 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         fun downloadGroup(position: Int)
         fun onHeaderClicked(recentsType: Int)
         fun onStopCheckClicked()
+        fun onProblemsClicked()
         fun alwaysExpanded(): Boolean
         fun scope(): CoroutineScope
         fun getViewType(): RecentsViewType

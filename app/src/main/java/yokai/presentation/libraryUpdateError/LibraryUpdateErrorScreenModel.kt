@@ -1,100 +1,107 @@
 package yokai.presentation.libraryUpdateError
 
+import android.content.Context
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
+import eu.kanade.tachiyomi.data.database.models.removeCover
+import eu.kanade.tachiyomi.data.download.DownloadManager
+import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.update
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
+import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
 import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorWithManga
+import yokai.domain.manga.interactor.GetLibraryManga
+import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.UpdateManga
+import yokai.domain.manga.models.MangaUpdate
 
 class LibraryUpdateErrorScreenModel(
     private val libraryUpdateErrorRepository: LibraryUpdateErrorRepository = Injekt.get(),
     private val sourceManager: SourceManager = Injekt.get(),
+    private val downloadManager: DownloadManager = Injekt.get(),
+    private val getManga: GetManga = Injekt.get(),
+    private val getLibraryManga: GetLibraryManga = Injekt.get(),
+    private val updateManga: UpdateManga = Injekt.get(),
 ) : StateScreenModel<LibraryUpdateErrorScreenState>(LibraryUpdateErrorScreenState()) {
-
-    private val selectedErrorIds: HashSet<Long> = HashSet()
 
     init {
         screenModelScope.launchIO {
             libraryUpdateErrorRepository.subscribeAll().collectLatest { errors ->
+                val items = errors.map { LibraryUpdateErrorItem(it, sourceManager.getOrStub(it.mangaSource).name) }
+                val ids = errors.mapTo(HashSet()) { it.mangaId }
                 mutableState.update {
-                    it.copy(
-                        isLoading = false,
-                        items = errors.toItems(),
-                    )
+                    // The ones that are gone from the list can't stay selected
+                    it.copy(isLoading = false, groups = items.byKind(), selected = it.selected.filterTo(HashSet(), ids::contains))
                 }
             }
         }
     }
 
-    private fun List<LibraryUpdateErrorWithManga>.toItems(): List<LibraryUpdateErrorItem> {
-        return map { error ->
-            LibraryUpdateErrorItem(
-                error = error,
-                sourceName = sourceManager.getOrStub(error.mangaSource).name,
-                selected = error.errorId in selectedErrorIds,
-            )
+    fun toggle(mangaIds: Collection<Long>) {
+        mutableState.update {
+            val areAllSelected = it.selected.containsAll(mangaIds)
+            it.copy(selected = if (areAllSelected) it.selected - mangaIds.toSet() else it.selected + mangaIds)
         }
     }
 
-    fun toggleSelection(item: LibraryUpdateErrorItem, selected: Boolean) {
-        mutableState.update { state ->
-            val index = state.items.indexOfFirst { it.error.errorId == item.error.errorId }
-            if (index < 0) return@update state
-            val newItems = state.items.toMutableList()
-            newItems[index] = newItems[index].copy(selected = selected)
-            if (selected) selectedErrorIds.add(item.error.errorId) else selectedErrorIds.remove(item.error.errorId)
-            state.copy(items = newItems)
+    fun dismissSelected() {
+        val ids = takeSelected()
+        screenModelScope.launchIO { libraryUpdateErrorRepository.deleteByMangaIds(ids) }
+    }
+
+    fun retrySelected(context: Context) {
+        val ids = takeSelected().toSet()
+        screenModelScope.launchIO {
+            val manga = getLibraryManga.await().filter { it.manga.id in ids }.distinctBy { it.manga.id }
+            LibraryUpdateJob.startNow(context, mangaToUse = manga)
         }
     }
 
-    fun toggleAllSelection(selected: Boolean) {
-        mutableState.update { state ->
-            val newItems = state.items.map {
-                if (selected) selectedErrorIds.add(it.error.errorId) else selectedErrorIds.remove(it.error.errorId)
-                it.copy(selected = selected)
+    fun removeSelectedFromLibrary(deleteDownloads: Boolean) {
+        val ids = takeSelected()
+        // Leaving the screen can't leave it half done
+        screenModelScope.launchNonCancellableIO {
+            val mangas = ids.mapNotNull { getManga.awaitById(it) }
+            updateManga.awaitAll(ids.map { MangaUpdate(it, favorite = false) })
+            libraryUpdateErrorRepository.deleteByMangaIds(ids)
+            mangas.forEach { manga ->
+                manga.removeCover()
+                if (deleteDownloads) downloadManager.deleteManga(manga, sourceManager.getOrStub(manga.source))
             }
-            state.copy(items = newItems)
         }
     }
 
-    fun deleteSelected() {
-        val ids = selectedErrorIds.toList()
-        if (ids.isEmpty()) return
-        screenModelScope.launchIO {
-            libraryUpdateErrorRepository.deleteByIds(ids)
-            selectedErrorIds.clear()
-        }
+    private fun takeSelected(): List<Long> {
+        val ids = state.value.selected.toList()
+        mutableState.update { it.copy(selected = emptySet()) }
+        return ids
     }
-
-    fun deleteAll() {
-        screenModelScope.launchIO {
-            libraryUpdateErrorRepository.deleteAll()
-            selectedErrorIds.clear()
-        }
-    }
-
-    fun getSelectedMangaIds(): List<Long> =
-        state.value.items.filter { it.selected }.map { it.error.mangaId }
 }
+
+/** The kinds that can be solved for good come first. Within each, the titles of a source stay together */
+internal fun List<LibraryUpdateErrorItem>.byKind(): Map<LibraryUpdateErrorKind, List<LibraryUpdateErrorItem>> =
+    sortedWith(compareBy({ it.error.kind }, { it.sourceName }, { it.error.mangaTitle })).groupBy { it.error.kind }
 
 @Immutable
 data class LibraryUpdateErrorItem(
     val error: LibraryUpdateErrorWithManga,
     val sourceName: String,
-    val selected: Boolean = false,
 )
 
 @Immutable
 data class LibraryUpdateErrorScreenState(
     val isLoading: Boolean = true,
-    val items: List<LibraryUpdateErrorItem> = emptyList(),
+    val groups: Map<LibraryUpdateErrorKind, List<LibraryUpdateErrorItem>> = emptyMap(),
+    /** Ids of the titles */
+    val selected: Set<Long> = emptySet(),
 ) {
-    val selected: List<LibraryUpdateErrorItem>
-        get() = items.filter { it.selected }
+    val allIds: List<Long>
+        get() = groups.values.flatten().map { it.error.mangaId }
 }

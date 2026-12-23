@@ -38,6 +38,18 @@
             tools:text="@string/stop" />
     </LinearLayout>
 
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/problems_button"
+        style="@style/Widget.Tachiyomi.Button.Tonal"
+        android:layout_width="wrap_content"
+        android:layout_height="48dp"
+        android:layout_marginBottom="4dp"
+        android:visibility="gone"
+        app:icon="@drawable/ic_warning_white_24dp"
+        app:iconSize="18dp"
+        tools:text="3 titles with problems"
+        tools:visibility="visible" />
+
     <com.google.android.material.progressindicator.LinearProgressIndicator
         android:id="@+id/check_progress"
         android:layout_width="match_parent"

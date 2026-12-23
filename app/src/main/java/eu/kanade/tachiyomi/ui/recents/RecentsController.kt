@@ -96,6 +96,7 @@ import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import eu.kanade.tachiyomi.widget.setBehindPanel
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
+import yokai.presentation.libraryUpdateError.LibraryUpdateErrorController
 import yokai.util.lang.getString
 import java.util.Locale
 import kotlin.math.max
@@ -781,6 +782,10 @@ class RecentsController(bundle: Bundle? = null) :
                 else -> return
             },
         )
+    }
+
+    override fun onProblemsClicked() {
+        router.pushController(LibraryUpdateErrorController().withFadeTransaction())
     }
 
     override fun onStopCheckClicked() {

@@ -30,6 +30,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.lang.chop
 import eu.kanade.tachiyomi.util.system.notification
@@ -198,8 +199,10 @@ class LibraryUpdateNotifier(private val context: Context) {
         val updates = newUpdates.toMap()
         GlobalScope.launch {
             val notifications = ArrayList<Pair<Notification, Int>>()
+            val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
+            val hideTitles = preferences.hideNotificationContent().get() || updates.keys.any { it.manga.id in hiddenTitles }
             if (!preferences.hideNotificationContent().get()) {
-                updates.forEach {
+                updates.filterKeys { it.manga.id !in hiddenTitles }.forEach {
                     val manga = it.key
                     val chapters = it.value
                     val chapterNames = chapters.map { chapter ->
@@ -289,7 +292,7 @@ class LibraryUpdateNotifier(private val context: Context) {
                         // Content text must always be set, even when "hide notification content"
                         // is on and there's a single update: falling through with no content text
                         // at all left the summary notification visibly empty in that case.
-                        if (!preferences.hideNotificationContent().get()) {
+                        if (!hideTitles) {
                             setContentText(
                                 if (updates.size > 1) {
                                     context.getString(

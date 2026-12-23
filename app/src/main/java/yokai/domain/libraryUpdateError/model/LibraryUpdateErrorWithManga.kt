@@ -8,4 +8,5 @@ data class LibraryUpdateErrorWithManga(
     val mangaTitle: String,
     val mangaThumbnailUrl: String?,
     val mangaSource: Long,
+    val kind: LibraryUpdateErrorKind,
 )

@@ -18,6 +18,9 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
         handler.awaitList { mangas_categoriesQueries.countTitles() }
             .associate { it.category_id to it.title_count }
 
+    override suspend fun getTitlesOnlyIn(categoryIds: Collection<Long>): List<Long> =
+        handler.awaitList { mangas_categoriesQueries.titlesOnlyIn(categoryIds) }
+
     override fun getAllAsFlow(): Flow<List<Category>> =
         handler.subscribeToList { categoriesQueries.findAll(Category::mapper) }
 

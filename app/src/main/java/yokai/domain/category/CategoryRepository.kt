@@ -11,6 +11,9 @@ interface CategoryRepository {
     /** How many titles of the library are in each category, by its id. The empty ones are left out */
     suspend fun getTitleCounts(): Map<Long, Long>
 
+    /** Ids of the titles that are in these categories and in no other */
+    suspend fun getTitlesOnlyIn(categoryIds: Collection<Long>): List<Long>
+
     fun getAllAsFlow(): Flow<List<Category>>
     suspend fun insert(category: Category): Long?
     suspend fun insertBulk(categories: List<Category>)

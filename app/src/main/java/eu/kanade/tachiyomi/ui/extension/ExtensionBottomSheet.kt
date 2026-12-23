@@ -64,6 +64,7 @@ import yokai.domain.base.BasePreferences
 import yokai.domain.base.BasePreferences.ExtensionInstaller
 import yokai.i18n.MR
 import yokai.presentation.extension.repo.ExtensionRepoController
+import yokai.presentation.libraryUpdateError.LibraryUpdateErrorController
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -368,6 +369,10 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
                 uninstallExtension(extension.name, extension.pkgName)
             }
         }
+    }
+
+    override fun onProblemsClick() {
+        controller.router.pushController(LibraryUpdateErrorController().withFadeTransaction())
     }
 
     override fun onAllClick(position: Int) {
