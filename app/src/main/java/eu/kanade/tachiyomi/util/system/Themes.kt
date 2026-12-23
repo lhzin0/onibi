@@ -79,7 +79,17 @@ enum class Themes(
         AppCompatDelegate.MODE_NIGHT_YES,
         MR.strings.doki,
     ),
+
+    /** Made out of a colour that the user chose */
+    CUSTOM(
+        R.style.Theme_Tachiyomi_Custom,
+        AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM,
+        MR.strings.your_color,
+    ),
     ;
+
+    /** Whether it takes its colours from the system, which can't be done on every device */
+    val isDynamic get() = this == MONET || this == CUSTOM
 
     val isDarkTheme = nightMode == AppCompatDelegate.MODE_NIGHT_YES
     val followsSystem = nightMode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
@@ -88,7 +98,7 @@ enum class Themes(
 
     @StyleRes
     fun tintedControlsOverlay(): Int? = when (this) {
-        MONET -> null
+        MONET, CUSTOM -> null
         DEFAULT -> R.style.ThemeOverlay_Tachiyomi_TintedControls
         DOKI -> R.style.ThemeOverlay_Tachiyomi_TintedControls_Doki
         SPRING_AND_DUSK -> R.style.ThemeOverlay_Tachiyomi_TintedControls_MidnightDusk

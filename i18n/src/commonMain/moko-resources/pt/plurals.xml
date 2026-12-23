@@ -120,4 +120,19 @@
         <item quantity="many">Próximos %d capítulos não lidos</item>
         <item quantity="other">Próximos %d capítulos não lidos</item>
     </plurals>
+    <plurals name="titles_plural">
+        <item quantity="one">%d título</item>
+        <item quantity="many">%d títulos</item>
+        <item quantity="other">%d títulos</item>
+    </plurals>
+    <plurals name="migrate_n_titles">
+        <item quantity="one">Migrar %d título</item>
+        <item quantity="many">Migrar %d títulos</item>
+        <item quantity="other">Migrar %d títulos</item>
+    </plurals>
+    <plurals name="migrate_n_ready">
+        <item quantity="one">Migrar %d pronto</item>
+        <item quantity="many">Migrar %d prontos</item>
+        <item quantity="other">Migrar %d prontos</item>
+    </plurals>
 </resources>

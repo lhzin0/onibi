@@ -215,5 +215,5 @@
     <color name="primaryContainerYinYang">#2E2E2E</color>
     <color name="secondaryContainerYinYang">#49494A</color>
 
-    <color name="floating_edge">#24FFFFFF</color>
+    <color name="floating_edge">#33FFFFFF</color>
 </resources>

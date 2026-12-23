@@ -2,25 +2,22 @@ package eu.kanade.tachiyomi.ui.migration.manga.process
 
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
-import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.databinding.MigrationMangaGridItemBinding
 import eu.kanade.tachiyomi.databinding.MigrationProcessItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.setCards
-import eu.kanade.tachiyomi.util.view.setVectorCompat
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,7 +33,6 @@ import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
-import yokai.presentation.manga.components.MangaCoverRatio
 import yokai.presentation.theme.YokaiTheme
 import yokai.util.lang.getString
 import java.text.DecimalFormat
@@ -68,7 +64,7 @@ class MigrationProcessHolder(
     private var toCover by mutableStateOf(MangaCover(0L, 0L, "", 0L, false))
 
     init {
-        binding.migrationMangaCardFrom.coverThumbnail.setContent {
+        binding.coverFrom.setContent {
             YokaiTheme {
                 // A blank thumbnail_url (initial state / not fetched yet, e.g. while the "to"
                 // card is still waiting on a search result) is not "broken" - don't hand it to
@@ -76,15 +72,15 @@ class MigrationProcessHolder(
                 // instead of the neutral loading one.
                 MangaCoverComposable(
                     data = fromCover.takeIf { it.url.isNotBlank() },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(MangaCoverRatio.BOOK),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
-        binding.migrationMangaCardTo.coverThumbnail.setContent {
+        binding.coverTo.setContent {
             YokaiTheme {
                 MangaCoverComposable(
                     data = toCover.takeIf { it.url.isNotBlank() },
-                    modifier = Modifier.fillMaxWidth().aspectRatio(MangaCoverRatio.BOOK),
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
@@ -94,11 +90,8 @@ class MigrationProcessHolder(
         // PopupMenu is shown.
         binding.migrationMenu.setOnClickListener { it.post { showPopupMenu(it) } }
         binding.skipManga.setOnClickListener { it.post { adapter.removeManga(flexibleAdapterPosition) } }
-        arrayOf(binding.migrationMangaCardFrom, binding.migrationMangaCardTo).forEach {
-            setCards(adapter.showOutline, it.card, it.unreadDownloadBadge.badgeView)
-        }
-        binding.migrationMangaCardFrom.title.maxLines = 1
-        binding.migrationMangaCardTo.title.maxLines = 1
+        setCards(adapter.showOutline, binding.cardFrom, null)
+        setCards(adapter.showOutline, binding.cardTo, null)
     }
 
     fun bind(item: MigrationProcessItem) {
@@ -113,30 +106,19 @@ class MigrationProcessHolder(
             val manga = item.manga.manga()
             val source = item.manga.mangaSource()
 
-            binding.migrationMenu.setVectorCompat(
-                R.drawable.ic_more_vert_24dp,
-                R.attr.colorOnBackground,
-            )
-            binding.skipManga.setVectorCompat(
-                R.drawable.ic_close_24dp,
-                R.attr.colorOnBackground,
-            )
             binding.migrationMenu.isInvisible = true
             binding.skipManga.isVisible = true
-            binding.migrationMangaCardTo.resetManga()
-            toCover = MangaCover(0L, 0L, "", 0L, false)
+            showTarget(isSearching = true)
+            binding.title.text = ""
+            binding.chapters.text = ""
             if (manga != null) {
                 withContext(Dispatchers.Main) {
-                    binding.migrationMangaCardFrom.attachManga(manga, source) { fromCover = it }
-                    binding.migrationMangaCardFrom.root.setOnClickListener {
-                        adapter.controller.router.pushController(
-                            MangaDetailsController(
-                                manga,
-                                true,
-                            ).withFadeTransaction(),
-                        )
-                    }
+                    fromCover = manga.cover()
+                    binding.title.text = manga.title.ifBlank { view.context.getString(MR.strings.unknown) }
+                    binding.cardFrom.setOnClickListener { openDetails(manga) }
                 }
+                val fromChapter = latestChapterOf(manga)
+                binding.chapters.text = view.context.getString(MR.strings.latest_, fromChapter)
 
                 // searchResult.get() suspends until the search completes.
                 // This is safe here because bindJob is cancelled on every rebind,
@@ -154,20 +136,16 @@ class MigrationProcessHolder(
                         return@withContext
                     }
                     if (searchResult != null && resultSource != null) {
-                        binding.migrationMangaCardTo.attachManga(searchResult, resultSource) { toCover = it }
-                        binding.migrationMangaCardTo.root.setOnClickListener {
-                            adapter.controller.router.pushController(
-                                MangaDetailsController(
-                                    searchResult,
-                                    true,
-                                ).withFadeTransaction(),
-                            )
-                        }
+                        toCover = searchResult.cover()
+                        showTarget(isSearching = false, source = resultSource)
+                        binding.cardTo.setOnClickListener { openDetails(searchResult) }
+                        binding.chapters.text = view.context.getString(
+                            MR.strings.latest_x_to_y,
+                            fromChapter,
+                            latestChapterOf(searchResult),
+                        )
                     } else {
-                        toCover = MangaCover(0L, 0L, "", 0L, false)
-                        binding.migrationMangaCardTo.progress.isVisible = false
-                        binding.migrationMangaCardTo.title.text =
-                            view.context.getString(MR.strings.no_alternatives_found)
+                        showTarget(isSearching = false)
                     }
                     binding.migrationMenu.isVisible = true
                     binding.skipManga.isVisible = false
@@ -185,51 +163,29 @@ class MigrationProcessHolder(
         bindJob?.cancel()
     }
 
-    private fun MigrationMangaGridItemBinding.resetManga() {
-        progress.isVisible = true
-        compactTitle.text = ""
-        title.text = ""
-        subtitle.text = ""
-        unreadDownloadBadge.badgeView.setChapters(null)
-        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 0.5f
-        subtitle.text = ""
-        root.setOnClickListener(null)
+    /** The new cover once there's a [source] for it, or else why there isn't */
+    private fun showTarget(isSearching: Boolean, source: Source? = null) {
+        binding.progress.isVisible = isSearching
+        binding.cardTo.isVisible = source != null
+        binding.missing.isVisible = source == null
+        binding.status.text = source?.toString()
+            ?: view.context.getString(if (isSearching) MR.strings.searching else MR.strings.no_alternatives_found)
+        binding.status.setTextColor(
+            if (isSearching || source != null) {
+                view.context.getColorStateList(R.color.panel_secondary_text).defaultColor
+            } else {
+                view.context.getResourceColor(R.attr.colorError)
+            },
+        )
     }
 
-    private suspend fun MigrationMangaGridItemBinding.attachManga(
-        manga: Manga,
-        source: Source,
-        setCover: (MangaCover) -> Unit,
-    ) {
-        (root.layoutParams as ConstraintLayout.LayoutParams).verticalBias = 1f
-        progress.isVisible = false
+    private fun openDetails(manga: Manga) {
+        adapter.controller.router.pushController(MangaDetailsController(manga, true).withFadeTransaction())
+    }
 
-        setCover(manga.cover())
-
-        compactTitle.isVisible = true
-        gradient.isVisible = true
-        compactTitle.text = manga.title.ifBlank {
-            view.context.getString(MR.strings.unknown)
-        }
-
-        gradient.isVisible = true
-        title.text = source.toString()
-
-        val mangaChapters = getChapter.awaitAll(manga, false)
-        unreadDownloadBadge.badgeView.setChapters(mangaChapters.size)
-        val latestChapter = mangaChapters.maxOfOrNull { it.chapter_number } ?: -1f
-
-        if (latestChapter > 0f) {
-            subtitle.text = root.context.getString(
-                MR.strings.latest_,
-                DecimalFormat("#.#").format(latestChapter),
-            )
-        } else {
-            subtitle.text = root.context.getString(
-                MR.strings.latest_,
-                root.context.getString(MR.strings.unknown),
-            )
-        }
+    private suspend fun latestChapterOf(manga: Manga): String {
+        val latest = getChapter.awaitAll(manga, false).maxOfOrNull { it.chapter_number } ?: -1f
+        return if (latest > 0f) DecimalFormat("#.#").format(latest) else view.context.getString(MR.strings.unknown)
     }
 
     private fun showPopupMenu(view: View) {

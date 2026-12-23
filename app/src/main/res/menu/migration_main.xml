@@ -5,7 +5,7 @@
         android:id="@+id/action_migration_sort"
         android:icon="@drawable/ic_sort_24dp"
         android:title="@string/sort_by"
-        app:showAsAction="ifRoom" >
+        app:showAsAction="always" >
         <menu>
             <group android:checkableBehavior="single"
                 android:id="@+id/action_sort_group">
@@ -26,11 +26,17 @@
         android:id="@+id/action_sources_settings"
         android:icon="@drawable/ic_tune_24dp"
         android:title="@string/options"
-        app:showAsAction="ifRoom" />
+        app:showAsAction="always" />
 
     <item
         android:id="@+id/action_migration_guide"
         android:title="@string/source_migration_guide"
         android:icon="@drawable/ic_help_24dp"
-        app:showAsAction="ifRoom"/>
+        app:showAsAction="always"/>
+
+    <item
+        android:id="@+id/action_close_panel"
+        android:title="@string/close"
+        android:icon="@drawable/ic_close_24dp"
+        app:showAsAction="always"/>
 </menu>

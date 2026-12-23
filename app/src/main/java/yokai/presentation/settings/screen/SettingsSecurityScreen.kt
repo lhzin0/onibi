@@ -85,6 +85,13 @@ object SettingsSecurityScreen : ComposableSettings() {
 
                 add(
                     Preference.PreferenceItem.SwitchPreference(
+                        pref = preferences.blurNsfwCovers(),
+                        title = stringResource(MR.strings.blur_nsfw_covers),
+                        subtitle = stringResource(MR.strings.blur_nsfw_covers_summary),
+                    ),
+                )
+                add(
+                    Preference.PreferenceItem.SwitchPreference(
                         pref = preferences.hideNotificationContent(),
                         title = stringResource(MR.strings.hide_notification_content),
                     ),

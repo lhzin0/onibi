@@ -35,18 +35,24 @@ class CategoryPresenter(
      */
     private var categories: MutableList<Category> = mutableListOf()
 
+    private var titleCounts: Map<Long, Long> = emptyMap()
+
+    private fun toItem(category: Category) =
+        CategoryItem(category, titleCounts[category.id?.toLong()]?.toInt() ?: 0)
+
     /**
      * Called when the presenter is created.
      */
     fun getCategories() {
         if (categories.isNotEmpty()) {
-            controller.setCategories(categories.map(::CategoryItem))
+            controller.setCategories(categories.map(::toItem))
         }
         scope.launch(Dispatchers.IO) {
             categories.clear()
             categories.add(newCategory())
             categories.addAll(getCategories.await())
-            val catItems = categories.map(::CategoryItem)
+            titleCounts = getCategories.awaitTitleCounts()
+            val catItems = categories.map(::toItem)
             withContext(Dispatchers.Main) {
                 controller.setCategories(catItems)
             }
@@ -101,7 +107,7 @@ class CategoryPresenter(
             deleteCategories.awaitOne(safeCategory.toLong())
             categories.remove(category)
             withContext(Dispatchers.Main) {
-                controller.setCategories(categories.map(::CategoryItem))
+                controller.setCategories(categories.map(::toItem))
             }
         }
     }
@@ -128,7 +134,7 @@ class CategoryPresenter(
             updateCategories.await(updates)
             this@CategoryPresenter.categories = categories.sortedBy { it.order }.toMutableList()
             withContext(Dispatchers.Main) {
-                controller.setCategories(this@CategoryPresenter.categories.map(::CategoryItem))
+                controller.setCategories(this@CategoryPresenter.categories.map(::toItem))
             }
         }
     }
@@ -159,7 +165,7 @@ class CategoryPresenter(
             )
         }
         categories.find { it.id == category.id }?.name = name
-        controller.setCategories(categories.map(::CategoryItem))
+        controller.setCategories(categories.map(::toItem))
         return true
     }
 

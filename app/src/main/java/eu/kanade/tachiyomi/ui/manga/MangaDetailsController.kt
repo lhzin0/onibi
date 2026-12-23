@@ -1,5 +1,7 @@
 package eu.kanade.tachiyomi.ui.manga
 
+import android.animation.Animator
+import android.animation.AnimatorListenerAdapter
 import android.annotation.SuppressLint
 import android.app.Activity
 import android.app.PendingIntent
@@ -58,6 +60,7 @@ import coil3.request.allowHardware
 import coil3.size.SizeResolver
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
+import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
@@ -237,7 +240,6 @@ class MangaDetailsController :
     private var accentColor: Int? = null
     private var accentOnColor: Int? = null
     private var chapterDivider: GroupedRowDivider? = null
-    private var chapterDecoration: RecyclerView.ItemDecoration? = null
     private var groupedChapterCards = false
     private var headerColor: Int? = null
     private var toolbarIsColored = false
@@ -326,12 +328,25 @@ class MangaDetailsController :
 
                 when {
                     dy > 0 && binding.fab.isExtended -> binding.fab.shrink()
-                    dy < 0 && !binding.fab.isExtended -> binding.fab.extend()
+
+                    dy < 0 && !binding.fab.isExtended -> {
+                        binding.fab.extend()
+                        binding.fab.iconGravity = MaterialButton.ICON_GRAVITY_TEXT_START
+                    }
                 }
 
                 updateFabVisibility()
             }
         })
+        // The text stays there while collapsed, which would push the icon away from the center
+        binding.fab.addOnShrinkAnimationListener(
+            object : AnimatorListenerAdapter() {
+                override fun onAnimationEnd(animation: Animator) {
+                    if (view == null) return
+                    this@MangaDetailsController.binding.fab.iconGravity = MaterialButton.ICON_GRAVITY_START
+                }
+            },
+        )
         binding.fab.transitionName = "details start reading transition"
         binding.fab.setOnClickListener { readNextChapter(it) }
 
@@ -399,7 +414,7 @@ class MangaDetailsController :
             null
         }
         val bg = pageBackgroundColor ?: baseBackground
-        setTopScrimColor(bg)
+        setScrimColor(bg)
         binding.root.setBackgroundColor(bg)
         binding.swipeRefresh.setBackgroundColor(bg)
         binding.recycler.setBackgroundColor(bg)
@@ -491,6 +506,7 @@ class MangaDetailsController :
             accentOnColor ?: context.getResourceColor(AR.attr.textColorPrimaryInverse),
         )
         binding.fab.setTextColor(ColorStateList(states, textColors))
+        binding.fab.iconTint = ColorStateList(states, textColors)
     }
 
     /** Check if device is tablet, and use a second recycler to hold the details header if so */
@@ -641,6 +657,9 @@ class MangaDetailsController :
         }
         binding.fastScroller.scrollOffset = headerHeight
         binding.topScrim.updateLayoutParams<ViewGroup.LayoutParams> { height = headerHeight + 16.dpToPx }
+        binding.bottomScrim.updateLayoutParams<ViewGroup.LayoutParams> {
+            height = systemInsets.bottom + fabPadding + 32.dpToPx
+        }
         updateTopScrim()
     }
 
@@ -662,7 +681,7 @@ class MangaDetailsController :
         }
     }
 
-    private fun setTopScrimColor(@ColorInt color: Int) {
+    private fun setScrimColor(@ColorInt color: Int) {
         binding.topScrim.background = GradientDrawable(
             GradientDrawable.Orientation.TOP_BOTTOM,
             intArrayOf(
@@ -670,6 +689,10 @@ class MangaDetailsController :
                 ColorUtils.setAlphaComponent(color, 170),
                 ColorUtils.setAlphaComponent(color, 0),
             ),
+        )
+        binding.bottomScrim.background = GradientDrawable(
+            GradientDrawable.Orientation.BOTTOM_TOP,
+            intArrayOf(color, ColorUtils.setAlphaComponent(color, 217), ColorUtils.setAlphaComponent(color, 0)),
         )
     }
 
@@ -835,24 +858,19 @@ class MangaDetailsController :
     }
 
     private fun installChapterDivider(context: Context) {
-        chapterDecoration?.let { binding.recycler.removeItemDecoration(it) }
+        chapterDivider?.let(binding.recycler::removeItemDecoration)
         val grouped = presenter.preferences.groupedChapterCards().get()
         groupedChapterCards = grouped
-        val decoration = if (grouped) {
+        chapterDivider = if (grouped) {
             GroupedRowDivider(
                 context,
                 isGroupedRow = { it is ChapterHolder },
                 maskGapWithBackground = false,
-            ).also {
-                it.accentColor = accentColor
-                chapterDivider = it
-            }
+            ).also { it.accentColor = accentColor }
         } else {
-            chapterDivider = null
-            MangaDetailsDivider(context)
+            null
         }
-        chapterDecoration = decoration
-        binding.recycler.addItemDecoration(decoration)
+        chapterDivider?.let(binding.recycler::addItemDecoration)
     }
 
     override fun onAttach(view: View) {
@@ -1088,11 +1106,14 @@ class MangaDetailsController :
         // Nothing is known about the header until the list gets its first layout
         if (header == null && !binding.recycler.canScrollVertically(-1)) return
         val headerButton = header?.binding?.startReadingButton
+        val canRead = binding.fab.isEnabled && header?.canStartReading != false
+        val isInHeader = headerButton?.isVisible == true && headerButton.getLocalVisibleRect(Rect())
         when {
-            !binding.fab.isEnabled || header?.canStartReading == false -> binding.fab.isVisible = false
-            headerButton?.isVisible == true && headerButton.getLocalVisibleRect(Rect()) -> binding.fab.hide()
+            !canRead -> binding.fab.isVisible = false
+            isInHeader -> binding.fab.hide()
             else -> binding.fab.show()
         }
+        binding.bottomScrim.isVisible = canRead && !isInHeader
     }
 
     // The header may be getting bound, which is before the list has it

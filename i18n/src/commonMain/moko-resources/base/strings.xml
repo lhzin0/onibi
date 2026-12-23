@@ -1,7 +1,8 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name" translatable="false">Rokku</string>
-    <string name="app_short_name" translatable="false">Rokku</string>
+    <string name="app_name" translatable="false">Onibi</string>
+    <string name="app_short_name" translatable="false">Onibi</string>
+    <!-- Name of the default storage folder: changing it would leave the files of the user behind -->
     <string name="app_normalized_name" translatable="false">Rokku</string>
     <string name="action_menu_overflow_description">More options</string>
     <string name="action_bar_up_description">Navigate up</string>
@@ -29,7 +30,7 @@
     <!-- Connections section -->
     <string name="connections">Connections</string>
     <string name="connections_discord">Discord</string>
-    <string name="connections_discord_info">Rokku connects to Discord using the official Discord Social SDK.\n\nYour account is authorized through the Discord app itself — Rokku never receives or stores your Discord password.</string>
+    <string name="connections_discord_info">Onibi connects to Discord using the official Discord Social SDK.\n\nYour account is authorized through the Discord app itself — Onibi never receives or stores your Discord password.</string>
     <string name="discord_rpc">Discord Rich Presence</string>
     <string name="enable_discord_rpc">Enable Discord Rich Presence</string>
     <string name="discord_privacy">Privacy</string>
@@ -63,8 +64,8 @@
     <string name="pref_buttons_selected">Selected: %s</string>
     <string name="pref_category_discord_buttons">Buttons</string>
     <string name="pref_category_discord_customization">Customization</string>
-    <string name="pref_discord_show_app_icon">Show Rokku Icon</string>
-    <string name="pref_discord_show_app_icon_summary">Show Small Rokku Icon on the RPC</string>
+    <string name="pref_discord_show_app_icon">Show Onibi Icon</string>
+    <string name="pref_discord_show_app_icon_summary">Show Small Onibi Icon on the RPC</string>
     <string name="pref_discord_custom_title">Custom Title</string>
     <string name="pref_discord_custom_title_summary">Custom title that will be displayed on Discord</string>
     <string name="pref_discord_upload_local_covers">Upload local/custom covers</string>
@@ -117,6 +118,19 @@
     <string name="chapter_">Chapter %1$s</string>
     <string name="chapter_x_of_y">Chapter %1$d of %2$d</string>
     <string name="page_x_of_y">Page %1$d of %2$d</string>
+    <string name="pages_x_of_y">%1$s of %2$s</string>
+    <string name="reader_bar_layout">Pages</string>
+    <string name="reader_bar_mode">Mode</string>
+    <string name="reader_bar_crop">Crop</string>
+    <string name="reader_bar_scroll">Scroll</string>
+    <string name="reader_bar_shift">Shift</string>
+    <string name="reader_bar_options">Options</string>
+    <string name="chapter_x_finished">Chapter %1$s finished</string>
+    <string name="up_next">Up next</string>
+    <string name="read_chapter_x">Read chapter %1$s</string>
+    <string name="back_to_series">Back to series</string>
+    <string name="pages_already_loaded">Already loaded</string>
+    <string name="last_chapter_read">You're up to date</string>
     <string name="all_chapters_read">All chapters read</string>
     <string name="bookmarked">Bookmarked</string>
     <string name="not_bookmarked">Not bookmarked</string>
@@ -316,7 +330,17 @@
     <string name="updated_">Updated %1$s</string>
     <string name="added_">Added %1$s</string>
     <string name="fetched_">Fetched %1$s</string>
-    <string name="updates_last_update_info">Library last updated: %s</string>
+    <string name="updates_last_update_info">Library checked %s</string>
+    <string name="recents_all">All</string>
+    <string name="recents_filters">Recents filters</string>
+    <string name="group_by_type">Group by type</string>
+    <string name="group_by_type_info">When off, everything is a single list by date</string>
+    <string name="chapters_x_and_y">%1$s and %2$s</string>
+    <string name="chapters_x_to_y">%1$s to %2$s</string>
+    <string name="download_all_x">Download all %1$d</string>
+    <string name="download_x">Download %1$d</string>
+    <string name="x_of_y_downloaded">%1$d of %2$d downloaded</string>
+    <string name="mark_group_read">Mark read</string>
     <string name="view_history">View history</string>
     <string name="view_all_updates">View all updates</string>
     <string name="show_more_chapters">Show more chapters</string>
@@ -333,7 +357,7 @@
     <string name="clear_history_confirmation">Are you sure? All history will be lost.</string>
     <!-- Recents Settings -->
     <string name="show_reset_history_button">Show reset history button</string>
-    <string name="show_read_chapters_all">Show read chapters in Grouped and All</string>
+    <string name="show_read_chapters_all">Show read chapters in All</string>
     <string name="show_title_first">Show title first</string>
     <string name="a_while_ago">A while ago</string>
     <string name="show_updated_time">Show updated time</string>
@@ -763,6 +787,28 @@
     <string name="general">General</string>
     <string name="reader">Reader</string>
     <string name="appearance">Appearance</string>
+    <string name="theme_mode_system">System</string>
+    <string name="theme_mode_light">Light</string>
+    <string name="dynamic_theme">Dynamic</string>
+    <string name="your_color">Your color</string>
+    <string name="color_from_cover">Take the color of a cover</string>
+    <string name="your_color_result">The app makes the rest</string>
+    <string name="your_color_result_summary">The preview shows where each color goes</string>
+    <string name="color_accent">Accent</string>
+    <string name="color_bars">Bars</string>
+    <string name="color_selection">Selection</string>
+    <string name="color_background">Background</string>
+    <string name="use_this_color">Use this color</string>
+    <string name="color_tone">Color</string>
+    <string name="cover_color_on_details">Color of the cover on its page</string>
+    <string name="cover_color_off">Don\'t use</string>
+    <string name="cover_color_buttons">Buttons</string>
+    <string name="cover_color_page">Whole page</string>
+    <string name="more_options">More options</string>
+    <string name="more_appearance_options_summary">Large title, bottom menu, page of a manga</string>
+    <string name="bars">Bars</string>
+    <string name="manga_page">Page of a manga</string>
+    <string name="colors">Colors</string>
     <string name="advanced">Advanced</string>
     <string name="about">About</string>
     <string name="help">Help</string>
@@ -806,29 +852,32 @@
     <string name="updated_to_">Updated to v%1$s</string>
     <string name="secure_screen">Secure screen</string>
     <string name="secure_screen_summary">Secure screen hides app contents when switching apps and block screenshots</string>
-    <string name="hide_bottom_nav">Auto-hide bottom navigation</string>
+    <string name="hide_bottom_nav">Hide the menu on scroll</string>
     <string name="side_nav_icon_alignment">Side navigation icon alignment</string>
     <string name="use_side_navigation">Use side navigation</string>
     <string name="default_behavior">Default behavior</string>
     <string name="by_default_side_nav_info">By default, side navigation is used for certain phones and small tablets when in landscape, and always shows on larger tablets</string>
     <string name="follow_system_theme">Follow system theme</string>
-    <string name="pure_black_dark_mode">Pure black dark mode</string>
-    <string name="tinted_controls">Tint switches and outlines with theme color</string>
+    <string name="pure_black_dark_mode">Pure black (AMOLED)</string>
+    <string name="tinted_controls">Tint switches</string>
     <string name="app_icon">App icon</string>
-    <string name="app_icon_color">Icon color</string>
     <string name="app_icon_match_theme">Match app theme</string>
     <string name="app_icon_match_theme_summary">The icon color follows the selected theme</string>
     <string name="app_icon_experimental_note">Experimental feature: changing the icon may close the app, and your launcher may take a moment to update it</string>
-    <string name="app_icon_default">Default</string>
+    <string name="app_icon_default">Onibi</string>
+    <string name="app_icon_horns">Horns</string>
+    <string name="app_icon_kanji">Kanji</string>
+    <string name="app_icon_line">Line</string>
+    <string name="see_all">See all</string>
     <string name="app_icon_classic">Classic</string>
-    <string name="app_icon_pink">Pink</string>
-    <string name="app_icon_red">Red</string>
-    <string name="app_icon_orange">Orange</string>
+    <string name="app_icon_pink">Sakura</string>
+    <string name="app_icon_red">Ember</string>
+    <string name="app_icon_orange">Seal</string>
     <string name="app_icon_gold">Gold</string>
-    <string name="app_icon_teal">Teal</string>
-    <string name="app_icon_purple">Purple</string>
-    <string name="app_icon_lilac">Lilac</string>
-    <string name="app_icon_white">White</string>
+    <string name="app_icon_teal">Green tea</string>
+    <string name="app_icon_purple">Violet</string>
+    <string name="app_icon_lilac">Night</string>
+    <string name="app_icon_white">Paper</string>
     <string name="details_page">Details page</string>
     <string name="theme_buttons_based_on_cover">Theme buttons based on cover</string>
     <string name="theme_background_based_on_cover">Theme background based on cover</string>
@@ -849,10 +898,12 @@
     <string name="palette_style_content">Content</string>
     <string name="render_description_images">Render images in manga descriptions</string>
     <string name="render_description_images_summary">Some sources include cover previews or promotional images in the manga description</string>
-    <string name="expanded_toolbar">Expanded toolbar</string>
+    <string name="expanded_toolbar">Large title</string>
     <string name="show_larger_toolbar">Show a larger, expanded toolbar at the top of most pages (does not show on smaller devices regardless of setting)</string>
     <string name="hides_on_scroll">Hides when scrolling</string>
     <string name="hide_notification_content">Hide notification content</string>
+    <string name="blur_nsfw_covers">Blur 18+ covers</string>
+    <string name="blur_nsfw_covers_summary">In Recents, Browse and search, for sources marked as 18+. Hold a cover to see it</string>
     <string name="security">Security and Privacy</string>
     <string name="starting_screen">Starting screen</string>
     <string name="back_to_start">Back to start</string>
@@ -1360,4 +1411,23 @@
     <string name="sync_error_busy">Another device was using the file. Try again in a moment</string>
     <string name="sync_error_unknown">Couldn\'t sync</string>
     <string name="sync_error_not_kept">This app can\'t keep using a file from there. Try another place</string>
+    <string name="track_start">Start</string>
+    <string name="track_finish">Finish</string>
+    <string name="drag_to_sort_categories">Drag to change the order in the library.</string>
+    <string name="searching">Searching…</string>
+    <string name="from_x_to_y">%1$s to %2$s</string>
+    <string name="x_of_y">%1$d of %2$d</string>
+    <string name="latest_x_to_y">Ch. %1$s to ch. %2$s</string>
+    <string name="settings_general_summary">Start screen, notifications and app updates</string>
+    <string name="settings_appearance_summary">Theme, colors and layout</string>
+    <string name="settings_library_summary">Categories and automatic updates</string>
+    <string name="settings_reader_summary">Reading mode, navigation and filters</string>
+    <string name="settings_downloads_summary">Location, automatic downloads and removal</string>
+    <string name="settings_browse_summary">Extensions, sources and global search</string>
+    <string name="settings_tracking_summary">Accounts and progress syncing</string>
+    <string name="settings_connections_summary">Discord and other services</string>
+    <string name="settings_data_summary">Backup, restore and storage</string>
+    <string name="settings_security_summary">App lock and incognito mode</string>
+    <string name="settings_advanced_summary">Logs, background activity and network</string>
+    <string name="settings_about_summary">Version, updates and licenses</string>
 </resources>

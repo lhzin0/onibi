@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.res.Configuration
 import android.util.AttributeSet
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewPropertyAnimator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -16,8 +17,12 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.marginTop
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePadding
+import androidx.core.view.updatePaddingRelative
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
 import com.bluelinelabs.conductor.Controller
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.card.MaterialCardView
@@ -25,6 +30,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isTablet
@@ -54,6 +60,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     var imageView: ImageView? = null
     var imageLayout: FrameLayout? = null
     private var tabsFrameLayout: FrameLayout? = null
+    private var tabsSearch: View? = null
     var mainActivity: MainActivity? = null
     private var isExtraSmall = false
     val useLargeToolbar: Boolean
@@ -90,7 +97,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     /** A value used to determine the offset needed for a recycler to land just under the smaller toolbar */
     val toolbarDistanceToTop: Int
         get() {
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) TAB_BAR_HEIGHT.dpToPx else 0
             return paddingTop - (mainToolbar?.height ?: 0) - tabHeight
         }
 
@@ -98,7 +105,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     val yNeededForSmallToolbar: Int
         get() {
             if (toolbarMode != ToolbarState.EXPANDED) return 0
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) TAB_BAR_HEIGHT.dpToPx else 0
             return -preLayoutHeight + (mainToolbar?.height ?: 0) + tabHeight
         }
 
@@ -141,13 +148,29 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     /** Used to restrain how far up the app bar can go up. Tablets stop at the smaller toolbar */
     private val minTabletHeight: Int
         get() {
-            val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+            val tabHeight = if (tabsFrameLayout?.isVisible == true) TAB_BAR_HEIGHT.dpToPx else 0
             return if (context.isTablet() || (compactSearchMode && toolbarMode == ToolbarState.EXPANDED)) {
                 (mainToolbar?.height ?: 0) + paddingTop + tabHeight
+            } else if (keepsTabs) {
+                paddingTop + tabHeight
             } else {
                 0
             }
         }
+
+    /** The tabs stay in sight, below the status bar, when everything else is scrolled away */
+    private val keepsTabs: Boolean
+        get() = tabsFrameLayout?.isVisible == true && !context.isTablet() && !compactSearchMode
+
+    /** Offers the search next to the tabs, for when its own bar is scrolled away */
+    private fun updateTabsSearch() {
+        val tabsSearch = tabsSearch ?: return
+        val hidden = -translationY - (height - paddingTop - TAB_BAR_HEIGHT.dpToPx - (cardFrame?.height ?: 0))
+        val isNeeded = keepsTabs && cardFrame?.isVisible == true && hidden > (cardFrame?.height ?: 0) / 2f
+        if (tabsSearch.isVisible == isNeeded) return
+        TransitionManager.beginDelayedTransition(tabsSearch.parent as ViewGroup, AutoTransition().setDuration(150L))
+        tabsSearch.isVisible = isNeeded
+    }
 
     enum class ToolbarState {
         EXPANDED,
@@ -177,7 +200,21 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
                 else -> ToolbarState.EXPANDED
             }
         }
+        placeBigTitle(besideActions = controller is RootSearchInterface)
         animateCardShadow(mainActivity?.currentToolbar == searchToolbar && tabsFrameLayout?.isVisible != true)
+    }
+
+    /** The main pages have no back button, so their title can share a row with the actions */
+    private fun placeBigTitle(besideActions: Boolean) {
+        val bigTitleView = bigTitleView ?: return
+        val bigView = bigView ?: return
+        val titleTop = if (besideActions) ((attrToolbarHeight - bigTitleView.lineHeight) / 2).coerceAtLeast(0) else 0
+        val top = if (besideActions) titleTop - attrToolbarHeight else 0
+        if (bigView.marginTop == top) return
+        bigView.updateLayoutParams<MarginLayoutParams> { topMargin = top }
+        bigView.updatePadding(bottom = (if (besideActions) 16 else 12).dpToPx)
+        bigTitleView.updateLayoutParams<MarginLayoutParams> { topMargin = if (besideActions) 0 else 12.dpToPx }
+        bigTitleView.updatePaddingRelative(end = (if (besideActions) 104 else 12).dpToPx)
     }
 
     /** Animates the search toolbar's card shadow in/out depending on if it's floating alone. */
@@ -213,6 +250,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         bigView = findViewById(R.id.big_toolbar)
         cardFrame = findViewById(R.id.card_frame)
         tabsFrameLayout = findViewById(R.id.tabs_frame_layout)
+        tabsSearch = findViewById(R.id.tabs_search)
         imageView = findViewById(R.id.big_icon)
         imageLayout = findViewById(R.id.big_icon_layout)
         shrinkAppBarIfNeeded(resources.configuration)
@@ -233,7 +271,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         } else {
             MathUtils.clamp(
                 translationY,
-                -realHeight + (if (context.isTablet()) minTabletHeight else 0),
+                -realHeight + (if (context.isTablet() || keepsTabs) minTabletHeight else 0),
                 if (compactSearchMode &&
                     toolbarMode == ToolbarState.EXPANDED
                 ) {
@@ -244,6 +282,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             )
         }
         super.setTranslationY(newY)
+        updateTabsSearch()
     }
 
     fun getEstimatedLayout(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean, ignoreSearch: Boolean = false): Int {
@@ -253,7 +292,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         val heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         bigTitleView?.measure(widthMeasureSpec, heightMeasureSpec)
         val textHeight = max(bigTitleView?.height ?: 0, bigTitleView?.measuredHeight ?: 0) +
-            (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0)
+            (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0) + (bigView?.marginTop ?: 0)
         return appBarHeight + (if (hasLargeToolbar) textHeight else 0) +
             if (includeTabs) 48.dpToPx else 0
     }
@@ -316,9 +355,9 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         }
         if (lockYPos) return
         val offset = scrollView?.computeVerticalScrollOffset() ?: 0
-        val bigHeight = bigView?.height ?: 0
+        val bigHeight = bigView?.let { it.height + it.marginTop } ?: 0
         val realHeight = preLayoutHeightWhileSearching + paddingTop
-        val tabHeight = if (tabsFrameLayout?.isVisible == true) 48.dpToPx else 0
+        val tabHeight = if (tabsFrameLayout?.isVisible == true) TAB_BAR_HEIGHT.dpToPx else 0
         val shortH = if (toolbarMode != ToolbarState.EXPANDED || compactSearchMode) 0f else compactAppBarHeight
         val smallHeight = -realHeight + shortH + tabHeight
         val newY = when {
@@ -409,7 +448,7 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             else -> idle
         }
         if (if (useSearchToolbar) {
-                -y >= height || (state <= idle) || context.isTablet()
+                -y >= height || (state <= idle) || context.isTablet() || keepsTabs
             } else {
                 mainActivity.currentToolbar == searchToolbar
             }
@@ -435,12 +474,13 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             },
         ) ?: 0
         val realHeight = preLayoutHeightWhileSearching + paddingTop
-        val closerToTop = abs(y) > realHeight - halfWay
+        val hiddenHeight = realHeight - if (keepsTabs) minTabletHeight else 0
+        val closerToTop = abs(y) > hiddenHeight - if (keepsTabs) (mainToolbar?.height ?: 0) / 2f else halfWay
         val atTop = !(scrollView as View).canScrollVertically(-1)
         val shortH =
             if (toolbarMode != ToolbarState.EXPANDED || compactSearchMode) 0f else compactAppBarHeight
         val lastY = if (closerToTop && !atTop) {
-            -height.toFloat()
+            if (keepsTabs) -hiddenHeight.toFloat() else -height.toFloat()
         } else {
             shortH
         }
@@ -497,5 +537,8 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
         animateCardShadow(mainActivity.currentToolbar == searchToolbar && tabsFrameLayout?.isVisible != true)
     }
 }
+
+/** In dp, with its margins. Has to match tabs_card, in the layout of the main activity */
+const val TAB_BAR_HEIGHT = 52
 
 interface SmallToolbarInterface

@@ -12,7 +12,7 @@ import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGO
 /**
  * Category item for a recycler view.
  */
-class CategoryItem(val category: Category) : AbstractFlexibleItem<CategoryHolder>() {
+class CategoryItem(val category: Category, val titleCount: Int = 0) : AbstractFlexibleItem<CategoryHolder>() {
 
     /**
      * Whether this item is currently selected.
@@ -53,7 +53,7 @@ class CategoryItem(val category: Category) : AbstractFlexibleItem<CategoryHolder
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        holder.bind(category)
+        holder.bind(category, titleCount)
         holder.isEditing(isEditing)
     }
 

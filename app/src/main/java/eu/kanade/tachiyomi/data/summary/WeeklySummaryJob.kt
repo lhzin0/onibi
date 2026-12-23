@@ -80,7 +80,7 @@ class WeeklySummaryJob(private val context: Context, workerParams: WorkerParamet
                 setContentTitle(localeContext.getString(MR.strings.weekly_summary))
                 setContentText(counts)
                 setStyle(NotificationCompat.BigTextStyle().bigText(text))
-                setSmallIcon(R.drawable.ic_tachij2k_notification)
+                setSmallIcon(R.drawable.ic_rokku)
                 color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
                 setContentIntent(NotificationReceiver.openWeeklySummaryPendingActivity(context))
                 setAutoCancel(true)

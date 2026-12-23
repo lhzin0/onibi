@@ -9,8 +9,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
@@ -26,6 +29,7 @@ fun PreferenceCard(
 ) {
     val context = LocalContext.current
     val color = remember(context) { Color(context.getResourceColor(R.attr.colorFloatingSurface)) }
+    val dividerColor = colorResource(R.color.panel_card_surface)
     val corner = dimensionResource(R.dimen.settings_card_corner)
     val top = if (isFirst) corner else 0.dp
     val bottom = if (isLast) corner else 0.dp
@@ -34,7 +38,13 @@ fun PreferenceCard(
             .fillMaxWidth()
             .padding(horizontal = dimensionResource(R.dimen.settings_card_margin))
             .clip(RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom))
-            .background(color),
+            .background(color)
+            .drawBehind {
+                if (isLast) return@drawBehind
+                val inset = 16.dp.toPx()
+                val y = size.height - 0.5.dp.toPx()
+                drawLine(dividerColor, Offset(inset, y), Offset(size.width - inset, y), 1.dp.toPx())
+            },
     ) {
         content()
     }

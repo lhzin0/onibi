@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer
 
 import android.content.Context
 import android.util.AttributeSet
+import android.view.MotionEvent
 import androidx.compose.material3.LocalContentColor
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,12 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
 
     private var data: Data? by mutableStateOf(null)
 
+    var onReadNext: () -> Unit = {}
+    var onBackToManga: () -> Unit = {}
+
+    /** Called with whether a button is being pressed, as the viewer also looks for taps */
+    var onPress: ((Boolean) -> Unit)? = null
+
     init {
         layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
     }
@@ -42,6 +49,15 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
         } else {
             null
         }
+    }
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        val isHandled = super.dispatchTouchEvent(event)
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> if (isHandled) onPress?.invoke(true)
+            MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> onPress?.invoke(false)
+        }
+        return isHandled
     }
 
     @Composable
@@ -71,6 +87,8 @@ class ReaderTransitionView @JvmOverloads constructor(context: Context, attrs: At
                         transition = it.transition,
                         currChapterDownloaded = it.currChapterDownloaded,
                         goingToChapterDownloaded = goingToChapterDownloaded,
+                        onReadNext = { onReadNext() },
+                        onBackToManga = { onBackToManga() },
                     )
                 }
             }

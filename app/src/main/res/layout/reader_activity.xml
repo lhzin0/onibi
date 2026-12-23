@@ -84,23 +84,6 @@
         android:layout_height="match_parent"
         />
 
-    <FrameLayout
-        android:id="@+id/nav_layout"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="6dp"
-        android:layout_marginEnd="6dp"
-        android:clipChildren="false"
-        android:clipToPadding="false"
-        android:paddingBottom="8dp"
-        app:layout_anchorGravity="top"
-        android:layout_gravity="top"
-        app:layout_anchor="@id/chapters_sheet" >
-
-        <include layout="@layout/reader_nav"
-            android:id="@+id/reader_nav" />
-    </FrameLayout>
-
     <eu.kanade.tachiyomi.widget.FloatingPanelLayout
         android:id="@+id/reader_panel"
         android:layout_width="match_parent"
@@ -109,7 +92,28 @@
         <include
             android:id="@+id/chapters_sheet"
             layout="@layout/reader_chapters_sheet" />
+
+        <include
+            android:id="@+id/reader_bar"
+            layout="@layout/reader_bar" />
     </eu.kanade.tachiyomi.widget.FloatingPanelLayout>
+
+    <!-- Over the top of the panel, or docked to a side when vertical -->
+    <FrameLayout
+        android:id="@+id/nav_layout"
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:layout_marginStart="6dp"
+        android:layout_marginEnd="6dp"
+        android:clipChildren="false"
+        android:clipToPadding="false"
+        app:layout_anchorGravity="top"
+        android:layout_gravity="bottom"
+        app:layout_anchor="@id/chapters_sheet" >
+
+        <include layout="@layout/reader_nav"
+            android:id="@+id/reader_nav" />
+    </FrameLayout>
 
     <include
         android:id="@+id/auto_scroll"

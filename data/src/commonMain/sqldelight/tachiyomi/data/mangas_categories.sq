@@ -19,3 +19,10 @@ WHERE manga_id IN :mangaIds;
 insert:
 INSERT INTO mangas_categories(manga_id, category_id)
 VALUES (:mangaId, :categoryId);
+
+countTitles:
+SELECT mangas_categories.category_id, COUNT(*) AS title_count
+FROM mangas_categories
+JOIN mangas ON mangas._id = mangas_categories.manga_id
+WHERE mangas.favorite = 1
+GROUP BY mangas_categories.category_id;

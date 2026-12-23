@@ -1,8 +1,14 @@
 package eu.kanade.tachiyomi.ui.category
 
+import android.graphics.Rect
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import android.view.ViewGroup
+import androidx.core.view.WindowInsetsCompat.Type.ime
+import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.marginBottom
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -13,8 +19,10 @@ import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGORY_ORDER
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setMessage
@@ -75,6 +83,25 @@ class CategoryController(bundle: Bundle? = null) :
         adapter?.isHandleDragEnabled = true
         adapter?.isPermanentDelete = false
 
+        // Leaves room for the button under the last category
+        binding.recycler.addItemDecoration(
+            object : RecyclerView.ItemDecoration() {
+                override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
+                    if (parent.getChildAdapterPosition(view) == state.itemCount - 1) outRect.bottom = 88.dpToPx
+                }
+            },
+        )
+        val fabMargin = binding.fab.marginBottom
+        binding.fab.doOnApplyWindowInsetsCompat { fab, insets, _ ->
+            fab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                bottomMargin = insets.getInsets(systemBars() or ime()).bottom + fabMargin
+            }
+        }
+        binding.fab.setOnClickListener {
+            binding.recycler.scrollToPosition(0)
+            adapter?.resetEditing(0)
+        }
+
         presenter.getCategories()
     }
 
@@ -115,6 +142,8 @@ class CategoryController(bundle: Bundle? = null) :
      * @return true if this click should enable selection mode.
      */
     override fun onItemClick(view: View?, position: Int): Boolean {
+        // The first one is the hint, until the button turns it into the field for a new one
+        if (adapter?.getItem(position)?.category?.order == CREATE_CATEGORY_ORDER) return true
         adapter?.resetEditing(position)
         return true
     }

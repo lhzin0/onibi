@@ -13,7 +13,7 @@ import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
 import com.google.android.material.card.MaterialCardView
 
-/** Card of the search bar: a capsule of frosted glass, the same as the bottom navigation */
+/** Card of the search bar and of the tabs below it: a capsule of frosted glass, the same as the bottom navigation */
 class SearchBarCard @JvmOverloads constructor(
     context: Context,
     attrs: AttributeSet? = null,

@@ -3,6 +3,7 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:id="@+id/main_content"
+    android:clipChildren="false"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical">
@@ -30,6 +31,8 @@
 
     <eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout
         android:id="@+id/app_bar"
+        android:clipChildren="false"
+        android:clipToPadding="false"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:stateListAnimator="@null"
@@ -93,6 +96,9 @@
                 android:paddingStart="16dp"
                 android:paddingEnd="12dp"
                 style="?textAppearanceHeadlineLarge"
+                android:textSize="30sp"
+                android:textStyle="bold"
+                android:letterSpacing="-0.02"
                 android:layout_width="0dp"
                 android:maxLines="2"
                 android:layout_marginTop="12dp"
@@ -202,18 +208,45 @@
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             tools:ignore="KeyboardInaccessibleWidget">
-            <com.google.android.material.tabs.TabLayout
-                android:id="@+id/main_tabs"
-                style="@style/Theme.Widget.Tabs.Highlight"
+            <eu.kanade.tachiyomi.widget.SearchBarCard
+                android:id="@+id/tabs_card"
                 android:layout_width="match_parent"
-                android:layout_height="wrap_content"
-                android:layout_marginStart="6dp"
-                android:layout_marginEnd="6dp"
-                app:layout_constraintTop_toTopOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:tabGravity="fill"/>
+                android:layout_height="44dp"
+                android:layout_marginStart="@dimen/floating_nav_side_margin"
+                android:layout_marginTop="4dp"
+                android:layout_marginEnd="@dimen/floating_nav_side_margin"
+                android:layout_marginBottom="4dp"
+                app:cardElevation="0dp"
+                app:strokeWidth="0dp">
+
+                <LinearLayout
+                    android:layout_width="match_parent"
+                    android:layout_height="match_parent"
+                    android:orientation="horizontal">
+
+                    <com.google.android.material.tabs.TabLayout
+                        android:id="@+id/main_tabs"
+                        style="@style/Theme.Widget.Tabs.Panel"
+                        android:layout_width="0dp"
+                        android:layout_height="match_parent"
+                        android:layout_weight="1"
+                        android:background="@android:color/transparent"
+                        app:tabMaxWidth="0dp"
+                        app:tabMode="fixed"
+                        app:tabPaddingEnd="4dp"
+                        app:tabPaddingStart="4dp" />
+
+                    <ImageButton
+                        android:id="@+id/tabs_search"
+                        android:layout_width="52dp"
+                        android:layout_height="match_parent"
+                        android:background="?attr/selectableItemBackgroundBorderless"
+                        android:contentDescription="@string/search"
+                        android:visibility="gone"
+                        app:srcCompat="@drawable/ic_search_24dp"
+                        app:tint="?attr/actionBarTintColor" />
+                </LinearLayout>
+            </eu.kanade.tachiyomi.widget.SearchBarCard>
         </FrameLayout>
     </eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout>
 

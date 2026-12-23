@@ -22,6 +22,9 @@ class RecentsGeneralView @JvmOverloads constructor(context: Context, attrs: Attr
             .withSubtitle(binding.showRemoveHistory.context, MR.strings.press_and_hold_to_also_reset)
         binding.uniformCovers.text = uniformText
             .withSubtitle(binding.uniformCovers.context, MR.strings.affects_library_grid)
+        binding.groupByType.text = context.getString(MR.strings.group_by_type)
+            .withSubtitle(binding.groupByType.context, MR.strings.group_by_type_info)
+        binding.groupByType.bindToPreference(recentsPreferences.groupRecentsByType())
         binding.showRecentsDownload.bindToPreference(recentsPreferences.showRecentsDownloads())
         binding.showRemoveHistory.bindToPreference(recentsPreferences.showRecentsRemHistory())
         binding.showReadInAll.bindToPreference(recentsPreferences.showReadInAllRecents())

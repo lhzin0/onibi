@@ -10,12 +10,19 @@ import androidx.annotation.RequiresApi
 import eu.kanade.tachiyomi.widget.GlassLayer
 import kotlin.math.min
 
-/** Floating capsule with the seekbar and the buttons to change chapters */
+/** Seekbar and buttons to change chapters, in a capsule of its own unless the panel is behind it */
 class ReaderNavView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
 
+    /** Whether this has a surface of its own */
+    var isCapsule = false
+        set(value) {
+            field = value
+            invalidate()
+        }
+
     private val glass = GlassLayer(this) {
-        val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
+        val area = if (isCapsule) RectF(0f, 0f, width.toFloat(), height.toFloat()) else RectF()
         it.setShape(area, min(area.width(), area.height()) / 2f)
     }
 

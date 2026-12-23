@@ -20,6 +20,7 @@ class TabbedRecentsOptionsSheet(val controller: RecentsController, @IntRange(fro
     private val updatesView = inflate(controller.activity!!, R.layout.recents_updates_view, null) as RecentsUpdatesView
 
     init {
+        setPanelTitle(MR.strings.recents_filters)
         binding.menu.isVisible = false
         generalView.controller = controller
         historyView.controller = controller

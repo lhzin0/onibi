@@ -18,7 +18,34 @@ fun Long.timeSpanFromNow(context: Context): String {
     }
 }
 
-fun Context.timeSpanFromNow(res: StringResource, time: Long) = getString(res, time.timeSpanFromNow(this))
+fun Context.timeSpanFromNow(res: StringResource, time: Long): String {
+    val timeSpan = time.timeSpanInSentence(this)
+    val text = getString(res, timeSpan)
+    return if (text.startsWith(timeSpan)) text.replaceFirstChar(Char::uppercase) else text
+}
+
+/** The same as [timeSpanFromNow], to go after other words. Dates are left alone, as months may need the capital */
+fun Long.timeSpanInSentence(context: Context): String {
+    if (System.currentTimeMillis() - this in 0..<DateUtils.MINUTE_IN_MILLIS) {
+        return context.getString(MR.strings.just_now).replaceFirstChar(Char::lowercase)
+    }
+    val timeSpan = timeSpanFromNow(context)
+    val isRelative = System.currentTimeMillis() - this < DateUtils.WEEK_IN_MILLIS
+    return if (isRelative) timeSpan.replaceFirstChar(Char::lowercase) else timeSpan
+}
+
+/** Like "6 hours ago", with the time of the day instead once it isn't from today */
+fun Long.timeOrSpanInSentence(context: Context): String {
+    if (this == 0L || DateUtils.isToday(this)) return timeSpanInSentence(context)
+    val isRecent = System.currentTimeMillis() - this < 2 * DateUtils.DAY_IN_MILLIS
+    return DateUtils.getRelativeDateTimeString(
+        context,
+        this,
+        DateUtils.DAY_IN_MILLIS,
+        2 * DateUtils.DAY_IN_MILLIS,
+        0,
+    ).toString().let { if (isRecent) it.replaceFirstChar(Char::lowercase) else it }
+}
 fun Context.timeSpanFromNow(res: Int, time: Long) = getString(res, time.timeSpanFromNow(this))
 
 /**

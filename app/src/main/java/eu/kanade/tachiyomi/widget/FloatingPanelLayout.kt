@@ -12,7 +12,6 @@ import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.withSave
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
-import com.google.android.material.bottomsheet.BottomSheetBehavior
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlin.math.max
@@ -25,7 +24,7 @@ import kotlin.math.min
  * grow upwards: its bottom edge and its width stay in place, and it can never go behind the bar.
  *
  * The panel paints the surface below the sheet, which should have no background of its own: glass
- * over the content of [GlassHostLayout], turning opaque as a sheet of full height expands.
+ * over the content of [GlassHostLayout].
  *
  * It can also make a single piece with the bar: the surface then goes on below the panel, behind the
  * bar's items, and shrinks back to the sheet as the bar hides.
@@ -94,18 +93,9 @@ class FloatingPanelLayout @JvmOverloads constructor(
         area.bottom = min(area.bottom, height.toFloat())
         if (!sheet.isVisible || area.top >= area.bottom) area.setEmpty()
 
-        val params = sheet.layoutParams as? LayoutParams
-        val peekHeight = (params?.behavior as? BottomSheetBehavior<*>)?.peekHeight ?: 0
-        val travel = min(sheet.height, height) - peekHeight
-        val expandedTop = max(height - sheet.height, 0)
-        val solidity = if (params?.height == LayoutParams.MATCH_PARENT && travel > 0) {
-            (1f - (sheet.top - expandedTop).toFloat() / travel).coerceIn(0f, 1f)
-        } else {
-            0f
-        }
         val bar = joinedBar
         if (bar == null) {
-            glass.setShape(area, cornerRadius, solidity)
+            glass.setShape(area, cornerRadius)
             return
         }
         if (area.isEmpty) {
@@ -116,7 +106,7 @@ class FloatingPanelLayout @JvmOverloads constructor(
         area.left = 0f
         area.right = width.toFloat()
         area.bottom = height + bar.capsuleHeight * (1f - bar.hiddenFraction)
-        glass.setShape(area, min(bar.capsuleHeight, area.height()) / 2f, solidity)
+        glass.setShape(area, min(bar.capsuleHeight, area.height()) / 2f)
 
         getLocationInWindow(location)
         val surfaceBottom = location[1] + area.bottom

@@ -25,9 +25,11 @@ import eu.kanade.tachiyomi.util.system.powerManager
  * Paints a floating surface: the blurred content behind it, a tint of the theme and a thin edge.
  * Without a backdrop the tint is opaque.
  *
+ * @param isButton whether it only holds icons, so that it can let more through.
+ *
  * [record] has to be called before each frame, as the blurred copy isn't refreshed by itself.
  */
-class GlassSurface(private val view: View) {
+class GlassSurface(private val view: View, private val isButton: Boolean = false) {
 
     @ColorInt
     val color = view.context.getResourceColor(R.attr.colorFloatingSurface)
@@ -37,7 +39,7 @@ class GlassSurface(private val view: View) {
     private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         style = Paint.Style.STROKE
         strokeWidth = 1f.dpToPx
-        color = edgeColor(this@GlassSurface.color)
+        color = if (isButton) view.context.getColor(R.color.floating_edge) else edgeColor(this@GlassSurface.color)
     }
     private val bounds = Rect()
     private var blurNode: RenderNode? = null
@@ -79,7 +81,7 @@ class GlassSurface(private val view: View) {
             val isPicture = !canvas.isHardwareAccelerated
             if (node != null || isPicture) {
                 if (!isPicture) canvas.withClip(shape) { drawRenderNode(node!!) }
-                val tint = tintAlpha(color)
+                val tint = if (isButton) level.buttonTint else tintAlpha(color)
                 alpha = (tint + (255 - tint) * solidity).toInt()
             }
         }
@@ -102,6 +104,11 @@ class GlassSurface(private val view: View) {
 
         /** Opacity of the tint over the blurred content */
         fun tintAlpha(@ColorInt surface: Int) = if (isLight(surface)) level.lightTint else level.darkTint
+
+        /** For the round buttons over the backdrop of a page, which is blurred already */
+        @ColorInt
+        fun buttonColor(context: Context) =
+            ColorUtils.setAlphaComponent(context.getResourceColor(R.attr.colorFloatingSurface), level.buttonTint)
 
         @ColorInt
         fun edgeColor(@ColorInt surface: Int) =

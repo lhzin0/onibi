@@ -7,6 +7,10 @@ import yokai.domain.category.models.CategoryUpdate
 interface CategoryRepository {
     suspend fun getAll(): List<Category>
     suspend fun getAllByMangaId(mangaId: Long): List<Category>
+
+    /** How many titles of the library are in each category, by its id. The empty ones are left out */
+    suspend fun getTitleCounts(): Map<Long, Long>
+
     fun getAllAsFlow(): Flow<List<Category>>
     suspend fun insert(category: Category): Long?
     suspend fun insertBulk(categories: List<Category>)

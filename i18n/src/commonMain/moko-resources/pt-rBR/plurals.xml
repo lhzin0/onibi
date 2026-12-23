@@ -20,6 +20,16 @@
         <item quantity="many">Para %d títulos</item>
         <item quantity="other">Para %d títulos</item>
     </plurals>
+    <plurals name="x_new_chapters">
+        <item quantity="one">%1$d capítulo novo</item>
+        <item quantity="many">%1$d capítulos novos</item>
+        <item quantity="other">%1$d capítulos novos</item>
+    </plurals>
+    <plurals name="download_x_remaining">
+        <item quantity="one">Baixar %1$d restante</item>
+        <item quantity="many">Baixar %1$d restantes</item>
+        <item quantity="other">Baixar %1$d restantes</item>
+    </plurals>
     <plurals name="notification_and_n_more">
         <item quantity="one">e mais %1$d capítulo</item>
         <item quantity="many">e mais %1$d capítulos</item>
@@ -136,5 +146,20 @@
         <item quantity="one">%1$d capítulo a menos que na semana anterior</item>
         <item quantity="many">%1$d capítulos a menos que na semana anterior</item>
         <item quantity="other">%1$d capítulos a menos que na semana anterior</item>
+    </plurals>
+    <plurals name="titles_plural">
+        <item quantity="one">%d título</item>
+        <item quantity="many">%d títulos</item>
+        <item quantity="other">%d títulos</item>
+    </plurals>
+    <plurals name="migrate_n_titles">
+        <item quantity="one">Migrar %d título</item>
+        <item quantity="many">Migrar %d títulos</item>
+        <item quantity="other">Migrar %d títulos</item>
+    </plurals>
+    <plurals name="migrate_n_ready">
+        <item quantity="one">Migrar %d pronto</item>
+        <item quantity="many">Migrar %d prontos</item>
+        <item quantity="other">Migrar %d prontos</item>
     </plurals>
 </resources>

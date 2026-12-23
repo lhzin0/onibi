@@ -9,6 +9,7 @@ import android.graphics.Path
 import android.graphics.Rect
 import android.graphics.RectF
 import android.view.View
+import android.view.ViewGroup
 import android.view.ViewOutlineProvider
 import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroupAdapter
@@ -17,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import android.R as AR
 
 /** Puts the preferences on cards, one for each run of them between categories */
 @SuppressLint("RestrictedApi")
@@ -28,13 +30,20 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
         color = context.getResourceColor(R.attr.colorFloatingSurface)
     }
+    private val dividerPaint = Paint().apply {
+        color = context.getColorStateList(R.color.panel_card_surface).defaultColor
+        strokeWidth = 1f.dpToPx
+    }
     private val area = RectF()
+    private val titleBounds = Rect()
     private val path = Path()
 
     override fun getItemOffsets(outRect: Rect, view: View, parent: RecyclerView, state: RecyclerView.State) {
         val adapter = parent.preferences ?: return
         val position = parent.preferencePosition(view)
         if (position < 0) return
+        // Takes care of its own margins, such as to scroll up to the edges
+        if ((adapter.getItem(position) as? ComposePreference)?.isOnCard == false) return
         outRect.set(margin, 0, margin, 0)
         if (!adapter.isRow(position)) {
             view.clipToOutline = false
@@ -67,7 +76,25 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
                 Path.Direction.CW,
             )
             c.drawPath(path, paint)
+            if (adapter.isRow(position + 1)) c.drawDivider(child)
         }
+    }
+
+    /** Lines up with the text of the row, leaving its icon out */
+    private fun Canvas.drawDivider(row: View) {
+        val title = row.findViewById<View>(AR.id.title)?.takeIf { it.isLaidOut } ?: return
+        titleBounds.set(0, 0, title.width, 0)
+        (row as? ViewGroup)?.offsetDescendantRectToMyCoords(title, titleBounds)
+        val isLtr = row.layoutDirection == View.LAYOUT_DIRECTION_LTR
+        val startInset = if (isLtr) titleBounds.left else row.width - titleBounds.right
+        val y = row.bottom + row.translationY
+        drawRect(
+            row.left + (if (isLtr) startInset else margin).toFloat(),
+            y - dividerPaint.strokeWidth,
+            row.right - (if (isLtr) margin else startInset).toFloat(),
+            y,
+            dividerPaint,
+        )
     }
 
     /** They may come after something else, such as the header of the page */
@@ -83,7 +110,9 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
     }
 
     private fun PreferenceGroupAdapter.isRow(position: Int) =
-        position in 0 until itemCount && getItem(position).let { it != null && it !is PreferenceCategory }
+        position in 0 until itemCount && getItem(position).let {
+            it != null && it !is PreferenceCategory && (it as? ComposePreference)?.isOnCard != false
+        }
 
     private fun PreferenceGroupAdapter.hasTitle(position: Int) =
         position in 0 until itemCount && !getItem(position)?.title.isNullOrBlank()

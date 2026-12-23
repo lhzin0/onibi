@@ -97,8 +97,10 @@
         android:gravity="center"
         android:maxLines="4"
         android:text="@string/title"
+        android:letterSpacing="-0.01"
         android:textIsSelectable="false"
-        android:textSize="22sp"
+        android:textSize="24sp"
+        android:textStyle="bold"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/cover_card"
@@ -107,6 +109,7 @@
     <TextView
         android:id="@+id/manga_author"
         android:layout_height="wrap_content"
+        android:layout_marginTop="4dp"
         android:layout_width="wrap_content"
         app:layout_constrainedWidth="true"
         android:layout_marginEnd="24dp"
@@ -129,7 +132,6 @@
         android:layout_height="wrap_content"
         android:layout_width="wrap_content"
         app:layout_constrainedWidth="true"
-        android:layout_marginTop="4dp"
         android:layout_marginEnd="24dp"
         android:layout_marginStart="24dp"
         android:gravity="center"
@@ -148,6 +150,7 @@
         app:layout_constrainedWidth="true"
         android:layout_marginEnd="24dp"
         android:layout_marginStart="24dp"
+        android:layout_marginTop="2dp"
         android:gravity="center"
         android:ellipsize="end"
         android:maxLines="2"
@@ -191,56 +194,69 @@
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/favorite_button"
                 style="@style/Widget.Tachiyomi.Button.OutlinedButton.Icon"
+                android:layout_width="0dp"
+                android:layout_height="44dp"
+                android:layout_weight="1"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
+                android:maxLines="1"
                 android:text="@string/add_to_library"
-                app:icon="@drawable/ic_heart_outline_24dp" />
+                app:icon="@drawable/ic_heart_outline_24dp"
+                app:iconGravity="textStart" />
 
             <com.google.android.material.button.MaterialButton
                 android:id="@+id/track_button"
                 style="@style/Widget.Tachiyomi.Button.OutlinedButton.Icon"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:insetTop="0dp"
                 android:insetBottom="0dp"
                 android:layout_marginStart="8dp"
-                android:text="@string/tracking"
-                app:icon="@drawable/ic_sync_24dp" />
+                android:contentDescription="@string/tracking"
+                android:minWidth="0dp"
+                android:paddingStart="0dp"
+                android:paddingEnd="0dp"
+                app:icon="@drawable/ic_sync_24dp"
+                app:iconGravity="textStart"
+                app:iconPadding="0dp"
+                app:iconSize="22dp" />
 
             <ImageView
                 android:id="@+id/webview_button"
                 style="@style/Theme.Widget.CustomImageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_details_button"
                 android:contentDescription="@string/open_in_webview"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_open_in_webview_24dp"
                 android:tooltipText="@string/open_in_webview" />
 
             <ImageView
                 android:id="@+id/share_button"
                 style="@style/Theme.Widget.CustomImageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_details_button"
                 android:contentDescription="@string/share"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_share_24dp"
                 android:tooltipText="@string/share" />
 
             <ImageView
                 android:id="@+id/next_update_button"
                 style="@style/Theme.Widget.CustomImageButton"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="44dp"
+                android:layout_height="44dp"
                 android:layout_gravity="center"
                 android:layout_marginStart="8dp"
                 android:background="@drawable/bg_details_button"
                 android:contentDescription="@string/pref_library_update_smart_update"
-                android:padding="8dp"
+                android:padding="11dp"
                 android:src="@drawable/ic_hourglass_empty_24dp"
                 android:tooltipText="@string/pref_library_update_smart_update" />
         </LinearLayout>
@@ -296,7 +312,10 @@
         android:layout_height="wrap_content"
         android:layout_marginEnd="12dp"
         android:drawableEnd="@drawable/ic_expand_more_24dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
         android:minWidth="0dp"
+        android:minHeight="40dp"
         android:paddingStart="0dp"
         android:paddingEnd="0dp"
         android:text="@string/more"
@@ -343,6 +362,9 @@
         android:text="@string/less"
         android:textAlignment="textEnd"
         android:drawableEnd="@drawable/ic_expand_less_24dp"
+        android:insetTop="0dp"
+        android:insetBottom="0dp"
+        android:minHeight="40dp"
         android:paddingStart="0dp"
         android:paddingEnd="0dp"
         app:drawableTint="?colorSecondary"
@@ -418,7 +440,7 @@
         android:layout_width="match_parent"
         android:layout_height="1dp"
         android:layout_marginTop="12dp"
-        android:background="@color/strong_divider"
+        android:background="@null"
         app:layout_constraintTop_toBottomOf="@id/start_reading_button" />
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -515,7 +537,7 @@
         android:id="@+id/related_divider_bottom"
         android:layout_width="match_parent"
         android:layout_height="1dp"
-        android:background="@color/strong_divider"
+        android:background="@null"
         app:layout_constraintTop_toBottomOf="@id/related_manga_bottom" />
 
     <androidx.constraintlayout.widget.Group
@@ -528,7 +550,6 @@
         android:id="@+id/chapter_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginTop="12dp"
         android:background="@drawable/list_item_selector_transparent"
         android:tooltipText="@string/sort_and_filter"
         app:layout_constraintEnd_toEndOf="parent"
@@ -569,7 +590,7 @@
             android:id="@+id/filter_button"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginEnd="12dp"
+            android:layout_marginEnd="10dp"
             android:background="@null"
             android:padding="5dp"
             android:contentDescription="@string/sort_and_filter"

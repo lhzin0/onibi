@@ -1,20 +1,26 @@
 package yokai.presentation.reader
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.Cloud
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Warning
+import androidx.compose.material3.Button
 import androidx.compose.material3.CardColors
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -23,13 +29,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedCard
 import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.Placeholder
 import androidx.compose.ui.text.PlaceholderVerticalAlign
 import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -38,7 +49,9 @@ import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
+import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.viewer.missingChapterCount
+import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import kotlinx.collections.immutable.persistentMapOf
 import yokai.i18n.MR
@@ -50,6 +63,8 @@ fun ChapterTransition(
     transition: ChapterTransition,
     currChapterDownloaded: Boolean,
     goingToChapterDownloaded: Boolean,
+    onReadNext: () -> Unit,
+    onBackToManga: () -> Unit,
 ) {
     val currChapter = transition.from.chapter
     val goingToChapter = transition.to?.chapter
@@ -72,20 +87,158 @@ fun ChapterTransition(
             }
 
             is ChapterTransition.Next -> {
-                TransitionText(
+                ChapterEnd(
                     manga = manga,
-                    topLabel = stringResource(MR.strings.finished_chapter),
-                    topChapter = currChapter,
-                    topChapterDownloaded = currChapterDownloaded,
-                    bottomLabel = stringResource(MR.strings.next_title),
-                    bottomChapter = goingToChapter,
-                    bottomChapterDownloaded = goingToChapterDownloaded,
-                    fallbackLabel = stringResource(MR.strings.theres_no_next_chapter),
+                    finished = currChapter,
+                    next = transition.to,
+                    isNextDownloaded = goingToChapterDownloaded,
                     chapterGap = chapterGap,
+                    onReadNext = onReadNext,
+                    onBackToManga = onBackToManga,
                 )
             }
         }
     }
+}
+
+@Composable
+private fun ChapterEnd(
+    manga: Manga,
+    finished: Chapter,
+    next: ReaderChapter?,
+    isNextDownloaded: Boolean,
+    chapterGap: Int,
+    onReadNext: () -> Unit,
+    onBackToManga: () -> Unit,
+) {
+    Column(
+        modifier = Modifier
+            .widthIn(max = 400.dp)
+            .fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Icon(
+            imageVector = Icons.Filled.Check,
+            contentDescription = null,
+            modifier = Modifier
+                .size(64.dp)
+                .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f), CircleShape)
+                .padding(18.dp),
+            tint = MaterialTheme.colorScheme.primary,
+        )
+        Text(
+            text = if (finished.isRecognizedNumber) {
+                stringResource(MR.strings.chapter_x_finished, finished.numberText)
+            } else {
+                finished.name
+            },
+            modifier = Modifier
+                .padding(top = 16.dp)
+                .secondaryItemAlpha(),
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(VerticalSpacerSize + 8.dp))
+        if (next == null) {
+            Text(
+                text = stringResource(MR.strings.last_chapter_read),
+                fontWeight = FontWeight.Bold,
+                style = MaterialTheme.typography.headlineSmall,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                text = stringResource(MR.strings.theres_no_next_chapter),
+                modifier = Modifier.secondaryItemAlpha(),
+                textAlign = TextAlign.Center,
+            )
+        } else {
+            NextChapter(manga, next, isNextDownloaded)
+            if (chapterGap > 0) {
+                ChapterGapWarning(gapCount = chapterGap, modifier = Modifier.padding(top = 16.dp))
+            }
+            Button(
+                onClick = onReadNext,
+                modifier = Modifier
+                    .padding(top = VerticalSpacerSize)
+                    .fillMaxWidth()
+                    .heightIn(min = 52.dp),
+            ) {
+                Text(
+                    text = if (next.chapter.isRecognizedNumber) {
+                        stringResource(MR.strings.read_chapter_x, next.chapter.numberText)
+                    } else {
+                        stringResource(MR.strings.read_chapter_button)
+                    },
+                )
+            }
+        }
+        TextButton(onClick = onBackToManga, modifier = Modifier.padding(top = 8.dp)) {
+            Text(text = stringResource(MR.strings.back_to_series))
+        }
+    }
+}
+
+@Composable
+private fun NextChapter(manga: Manga, next: ReaderChapter, isDownloaded: Boolean) {
+    val chapter = next.chapter
+    val state by next.stateFlow.collectAsState()
+    val name = chapter.preferredChapterName(manga)
+    val title = if (chapter.isRecognizedNumber) stringResource(MR.strings.chapter_, chapter.numberText) else name
+
+    Text(
+        text = stringResource(MR.strings.up_next),
+        modifier = Modifier.secondaryItemAlpha(),
+    )
+    Text(
+        text = title,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.headlineSmall,
+        maxLines = 3,
+        overflow = TextOverflow.Ellipsis,
+        textAlign = TextAlign.Center,
+    )
+    if (chapter.isRecognizedNumber) {
+        nameWithoutNumber(name, chapter.numberText)?.let {
+            Text(
+                text = it,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.bodyLarge,
+            )
+        }
+    }
+    val details = listOfNotNull(
+        (state as? ReaderChapter.State.Loaded)?.pages?.size?.let {
+            pluralStringResource(MR.plurals.pages_plural, quantity = it, it)
+        },
+        when {
+            isDownloaded -> stringResource(MR.strings.downloaded)
+            state is ReaderChapter.State.Loaded -> stringResource(MR.strings.pages_already_loaded)
+            else -> null
+        },
+        chapter.scanlator?.takeIf { it.isNotBlank() },
+    )
+    if (details.isNotEmpty()) {
+        Text(
+            text = details.joinToString(" • "),
+            modifier = Modifier
+                .padding(top = 6.dp)
+                .secondaryItemAlpha(),
+            textAlign = TextAlign.Center,
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+private val Chapter.numberText get() = ChapterUtil.formatChapterNumber(chapter_number.toDouble())
+
+/** What's left of a chapter's [name] once its [number] is told apart: "Ch. 54 - Low tide" is "Low tide" */
+internal fun nameWithoutNumber(name: String, number: String): String? {
+    val prefix = Regex(
+        """^\s*(vol(ume)?\.?\s*[\d.]+\s*)?(\p{L}+\.?\s*)?#?0*${Regex.escape(number)}(?![\d.]*\d)\s*[-–—:·.]*\s*""",
+        RegexOption.IGNORE_CASE,
+    )
+    return name.replaceFirst(prefix, "").takeIf { it.isNotBlank() }
 }
 
 @Composable

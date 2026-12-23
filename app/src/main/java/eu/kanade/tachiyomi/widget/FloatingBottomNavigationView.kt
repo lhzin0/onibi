@@ -2,11 +2,13 @@ package eu.kanade.tachiyomi.widget
 
 import android.animation.ValueAnimator
 import android.content.Context
-import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Outline
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.InsetDrawable
+import android.graphics.drawable.StateListDrawable
 import android.os.Build
 import android.util.AttributeSet
 import android.view.MotionEvent
@@ -20,6 +22,7 @@ import com.google.android.material.bottomnavigation.BottomNavigationView
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlin.math.max
+import android.R as AR
 
 /**
  * Bottom navigation drawn as a floating capsule of frosted glass.
@@ -136,7 +139,16 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
     init {
         background = null
         elevation = 6f.dpToPx
-        itemActiveIndicatorColor = ColorStateList.valueOf(context.floatingIndicatorColor())
+        // The one of the library only goes behind the icon
+        isItemActiveIndicatorEnabled = false
+        val selection = GradientDrawable().apply {
+            cornerRadius = 28f.dpToPx
+            setColor(context.floatingIndicatorColor())
+        }
+        itemBackground = StateListDrawable().apply {
+            addState(intArrayOf(AR.attr.state_checked), InsetDrawable(selection, 5.dpToPx))
+        }
+        useFloatingSelectionColors()
         updatePadding(left = sideMargin, right = sideMargin, bottom = bottomMargin)
         outlineProvider = object : ViewOutlineProvider() {
             override fun getOutline(view: View, outline: Outline) {

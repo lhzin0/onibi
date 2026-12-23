@@ -13,15 +13,20 @@ class ThemesTest {
     }
 
     @Test
+    fun `theme of a chosen color has none either because its controls are tinted already`() {
+        assertNull(Themes.CUSTOM.tintedControlsOverlay())
+    }
+
+    @Test
     fun `every other theme has a tinted controls overlay`() {
-        Themes.entries.filter { it != Themes.MONET }.forEach {
+        Themes.entries.filterNot { it.isDynamic }.forEach {
             assertNotNull(it.tintedControlsOverlay(), "${it.name} is missing an overlay")
         }
     }
 
     @Test
     fun `every theme with its own palette gets its own overlay`() {
-        val own = Themes.entries.filter { it != Themes.MONET }
+        val own = Themes.entries.filterNot { it.isDynamic }
         val overlays = own.map { it.tintedControlsOverlay() }
 
         assertEquals(own.size, overlays.toSet().size)

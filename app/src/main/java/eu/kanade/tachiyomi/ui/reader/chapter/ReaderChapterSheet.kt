@@ -28,6 +28,7 @@ import yokai.i18n.MR
 import yokai.util.lang.getString
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.roundToInt
 
 class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
@@ -50,7 +51,9 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
     fun setup(activity: ReaderActivity) {
         viewModel = activity.viewModel
         sheetBehavior = BottomSheetBehavior.from(this)
-        binding.chaptersButton.setOnClickListener {
+        val bar = activity.binding.readerBar
+        binding.close.setOnClickListener { sheetBehavior?.collapse() }
+        bar.chaptersButton.setOnClickListener {
             if (sheetBehavior.isExpanded()) {
                 sheetBehavior?.collapse()
             } else {
@@ -59,7 +62,9 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         }
 
         post {
-            binding.chapterRecycler.alpha = if (sheetBehavior.isExpanded()) 1f else 0f
+            setOpenFraction(if (sheetBehavior.isExpanded()) 1f else 0f)
+            bar.chaptersButton.isSelected = sheetBehavior.isExpanded()
+            bar.root.isInvisible = sheetBehavior?.state == BottomSheetBehavior.STATE_HIDDEN
             binding.chapterRecycler.isClickable = sheetBehavior.isExpanded()
             binding.chapterRecycler.isFocusable = sheetBehavior.isExpanded()
             val canShowNav = viewModel.getCurrentChapter()?.pages?.size ?: 1 > 1
@@ -72,11 +77,12 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
             object : BottomSheetBehavior.BottomSheetCallback() {
                 override fun onSlide(bottomSheet: View, progress: Float) {
                     binding.root.isVisible = true
-                    binding.pill.alpha = (1 - max(0f, progress)) * 0.25f
-                    val trueProgress = max(progress, 0f)
+                    bar.root.isVisible = true
+                    // The icons stay in their place as the list opens, and leave along with the panel
+                    bar.root.translationY = max(-progress, 0f) * (sheetBehavior?.peekHeight ?: 0)
                     activity.binding.readerNav.root.alpha = (1 - abs(progress)).coerceIn(0f, 1f)
                     activity.binding.readerPanel.setReveal(progress)
-                    binding.chapterRecycler.alpha = trueProgress
+                    setOpenFraction(max(progress, 0f))
                     if (lastScale != 1f && scaleY != 1f) {
                         val scaleProgress = ((1f - progress) * (1f - lastScale)) + lastScale
                         scaleX = scaleProgress
@@ -96,8 +102,12 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
 
                         BottomSheetBehavior.STATE_HIDDEN -> activity.binding.readerPanel.setReveal(-1f)
                     }
+                    bar.root.isInvisible = state == BottomSheetBehavior.STATE_HIDDEN
+                    bar.chaptersButton.isSelected = state == BottomSheetBehavior.STATE_EXPANDED
                     if (state == BottomSheetBehavior.STATE_COLLAPSED) {
                         sheetBehavior?.isHideable = false
+                        bar.root.translationY = 0f
+                        setOpenFraction(0f)
                         (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
                             adapter?.getPosition(viewModel.getCurrentChapter()?.chapter?.id ?: 0L)
                                 ?: 0,
@@ -109,6 +119,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                         activity.binding.readerNav.root.alpha = 1f
                     }
                     if (state == BottomSheetBehavior.STATE_DRAGGING || state == BottomSheetBehavior.STATE_SETTLING) {
+                        showProgress()
                         if (canShowNav) {
                             activity.binding.readerNav.root.isVisible = true
                         }
@@ -118,7 +129,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                             activity.binding.readerNav.root.isInvisible = true
                         }
                         activity.binding.readerNav.root.alpha = 0f
-                        binding.chapterRecycler.alpha = 1f
+                        setOpenFraction(1f)
                     }
                     if (state == BottomSheetBehavior.STATE_HIDDEN) {
                         activity.binding.readerNav.root.alpha = 0f
@@ -234,6 +245,24 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         refreshList()
     }
 
+    private fun setOpenFraction(fraction: Float) {
+        binding.header.alpha = fraction
+        binding.chapterRecycler.alpha = fraction
+        binding.barDivider.alpha = fraction
+    }
+
+    /** Updates the page of the current chapter, which changes without the list being loaded again */
+    private fun showProgress() {
+        val position = itemAdapter.adapterItems.indexOfFirst { it.isCurrent }
+        val item = itemAdapter.adapterItems.getOrNull(position) ?: return
+        val slider = (context as? ReaderActivity)?.binding?.readerNav?.pageSeekbar ?: return
+        val total = viewModel.getCurrentChapter()?.pages?.size
+        val text = total?.let { context.getString(MR.strings.page_x_of_y, slider.value.roundToInt() + 1, it) }
+        if (item.progressText == text) return
+        item.progressText = text
+        adapter?.notifyItemChanged(position)
+    }
+
     fun resetChapter() {
         val itemView = (
             binding.chapterRecycler.findViewHolderForAdapterPosition(
@@ -251,6 +280,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
             selectedChapterId = chapters.find { it.isCurrent }?.chapter?.id ?: -1L
             itemAdapter.clear()
             itemAdapter.add(chapters)
+            showProgress()
 
             (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
                 adapter?.getPosition(viewModel.getCurrentChapter()?.chapter?.id ?: 0L) ?: 0,

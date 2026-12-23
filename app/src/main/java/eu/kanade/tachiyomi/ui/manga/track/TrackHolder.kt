@@ -1,21 +1,15 @@
 package eu.kanade.tachiyomi.ui.manga.track
 
 import android.annotation.SuppressLint
-import android.content.res.ColorStateList
 import android.view.View
-import androidx.constraintlayout.widget.ConstraintLayout
+import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
-import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePaddingRelative
-import androidx.core.widget.TextViewCompat
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.customListsSet
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.TrackItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseViewHolder
-import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.setText
 import uy.kohesive.injekt.injectLazy
@@ -37,19 +31,43 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         binding.logoContainer.setOnClickListener { listener.onLogoClick(bindingAdapterPosition) }
         binding.addTracking.setOnClickListener { listener.onTitleClick(bindingAdapterPosition) }
         binding.addTrackingPrivate.setOnClickListener { listener.onWantPrivateToggleClick(bindingAdapterPosition) }
-        binding.trackTitle.setOnClickListener { listener.onTitleClick(bindingAdapterPosition) }
-        binding.trackTitle.setOnLongClickListener {
+        binding.titleContainer.setOnClickListener { listener.onTitleClick(bindingAdapterPosition) }
+        binding.titleContainer.setOnLongClickListener {
             listener.onTitleLongClick(bindingAdapterPosition)
             true
         }
-        binding.trackRemove.setOnClickListener { listener.onRemoveClick(bindingAdapterPosition) }
-        binding.trackPrivateToggle.setOnClickListener { listener.onTogglePrivateClick(bindingAdapterPosition) }
-        binding.trackStatus.setOnClickListener { listener.onStatusClick(bindingAdapterPosition) }
-        binding.trackChapters.setOnClickListener { listener.onChaptersClick(bindingAdapterPosition) }
+        binding.trackMenu.setOnClickListener { showMenu(listener) }
+        binding.statusContainer.setOnClickListener { listener.onStatusClick(bindingAdapterPosition) }
+        binding.chaptersContainer.setOnClickListener { listener.onChaptersClick(bindingAdapterPosition) }
         binding.scoreContainer.setOnClickListener { listener.onScoreClick(bindingAdapterPosition) }
-        binding.trackStartDate.setOnClickListener { listener.onStartDateClick(it, bindingAdapterPosition) }
-        binding.trackFinishDate.setOnClickListener { listener.onFinishDateClick(it, bindingAdapterPosition) }
-        binding.trackCustomLists.setOnClickListener { listener.onCustomListsClick(bindingAdapterPosition) }
+        binding.startContainer.setOnClickListener { listener.onStartDateClick(it, bindingAdapterPosition) }
+        binding.finishContainer.setOnClickListener { listener.onFinishDateClick(it, bindingAdapterPosition) }
+        binding.listsContainer.setOnClickListener { listener.onCustomListsClick(bindingAdapterPosition) }
+    }
+
+    private var isPrivate: Boolean? = null
+
+    private fun showMenu(listener: TrackAdapter.OnClickListener) {
+        val context = itemView.context
+        PopupMenu(context, binding.trackMenu).apply {
+            menu.add(context.getString(MR.strings.open_in_browser)).setOnMenuItemClickListener {
+                listener.onLogoClick(bindingAdapterPosition)
+                true
+            }
+            isPrivate?.let { isPrivate ->
+                menu.add(context.getString(MR.strings.track_privately)).apply {
+                    isCheckable = true
+                    isChecked = isPrivate
+                }.setOnMenuItemClickListener {
+                    listener.onTogglePrivateClick(bindingAdapterPosition)
+                    true
+                }
+            }
+            menu.add(context.getString(MR.strings.remove_tracking)).setOnMenuItemClickListener {
+                listener.onRemoveClick(bindingAdapterPosition)
+                true
+            }
+        }.show()
     }
 
     @SuppressLint("SetTextI18n")
@@ -57,13 +75,14 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         val track = item.track
         binding.trackLogo.setImageResource(item.service.getLogo())
         val bgColor = ColorUtils.setAlphaComponent(item.service.getLogoColor(), 255)
-        binding.logoContainer.setBackgroundColor(bgColor)
-        binding.logoContainer.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            bottomToBottom = if (track != null) binding.divider.id else binding.trackDetails.id
-        }
+        binding.logoContainer.setCardBackgroundColor(bgColor)
         val serviceName = binding.trackLogo.context.getString(item.service.nameRes())
         binding.trackLogo.contentDescription = serviceName
-        binding.trackGroup.isVisible = track != null
+        binding.serviceName.text = serviceName
+        binding.trackTitle.isVisible = track != null
+        binding.trackMenu.isVisible = track != null
+        binding.subTrackingLayout.isVisible = track != null
+        isPrivate = track?.private.takeIf { item.service.supportsPrivateTracking }
         binding.addTracking.isVisible = track == null
         binding.addTrackingPrivate.isVisible = track == null && item.service.supportsPrivateTracking
         binding.addTrackingPrivate.setImageResource(
@@ -71,13 +90,6 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         )
         if (track != null) {
             binding.trackTitle.text = track.title
-            binding.trackPrivateToggle.isVisible = item.service.supportsPrivateTracking
-            binding.trackPrivateToggle.setImageResource(
-                if (track.private) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-            )
-            binding.trackTitle.updatePaddingRelative(
-                end = if (item.service.supportsPrivateTracking) 76.dpToPx else 44.dpToPx,
-            )
             with(binding.trackChapters) {
                 text = when {
                     track.total_chapters > 0L && track.last_chapter_read.toLong() == track.total_chapters -> context.getString(
@@ -85,15 +97,12 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
                     )
 
                     track.total_chapters > 0L -> context.getString(
-                        MR.strings.chapter_x_of_y,
+                        MR.strings.x_of_y,
                         track.last_chapter_read.toInt(),
                         track.total_chapters,
                     )
 
-                    track.last_chapter_read > 0 -> context.getString(
-                        MR.strings.chapter_,
-                        track.last_chapter_read.toInt().toString(),
-                    )
+                    track.last_chapter_read > 0 -> track.last_chapter_read.toInt().toString()
 
                     else -> context.getString(MR.strings.not_started)
                 }
@@ -111,36 +120,22 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
             val supportsScoring = item.service.getScoreList().isNotEmpty()
             if (supportsScoring) {
                 with(binding.trackScore) {
-                    text =
-                        if (track.score == 0f) {
-                            binding.trackScore.context.getString(MR.strings.score)
-                        } else {
-                            item.service.displayScore(track)
-                        }
-                    setCompoundDrawablesWithIntrinsicBounds(
-                        0,
-                        0,
-                        starIcon(track),
-                        0,
-                    )
+                    text = if (track.score == 0f) NOT_SET else item.service.displayScore(track)
                     setTextColor(enabledTextColor(track.score != 0f))
-                    TextViewCompat.setCompoundDrawableTintList(
-                        this,
-                        ColorStateList.valueOf(enabledTextColor(track.score != 0f)),
-                    )
                 }
             }
             binding.scoreContainer.isVisible = supportsScoring
-            binding.vertDivider2.isVisible = supportsScoring
 
-            binding.dateGroup.isVisible = item.service.supportsReadingDates
+            binding.secondRow.isVisible = item.service.supportsReadingDates || item.service.supportsCustomLists
+            binding.startContainer.isVisible = item.service.supportsReadingDates
+            binding.finishContainer.isVisible = item.service.supportsReadingDates
             if (item.service.supportsReadingDates) {
                 with(binding.trackStartDate) {
                     text =
                         if (track.started_reading_date != 0L) {
                             dateFormat.format(track.started_reading_date)
                         } else {
-                            context.getString(MR.strings.started_reading_date)
+                            NOT_SET
                         }
                     setTextColor(enabledTextColor(track.started_reading_date != 0L))
                 }
@@ -149,20 +144,20 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
                         if (track.finished_reading_date != 0L) {
                             dateFormat.format(track.finished_reading_date)
                         } else {
-                            context.getString(MR.strings.finished_reading_date)
+                            NOT_SET
                         }
                     setTextColor(enabledTextColor(track.finished_reading_date != 0L))
                 }
             }
 
-            binding.customListsGroup.isVisible = item.service.supportsCustomLists
+            binding.listsContainer.isVisible = item.service.supportsCustomLists
             if (item.service.supportsCustomLists) {
                 val lists = track.customListsSet()
                 with(binding.trackCustomLists) {
                     text = if (lists.isNotEmpty()) {
                         lists.joinToString(", ")
                     } else {
-                        context.getString(MR.strings.custom_lists)
+                        NOT_SET
                     }
                     setTextColor(enabledTextColor(lists.isNotEmpty()))
                 }
@@ -180,16 +175,12 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         )
     }
 
-    private fun starIcon(track: Track): Int {
-        return if (track.score == 0f || binding.trackScore.text.toString().toFloatOrNull() != null) {
-            R.drawable.ic_star_12dp
-        } else {
-            0
-        }
-    }
-
     fun setProgress(enabled: Boolean) {
         binding.progress.isVisible = enabled
         binding.trackLogo.isVisible = !enabled
+    }
+
+    private companion object {
+        const val NOT_SET = "–"
     }
 }

@@ -396,6 +396,37 @@
         <item name="colorSecondaryContainer">@color/secondary_container</item>
         <item name="colorSurfaceContainer">?colorPrimaryVariant</item>
     </style>
+    <!-- Its colours are replaced at runtime, see CustomColors.kt -->
+    <style name="Theme.Tachiyomi.Custom">
+        <item name="colorFloatingSurface">@color/custom_floating_surface</item>
+        <item name="colorPrimary">@color/material_personalized_color_primary</item>
+        <item name="colorOnPrimary">@color/material_personalized_color_on_primary</item>
+        <item name="colorPrimaryInverse">@color/material_personalized_color_primary_inverse</item>
+        <item name="colorPrimaryVariant">@color/material_personalized_color_surface_container</item>
+        <item name="colorSecondary">@color/material_personalized_color_primary</item>
+        <item name="colorSecondaryVariant">@color/material_personalized_color_primary</item>
+        <item name="colorOnSecondary">@color/material_personalized_color_on_primary</item>
+        <item name="colorControlHighlight">@color/secondary_highlight</item>
+        <item name="colorTertiary">@color/material_personalized_color_tertiary</item>
+        <item name="colorOnTertiary">@color/material_personalized_color_on_tertiary</item>
+        <item name="colorSurface">@color/material_personalized_color_surface</item>
+        <item name="colorOnSurface">@color/material_personalized_color_on_surface</item>
+        <item name="colorOnSurfaceVariant">@color/material_personalized_color_on_surface_variant</item>
+        <item name="background">@color/material_personalized_color_surface</item>
+        <item name="colorOnBackground">@color/material_personalized_color_on_surface</item>
+        <item name="colorPrimaryContainer">@color/material_personalized_color_primary_container</item>
+        <item name="colorOnPrimaryContainer">@color/material_personalized_color_on_primary_container</item>
+        <item name="colorSecondaryContainer">@color/material_personalized_color_secondary_container</item>
+        <item name="colorOnSecondaryContainer">@color/material_personalized_color_on_secondary_container</item>
+        <item name="colorOutline">@color/material_personalized_color_outline</item>
+        <item name="colorOutlineVariant">@color/material_personalized_color_outline_variant</item>
+        <item name="colorSurfaceContainer">@color/material_personalized_color_surface_container</item>
+        <item name="colorSurfaceContainerLowest">@color/material_personalized_color_surface_container_lowest</item>
+        <item name="colorSurfaceContainerLow">@color/material_personalized_color_surface_container_low</item>
+        <item name="colorSurfaceContainerHigh">@color/material_personalized_color_surface_container_high</item>
+        <item name="colorSurfaceContainerHighest">@color/material_personalized_color_surface_container_highest</item>
+    </style>
+
     <style name="Theme.Tachiyomi.Monet">
         <item name="colorPrimaryContainer">@color/primary_container</item>
         <item name="colorSecondaryContainer">@color/secondary_container</item>

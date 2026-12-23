@@ -80,7 +80,7 @@ class ManageFilterItem(val char: Char) : AbstractFlexibleItem<ManageFilterItem.H
 
         private val binding = CategoriesItemBinding.bind(view)
         init {
-            binding.image.isVisible = false
+            binding.subtitle.isVisible = false
             binding.editButton.isVisible = false
             binding.editText.isVisible = false
             setDragHandleView(binding.reorder)

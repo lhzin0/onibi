@@ -3,12 +3,16 @@ package eu.kanade.tachiyomi.ui.source.globalsearch
 import android.graphics.Color
 import android.graphics.drawable.RippleDrawable
 import android.view.View
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.LocalCoverRevealed
+import eu.kanade.tachiyomi.data.coil.isCoverHidden
+import eu.kanade.tachiyomi.data.coil.revealCoverOnHold
 import eu.kanade.tachiyomi.databinding.SourceGlobalSearchControllerCardItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
@@ -33,6 +37,7 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
     // to a different item already. Coil's Compose integration scopes the request to composition
     // state instead, sidestepping that race entirely.
     private var cover by mutableStateOf(MangaCover(0L, 0L, "", 0L, false))
+    private var isRevealed by mutableStateOf(false)
 
     init {
         binding.itemImage.setContent {
@@ -40,7 +45,9 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
                 // A blank thumbnail_url (initial state / not fetched yet) is not "broken" -
                 // don't hand it to Coil at all, or it fails the request and renders the
                 // error/broken-image placeholder instead of the neutral loading one.
-                MangaCoverComposable(data = cover.takeIf { it.url.isNotBlank() })
+                CompositionLocalProvider(LocalCoverRevealed provides isRevealed) {
+                    MangaCoverComposable(data = cover.takeIf { it.url.isNotBlank() })
+                }
             }
         }
 
@@ -65,10 +72,13 @@ class GlobalSearchMangaHolder(view: View, adapter: GlobalSearchCardAdapter) :
         binding.duplicateButton.setCardBackgroundColor(
             ColorUtils.blendARGB(itemView.context.getResourceColor(R.attr.colorSecondary), Color.WHITE, 0.5f),
         )
-        itemView.setOnLongClickListener {
-            adapter.mangaClickListener.onMangaLongClick(flexibleAdapterPosition, adapter)
-            true
-        }
+        itemView.revealCoverOnHold(
+            isHidden = { isCoverHidden(cover.sourceId) },
+            onLongClick = {
+                adapter.mangaClickListener.onMangaLongClick(flexibleAdapterPosition, adapter)
+                true
+            },
+        ) { isRevealed = it }
         setCards(adapter.showOutlines, binding.card, binding.favoriteButton)
         setCards(adapter.showOutlines, binding.card, binding.duplicateButton)
     }

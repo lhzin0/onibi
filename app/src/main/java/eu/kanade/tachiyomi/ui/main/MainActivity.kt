@@ -24,9 +24,11 @@ import android.view.MotionEvent
 import android.view.VelocityTracker
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.Window
 import android.view.WindowManager
 import android.view.animation.DecelerateInterpolator
+import android.view.animation.PathInterpolator
 import androidx.activity.BackEventCompat
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
@@ -89,6 +91,7 @@ import eu.kanade.tachiyomi.source.isIncognitoModeForSource
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
+import eu.kanade.tachiyomi.ui.base.TAB_BAR_HEIGHT
 import eu.kanade.tachiyomi.ui.base.activity.BaseActivity
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
@@ -143,6 +146,7 @@ import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeInTransaction
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.drop
@@ -201,6 +205,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     private val isUpdaterEnabled = BuildConfig.INCLUDE_UPDATER
     private var tabAnimation: ValueAnimator? = null
     private var searchBarAnimation: ValueAnimator? = null
+    private var searchBarGlide: ValueAnimator? = null
+
+    val rootBindings by lazy {
+        RootBindings(this) { router.backstack.lastOrNull()?.controller?.mainRecyclerView }
+    }
     private var overflowDialog: Dialog? = null
     var currentToolbar: Toolbar? = null
     var ogWidth: Int = Int.MAX_VALUE
@@ -274,7 +283,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     fun bigToolbarHeight(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean): Int {
         return if (!includeLargeToolbar || !binding.appBar.useLargeToolbar) {
-            toolbarHeight + if (includeTabs) 48.dpToPx else 0
+            toolbarHeight + if (includeTabs) TAB_BAR_HEIGHT.dpToPx else 0
         } else {
             binding.appBar.getEstimatedLayout(includeSearchToolbar, includeTabs, includeLargeToolbar)
         }
@@ -550,9 +559,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
         setNavBarColor(content.rootWindowInsetsCompat)
         binding.appBar.mainActivity = this
+        binding.mainTabs.useFloatingSelectionColors(isStrong = false)
         binding.bottomNav?.backdropSource = binding.controllerContainer
         binding.toolbar.backdropSource = binding.controllerContainer
         binding.cardView.backdropSource = binding.controllerContainer
+        binding.tabsCard.backdropSource = binding.controllerContainer
         nav.isVisible = false
         content.doOnApplyWindowInsetsCompat { v, insets, _ ->
             setNavBarColor(insets)
@@ -667,6 +678,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         binding.searchToolbar.searchItem?.setOnActionExpandListener(
             object : MenuItem.OnActionExpandListener {
                 override fun onMenuItemActionExpand(item: MenuItem): Boolean {
+                    glideSearchBar()
                     val controller = router.backstack.lastOrNull()?.controller
                     binding.appBar.compactSearchMode =
                         binding.appBar.useLargeToolbar && resources.configuration.screenHeightDp < 600
@@ -686,6 +698,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 }
 
                 override fun onMenuItemActionCollapse(item: MenuItem): Boolean {
+                    glideSearchBar()
                     val controller = router.backstack.lastOrNull()?.controller
                     binding.appBar.compactSearchMode = false
                     controller?.mainRecyclerView?.requestApplyInsets()
@@ -770,6 +783,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     backVelocity = 0f
                     showDLQueueTutorial()
                     updateIncognitoBadge(to)
+                    if (router.backstackSize == 1 && this@MainActivity !is SearchActivity) rootBindings.prepare()
                     if (!(from is DialogController || to is DialogController) && from != null) {
                         from.view?.alpha = 0f
                     }
@@ -926,6 +940,41 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             binding.searchToolbar.navigationIcon = if (!show || onRoot) searchDrawable else backDrawable
         }
         binding.searchToolbar.title = searchTitle
+    }
+
+    /**
+     * Takes the search bar from where it is to wherever it ends up as the search opens or closes,
+     * since the app bar jumps between both. The end may still change during the first frames.
+     */
+    private fun glideSearchBar() {
+        val bar = binding.cardFrame
+        searchBarGlide?.cancel()
+        if (!bar.isShown || !bar.isLaidOut || !binding.appBar.useLargeToolbar) return
+        val location = IntArray(2)
+        fun currentY(): Int {
+            bar.getLocationInWindow(location)
+            return location[1]
+        }
+        val startY = currentY()
+        var remaining = 1f
+        val preDrawListener = ViewTreeObserver.OnPreDrawListener {
+            bar.translationY = (startY - (currentY() - bar.translationY)) * remaining
+            true
+        }
+        searchBarGlide = ValueAnimator.ofFloat(1f, 0f).apply {
+            duration = SEARCH_GLIDE_DURATION
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener {
+                remaining = it.animatedValue as Float
+                bar.invalidate()
+            }
+            doOnEnd {
+                bar.viewTreeObserver.removeOnPreDrawListener(preDrawListener)
+                bar.translationY = 0f
+            }
+            bar.viewTreeObserver.addOnPreDrawListener(preDrawListener)
+            start()
+        }
     }
 
     private fun setSearchTBLongClick() {
@@ -1815,6 +1864,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
         private const val SWIPE_THRESHOLD = 100
         private const val SWIPE_VELOCITY_THRESHOLD = 100
+        private const val SEARCH_GLIDE_DURATION = 260L
 
         // Shortcut actions
         const val SHORTCUT_LIBRARY = "eu.kanade.tachiyomi.SHOW_LIBRARY"

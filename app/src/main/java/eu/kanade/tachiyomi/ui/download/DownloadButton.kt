@@ -44,6 +44,11 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
     private val downloadDrawable by lazy {
         ContextCompat.getDrawable(context, R.drawable.ic_arrow_downward_24dp)?.mutate()
     }
+    private val notDownloadedDrawable by lazy {
+        ContextCompat.getDrawable(context, R.drawable.ic_download_line_24dp)?.mutate()?.apply {
+            setTintList(context.getColorStateList(R.color.panel_secondary_text))
+        }
+    }
     private val checkDrawable by lazy {
         ContextCompat.getDrawable(context, R.drawable.ic_check_24dp)?.mutate()
     }
@@ -85,12 +90,10 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
             }
 
             Download.State.NOT_DOWNLOADED -> {
-                binding.downloadBorder.isVisible = true
+                binding.downloadBorder.isVisible = false
                 binding.downloadProgress.isVisible = false
                 binding.downloadProgressIndeterminate.isVisible = false
-                binding.downloadBorder.setImageDrawable(borderCircle)
-                binding.downloadBorder.drawable.setTint(activeColor)
-                binding.downloadIcon.drawable.setTint(activeColor)
+                binding.downloadIcon.setImageDrawable(notDownloadedDrawable)
             }
 
             Download.State.QUEUE -> {

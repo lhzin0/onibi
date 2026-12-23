@@ -76,7 +76,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
             extension.name
         }
         binding.version.text = listOfNotNull(language.takeIf { date == null }, extension.versionName, date)
-            .joinToString(" • ")
+            .joinToString(" · ")
         val context = itemView.context
         val errorColor = context.getResourceColor(R.attr.colorError)
         val secondaryColor = context.getColorStateList(R.color.panel_secondary_text).defaultColor
@@ -102,7 +102,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         binding.warning.isVisible = warnings.isNotEmpty()
         binding.warning.text = buildSpannedString {
             warnings.forEachIndexed { index, (text, textColor) ->
-                if (index > 0) color(secondaryColor) { append(" • ") }
+                if (index > 0) color(secondaryColor) { append(" · ") }
                 color(textColor) { append(text) }
             }
         }
@@ -195,7 +195,8 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
             extension is Extension.Available &&
             extension.sources.any { it.baseUrl.isNotBlank() }
         strokeColor = ColorStateList.valueOf(Color.TRANSPARENT)
-        backgroundTintList = context.getColorStateList(R.color.panel_card_surface)
+        backgroundTintList = context.getColorStateList(R.color.panel_tonal_button)
+        iconTint = context.getColorStateList(R.color.ext_button_text_selector)
         rippleColor = ColorStateList.valueOf(context.getResourceColor(R.attr.colorControlHighlight))
         stateListAnimator = null
         icon = null
@@ -231,6 +232,8 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
                 else -> {
                     // The usual state of the list: an icon leaves the room to the names
                     text = null
+                    backgroundTintList = ColorStateList.valueOf(Color.TRANSPARENT)
+                    iconTint = context.getColorStateList(R.color.panel_secondary_text)
                     setIconResource(R.drawable.ic_outline_settings_24dp)
                     contentDescription = context.getString(MR.strings.settings)
                     TooltipCompat.setTooltipText(this, contentDescription)

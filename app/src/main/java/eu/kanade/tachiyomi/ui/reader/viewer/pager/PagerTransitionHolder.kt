@@ -60,10 +60,14 @@ class PagerTransitionHolder(
     init {
         orientation = VERTICAL
         gravity = Gravity.CENTER
-        val sidePadding = 64.dpToPx
+        val sidePadding = 32.dpToPx
         setPadding(sidePadding, 0, sidePadding, 0)
 
-        val transitionView = ReaderTransitionView(context)
+        val transitionView = ReaderTransitionView(context).apply {
+            onReadNext = { transition.to?.let { viewer.activity.openChapter(it) } }
+            onBackToManga = { viewer.activity.backToManga() }
+            onPress = { isPressed -> viewer.pager.setGestureDetectorEnabled(!isPressed) }
+        }
 
         addView(transitionView)
         addView(pagesContainer)

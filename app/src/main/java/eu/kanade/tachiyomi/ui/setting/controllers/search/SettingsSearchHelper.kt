@@ -11,6 +11,7 @@ import eu.kanade.tachiyomi.ui.setting.SettingsComposeController
 import eu.kanade.tachiyomi.ui.setting.SettingsControllerInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAppearanceController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAppearanceMoreController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsBrowseController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsDownloadController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsGeneralController
@@ -39,6 +40,7 @@ object SettingsSearchHelper {
         SettingsDownloadController::class,
         SettingsGeneralController::class,
         SettingsAppearanceController::class,
+        SettingsAppearanceMoreController::class,
         SettingsSecurityLegacyController::class,
         // SettingsSecurityController::class,  // compose
         SettingsLibraryController::class,

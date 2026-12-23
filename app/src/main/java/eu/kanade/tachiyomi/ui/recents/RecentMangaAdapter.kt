@@ -61,24 +61,16 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
     }
 
     /**
-     * Give headers, footers and chapter rows disjoint stable-id ranges. FlexibleAdapter's
-     * default stable id is the item's hashCode(); RecentMangaHeaderItem and the footer hash
+     * Give headers and chapter rows disjoint stable-id ranges. FlexibleAdapter's
+     * default stable id is the item's hashCode(); RecentMangaHeaderItem hashes
      * to small ints (0..2) that collide with chapter rows whose id hashes into the same
      * range, crashing RecyclerView with "Two different ViewHolders have the same stable ID".
      */
     override fun getItemId(position: Int): Long {
         return when (val item = getItem(position)) {
             is RecentMangaHeaderItem -> HEADER_ID_BASE - item.recentsType
-
             is DateItem -> DATE_ID_BASE - item.date.time
-
-            is RecentMangaItem ->
-                if (item.mch.manga.id == null) {
-                    FOOTER_ID_BASE - ((item.header as? RecentMangaHeaderItem)?.recentsType ?: 0)
-                } else {
-                    item.chapter.id ?: RecyclerView.NO_ID
-                }
-
+            is RecentMangaItem -> item.chapter.id ?: RecyclerView.NO_ID
             else -> RecyclerView.NO_ID
         }
     }
@@ -132,6 +124,9 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         fun updateExpandedExtraChapters(position: Int, expanded: Boolean)
         fun areExtraChaptersExpanded(position: Int): Boolean
         fun markAsRead(position: Int)
+        fun markGroupAsRead(position: Int)
+        fun downloadGroup(position: Int)
+        fun onHeaderClicked(recentsType: Int)
         fun alwaysExpanded(): Boolean
         fun scope(): CoroutineScope
         fun getViewType(): RecentsViewType
@@ -155,10 +150,9 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
     }
 
     private companion object {
-        // Chapter rows use their (always positive) chapter id; keep headers/footers well
+        // Chapter rows use their (always positive) chapter id; keep headers well
         // clear of that range and of RecyclerView.NO_ID (-1).
         const val HEADER_ID_BASE = -1000L
-        const val FOOTER_ID_BASE = -2000L
         const val DATE_ID_BASE = -3000L
     }
 }

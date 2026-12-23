@@ -15,6 +15,7 @@ import androidx.core.view.doOnNextLayout
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
+import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
@@ -37,6 +38,7 @@ import eu.kanade.tachiyomi.ui.extension.ExtensionFilterController
 import eu.kanade.tachiyomi.ui.main.BottomSheetController
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.main.RootBindings
 import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsBrowseController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsSourcesController
@@ -60,8 +62,9 @@ import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setOnQueryTextChangeListener
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
-import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import eu.kanade.tachiyomi.widget.GridLayoutManagerAccurateOffset
 import eu.kanade.tachiyomi.widget.hideIconsIfNarrow
+import eu.kanade.tachiyomi.widget.setBehindPanel
 import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -147,7 +150,8 @@ class BrowseController :
 
     val presenter = SourcePresenter(this)
 
-    override fun createBinding(inflater: LayoutInflater) = BrowseControllerBinding.inflate(inflater)
+    override fun createBinding(inflater: LayoutInflater): BrowseControllerBinding =
+        RootBindings.take(inflater) ?: BrowseControllerBinding.inflate(inflater)
 
     override fun onAttach(view: View) {
         super.onAttach(view)
@@ -163,7 +167,14 @@ class BrowseController :
         adapter = SourceAdapter(this)
         shownSources = emptyList()
         // Create binding.sourceRecycler and set adapter.
-        binding.sourceRecycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
+        // Only the pinned ones are tiles
+        val spans = (view.resources.configuration.screenWidthDp / 96).coerceAtLeast(4)
+        binding.sourceRecycler.layoutManager = GridLayoutManagerAccurateOffset(view.context, spans).apply {
+            spanSizeLookup = object : GridLayoutManager.SpanSizeLookup() {
+                override fun getSpanSize(position: Int) =
+                    (adapter?.getItem(position) as? SourceItem)?.getSpanSize(spans, position) ?: spans
+            }
+        }
 
         binding.sourceRecycler.adapter = adapter
         binding.sourceRecycler.onAnimationsFinished {
@@ -304,7 +315,7 @@ class BrowseController :
         binding.bottomSheet.sheetToolbar.title =
             if (binding.bottomSheet.tabs.selectedTabPosition != 0) {
                 binding.bottomSheet.root.currentSourceTitle
-                    ?: view?.context?.getString(MR.strings.source_migration)
+                    ?: view?.context?.getString(MR.strings.migration)
             } else {
                 view?.context?.getString(MR.strings.extensions)
             }
@@ -388,6 +399,10 @@ class BrowseController :
                     router.pushController(ExtensionFilterController().withFadeTransaction())
                 }
 
+                R.id.action_close_panel -> {
+                    binding.bottomSheet.root.sheetBehavior?.collapse()
+                }
+
                 R.id.action_migration_guide -> {
                     activity?.openInBrowser(HELP_URL)
                 }
@@ -401,9 +416,6 @@ class BrowseController :
                 }
             }
             return@setOnMenuItemClickListener true
-        }
-        binding.bottomSheet.sheetToolbar.setNavigationOnClickListener {
-            binding.bottomSheet.root.sheetBehavior?.collapse()
         }
         updateSheetMenu()
     }
@@ -428,9 +440,9 @@ class BrowseController :
         binding.bottomSheet.tabs.alpha = headerAlpha
         binding.bottomSheet.tabs.isInvisible = headerAlpha == 0f
         binding.bottomSheet.sheetToolbar.alpha = headerAlpha
-        binding.bottomSheet.pill.alpha = (1 - progress) * 0.25f
-        // The card doesn't cover the whole screen: clear what would show around it
-        binding.sourceRecycler.alpha = 1f - progress
+        // Collapsed, there's only room for the quick actions
+        binding.bottomSheet.pill.alpha = progress * 0.25f
+        binding.browseFrameLayout.setBehindPanel(progress)
         if (isControllerVisible) {
             activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f
         }

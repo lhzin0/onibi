@@ -52,7 +52,9 @@
 
         <TextView
             android:id="@+id/chapter_title"
-            style="?textAppearanceBodyMedium"
+            style="?textAppearanceBodyLarge"
+            android:letterSpacing="0"
+            android:textSize="15sp"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
@@ -67,7 +69,7 @@
 
         <TextView
             android:id="@+id/chapter_scanlator"
-            style="?textAppearanceBodySmall"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"

@@ -1111,7 +1111,7 @@
     <string name="replace">Reemplazar</string>
     <string name="connections">Conexiones</string>
     <string name="connections_discord">Discord</string>
-    <string name="connections_discord_info">Rokku se conecta a Discord mediante el Discord Social SDK oficial.\n\nTu cuenta se autoriza a través de la propia aplicación de Discord; Rokku nunca recibe ni almacena tu contraseña de Discord.</string>
+    <string name="connections_discord_info">Onibi se conecta a Discord mediante el Discord Social SDK oficial.\n\nTu cuenta se autoriza a través de la propia aplicación de Discord; Onibi nunca recibe ni almacena tu contraseña de Discord.</string>
     <string name="discord_rpc">Discord Rich Presence</string>
     <string name="enable_discord_rpc">Habilitar Discord Rich Presence</string>
     <string name="discord_privacy">Privacidad</string>
@@ -1140,8 +1140,8 @@
     <string name="pref_buttons_selected">Seleccionado: %s</string>
     <string name="pref_category_discord_buttons">Botones</string>
     <string name="pref_category_discord_customization">Personalización</string>
-    <string name="pref_discord_show_app_icon">Mostrar icono de Rokku</string>
-    <string name="pref_discord_show_app_icon_summary">Mostrar icono pequeño de Rokku en el RPC</string>
+    <string name="pref_discord_show_app_icon">Mostrar icono de Onibi</string>
+    <string name="pref_discord_show_app_icon_summary">Mostrar icono pequeño de Onibi en el RPC</string>
     <string name="pref_discord_custom_title">Título personalizado</string>
     <string name="pref_discord_custom_title_summary">Título personalizado que se mostrará en Discord</string>
     <string name="pref_discord_upload_local_covers">Subir portadas locales o personalizadas</string>

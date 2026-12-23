@@ -77,6 +77,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     private val supportsDynamic = DynamicColors.isDynamicColorAvailable()
     fun lightTheme() = preferenceStore.getEnum(Keys.lightTheme, if (supportsDynamic) Themes.MONET else Themes.DEFAULT)
+    fun customThemeColor() = preferenceStore.getInt("custom_theme_color", 0xFF00B5CC.toInt())
     fun darkTheme() = preferenceStore.getEnum(Keys.darkTheme, if (supportsDynamic) Themes.MONET else Themes.DEFAULT)
 
     fun pageTransitions() = preferenceStore.getBoolean(Keys.enableTransitions, true)
@@ -366,6 +367,8 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun secureScreen() = preferenceStore.getEnum("secure_screen_v2", Values.SecureScreenMode.INCOGNITO)
 
+    fun blurNsfwCovers() = preferenceStore.getBoolean("blur_nsfw_covers", false)
+
     fun hideNotificationContent() = preferenceStore.getBoolean(Keys.hideNotificationContent, false)
 
     fun removeArticles() = preferenceStore.getBoolean(Keys.removeArticles, false)
@@ -390,11 +393,11 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun weeklySummaryNotification() = preferenceStore.getBoolean("weekly_summary_notification", false)
 
-    fun showUpdatedTime() = preferenceStore.getBoolean(Keys.showUpdatedTime, false)
+    fun showUpdatedTime() = preferenceStore.getBoolean(Keys.showUpdatedTime, true)
 
-    fun sortFetchedTime() = preferenceStore.getBoolean("sort_fetched_time", false)
+    fun sortFetchedTime() = preferenceStore.getBoolean("sort_fetched_time", true)
 
-    fun collapseGroupedUpdates() = preferenceStore.getBoolean("group_chapters_updates", false)
+    fun collapseGroupedUpdates() = preferenceStore.getBoolean("group_chapters_updates", true)
 
     fun groupChaptersHistory() = preferenceStore.getEnum(
         "group_chapters_history_type",

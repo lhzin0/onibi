@@ -1,290 +1,132 @@
 package eu.kanade.tachiyomi.ui.setting.controllers
 
-import android.annotation.SuppressLint
 import android.os.Build
-import android.os.Bundle
-import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
-import androidx.core.view.doOnNextLayout
-import androidx.core.view.isVisible
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceScreen
+import dev.icerock.moko.resources.StringResource
+import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.setting.ComposePreference
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
-import eu.kanade.tachiyomi.ui.setting.ThemePreference
-import eu.kanade.tachiyomi.ui.setting.bindTo
+import eu.kanade.tachiyomi.ui.setting.add
 import eu.kanade.tachiyomi.ui.setting.defaultValue
-import eu.kanade.tachiyomi.ui.setting.infoPreference
-import eu.kanade.tachiyomi.ui.setting.intListPreference
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
-import eu.kanade.tachiyomi.ui.setting.themePreference
-import eu.kanade.tachiyomi.util.lang.addBetaTag
-import eu.kanade.tachiyomi.util.system.SideNavMode
-import eu.kanade.tachiyomi.util.system.appDelegateNightMode
-import eu.kanade.tachiyomi.util.system.coverThemeOptions
-import eu.kanade.tachiyomi.util.system.dpToPx
-import eu.kanade.tachiyomi.util.system.getPrefTheme
 import eu.kanade.tachiyomi.util.system.isInNightMode
-import eu.kanade.tachiyomi.util.system.labelRes
-import eu.kanade.tachiyomi.util.system.matchingAppIcon
-import eu.kanade.tachiyomi.util.system.setAppIcon
-import eu.kanade.tachiyomi.util.view.activityBinding
-import eu.kanade.tachiyomi.util.view.moveRecyclerViewUp
+import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.GlassLevel
 import eu.kanade.tachiyomi.widget.GlassSurface
-import kotlinx.coroutines.flow.launchIn
-import kotlinx.coroutines.flow.onEach
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
-import yokai.presentation.settings.AppIconDialog
+import yokai.presentation.settings.appearance.AppIconSection
+import yokai.presentation.settings.appearance.CoverColor
+import yokai.presentation.settings.appearance.OptionSection
+import yokai.presentation.settings.appearance.ThemeSection
+import yokai.presentation.settings.appearance.coverColorAsState
+import yokai.presentation.settings.appearance.setCoverColor
 import yokai.util.lang.getString
-import kotlin.math.max
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys as Keys
 import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
+/** What's changed the most about the appearance. The rest is in [SettingsAppearanceMoreController] */
 class SettingsAppearanceController : SettingsLegacyController() {
 
     private val uiPreferences: UiPreferences by injectLazy()
 
-    var lastThemeXLight: Int? = null
-    var lastThemeXDark: Int? = null
-    var themePreference: ThemePreference? = null
-
-    @SuppressLint("NotifyDataSetChanged")
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.appearance
 
-        preferenceCategory {
-            titleRes = MR.strings.app_theme
-
-            themePreference = themePreference {
-                key = "theme_preference"
-                titleRes = MR.strings.app_theme
-                lastScrollPostionLight = lastThemeXLight
-                lastScrollPostionDark = lastThemeXDark
-                summary = context.getString(context.getPrefTheme(preferences).nameRes)
-                activity = this@SettingsAppearanceController.activity
-            }
-
-            switchPreference {
-                key = "night_mode_switch"
-                isPersistent = false
-                titleRes = MR.strings.follow_system_theme
-                isChecked =
-                    preferences.nightMode().get() == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-
-                onChange {
-                    if (it == true) {
-                        preferences.nightMode().set(AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
-                        (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
-                    } else {
-                        preferences.nightMode().set(context.appDelegateNightMode())
-                        themePreference?.fastAdapterLight?.notifyDataSetChanged()
-                        themePreference?.fastAdapterDark?.notifyDataSetChanged()
-                    }
-                    true
-                }
-                preferences.nightMode().changes().onEach { mode ->
-                    isChecked = mode == AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM
-                }.launchIn(viewScope)
-            }
-
-            switchPreference {
-                key = Keys.themeDarkAmoled
-                titleRes = MR.strings.pure_black_dark_mode
-                defaultValue = false
-
-                preferences.nightMode().changesIn(viewScope) { mode ->
-                    isVisible = mode != AppCompatDelegate.MODE_NIGHT_NO
-                }
-
-                onChange {
-                    if (context.isInNightMode()) {
-                        (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
-                    } else {
-                        themePreference?.fastAdapterDark?.notifyDataSetChanged()
-                    }
-                    true
-                }
-            }
-
-            switchPreference {
-                key = Keys.tintedControls
-                titleRes = MR.strings.tinted_controls
-                defaultValue = false
-
-                onChange {
-                    (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
-                    true
-                }
-            }
-
-            intListPreference(activity) {
-                bindTo(uiPreferences.glassLevel())
-                titleRes = MR.strings.glass_effect
-                entriesRes = GlassLevel.entries.map { it.titleRes }.toTypedArray()
-                entryValues = GlassLevel.entries.map { it.prefValue }
-                // Blurring needs Android 12
-                isVisible = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
-
-                onChange {
-                    GlassSurface.level = GlassLevel.fromPreference(it as Int)
-                    (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
-                    true
-                }
-            }
-
-            preference {
-                title = context.getString(MR.strings.app_icon).addBetaTag(context)
-                basePreferences.appIcon().changesIn(viewScope) { summary = context.getString(it.nameRes) }
-                onClick { showAppIconDialog() }
-            }
-        }
-
-        preferenceCategory {
-            switchPreference {
-                bindTo(preferences.useLargeToolbar())
-                titleRes = MR.strings.expanded_toolbar
-                summaryRes = MR.strings.show_larger_toolbar
-
-                onChange {
-                    val useLarge = it as Boolean
-                    activityBinding?.appBar?.setToolbarModeBy(this@SettingsAppearanceController, !useLarge)
-                    activityBinding?.appBar?.hideBigView(!useLarge, !useLarge)
-                    activityBinding?.toolbar?.alpha = 1f
-                    activityBinding?.toolbar?.translationY = 0f
-                    activityBinding?.toolbar?.isVisible = true
-                    activityBinding?.appBar?.doOnNextLayout {
-                        listView.requestApplyInsets()
-                        listView.post {
-                            if (useLarge) {
-                                moveRecyclerViewUp(true)
-                            } else {
-                                activityBinding?.appBar?.updateAppBarAfterY(listView)
-                            }
-                        }
-                    }
-                    true
-                }
-            }
-        }
-
-        preferenceCategory {
-            titleRes = MR.strings.details_page
-            switchPreference {
-                key = Keys.themeMangaDetails
-                titleRes = MR.strings.theme_buttons_based_on_cover
-                defaultValue = true
-            }
-            switchPreference {
-                key = Keys.themeMangaDetailsBackground
-                titleRes = MR.strings.theme_background_based_on_cover
-                defaultValue = false
-                preferences.themeMangaDetails().changesIn(viewScope) { enabled ->
-                    isVisible = enabled
-                }
-            }
-            switchPreference {
-                bindTo(preferences.groupedChapterCards())
-                titleRes = MR.strings.grouped_chapter_cards
-            }
-            intListPreference(activity) {
-                key = Keys.coverThemeStyle
-                titleRes = MR.strings.cover_theme_style
-                entriesRes = coverThemeOptions.map { it.labelRes() }.toTypedArray()
-                entryRange = 0..(coverThemeOptions.size - 1)
-                defaultValue = coverThemeOptions.indexOf(null)
-                preferences.themeMangaDetails().changesIn(viewScope) { enabled ->
-                    isVisible = enabled
-                }
-            }
-            switchPreference {
-                key = Keys.renderDescriptionImages
-                titleRes = MR.strings.render_description_images
-                summaryRes = MR.strings.render_description_images_summary
-                defaultValue = true
-            }
-        }
-
-        preferenceCategory {
-            titleRes = MR.strings.navigation
-
-            switchPreference {
-                key = Keys.hideBottomNavOnScroll
-                titleRes = MR.strings.hide_bottom_nav
-                summaryRes = MR.strings.hides_on_scroll
-                defaultValue = true
-            }
-
-            intListPreference(activity) {
-                key = Keys.sideNavIconAlignment
-                titleRes = MR.strings.side_nav_icon_alignment
-                entriesRes = arrayOf(MR.strings.top, MR.strings.center, MR.strings.bottom)
-                entryRange = 0..2
-                defaultValue = 1
-                isVisible = max(
-                    context.resources.displayMetrics.widthPixels,
-                    context.resources.displayMetrics.heightPixels,
-                ) >= 720.dpToPx
-            }
-
-            intListPreference(activity) {
-                key = Keys.sideNavMode
-                titleRes = MR.strings.use_side_navigation
-                val values = SideNavMode.entries
-                entriesRes = values.map { it.stringRes }.toTypedArray()
-                entryValues = values.map { it.prefValue }
-                defaultValue = SideNavMode.DEFAULT.prefValue
-
-                onChange {
-                    (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
-                    true
-                }
-            }
-
-            infoPreference(MR.strings.by_default_side_nav_info)
-        }
-    }
-
-    override fun onDestroyView(view: View) {
-        super.onDestroyView(view)
-        themePreference = null
-    }
-
-    override fun onSaveViewState(view: View, outState: Bundle) {
-        outState.putInt(::lastThemeXLight.name, themePreference?.lastScrollPostionLight ?: 0)
-        outState.putInt(::lastThemeXDark.name, themePreference?.lastScrollPostionDark ?: 0)
-        super.onSaveInstanceState(outState)
-    }
-
-    override fun onRestoreViewState(view: View, savedViewState: Bundle) {
-        super.onRestoreViewState(view, savedViewState)
-        lastThemeXLight = savedViewState.getInt(::lastThemeXLight.name)
-        lastThemeXDark = savedViewState.getInt(::lastThemeXDark.name)
-        themePreference?.lastScrollPostionLight = lastThemeXLight
-        themePreference?.lastScrollPostionDark = lastThemeXDark
-    }
-
-    private fun showAppIconDialog() {
-        val mainActivity = activity as? MainActivity ?: return
-        mainActivity.showComposeDialog { dismiss ->
-            AppIconDialog(
-                selected = basePreferences.appIcon().get(),
-                followsTheme = basePreferences.appIconFollowsTheme().get(),
-                themeIcon = mainActivity.getPrefTheme(preferences).matchingAppIcon(),
-                onApply = { icon, follows ->
-                    basePreferences.appIconFollowsTheme().set(follows)
-                    if (icon != basePreferences.appIcon().get()) mainActivity.setAppIcon(basePreferences, icon)
-                    dismiss()
-                },
-                onDismiss = dismiss,
+        composePreference("theme_preference", MR.strings.app_theme, isOnCard = false) {
+            ThemeSection(
+                onThemeChanged = ::recreateActivity,
+                onCustomColorClick = { router.pushController(CustomColorController().withFadeTransaction()) },
             )
         }
+
+        switchPreference {
+            key = Keys.themeDarkAmoled
+            titleRes = MR.strings.pure_black_dark_mode
+            defaultValue = false
+
+            // With the theme of the system, the light one may only be on for a while
+            preferences.nightMode().changesIn(viewScope) { mode ->
+                isVisible = mode != AppCompatDelegate.MODE_NIGHT_NO
+            }
+
+            onChange {
+                if (context.isInNightMode()) recreateActivity()
+                true
+            }
+        }
+
+        composePreference("cover_color", MR.strings.cover_color_on_details) {
+            OptionSection(
+                title = stringResource(MR.strings.cover_color_on_details),
+                options = listOf(MR.strings.cover_color_off, MR.strings.cover_color_buttons, MR.strings.cover_color_page)
+                    .map { stringResource(it) },
+                selected = preferences.coverColorAsState().ordinal,
+                onSelect = { preferences.setCoverColor(CoverColor.entries[it]) },
+            )
+        }
+
+        // Blurring needs Android 12
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            composePreference("glass_effect", MR.strings.glass_effect) {
+                val level by uiPreferences.glassLevel().collectAsState()
+                OptionSection(
+                    title = stringResource(MR.strings.glass_effect),
+                    options = GlassLevel.entries.map { stringResource(it.titleRes) },
+                    selected = GlassLevel.fromPreference(level).ordinal,
+                    onSelect = {
+                        GlassSurface.level = GlassLevel.entries[it]
+                        uiPreferences.glassLevel().set(GlassLevel.entries[it].prefValue)
+                        recreateActivity()
+                    },
+                )
+            }
+        }
+
+        preferenceCategory {
+            composePreference("app_icon", MR.strings.app_icon) {
+                AppIconSection(onShowAll = { router.pushController(AppIconController().withFadeTransaction()) })
+            }
+        }
+
+        preferenceCategory {
+            preference {
+                key = "more_appearance_options"
+                titleRes = MR.strings.more_options
+                summaryRes = MR.strings.more_appearance_options_summary
+                widgetLayoutResource = R.layout.pref_chevron
+                onClick { router.pushController(SettingsAppearanceMoreController().withFadeTransaction()) }
+            }
+        }
     }
+
+    private fun recreateActivity() {
+        (activity as? MainActivity)?.recreateFully() ?: activity?.recreate()
+    }
+
+    private fun PreferenceGroup.composePreference(
+        key: String,
+        titleRes: StringResource,
+        isOnCard: Boolean = true,
+        content: @Composable () -> Unit,
+    ) = add(
+        ComposePreference(context, isOnCard, content).also {
+            it.key = key
+            it.title = context.getString(titleRes)
+        },
+    )
 }

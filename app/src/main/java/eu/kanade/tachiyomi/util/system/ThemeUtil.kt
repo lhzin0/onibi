@@ -14,6 +14,7 @@ import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.reader.settings.ReaderBackgroundColor
 import uy.kohesive.injekt.injectLazy
+import yokai.presentation.theme.applyCustomColors
 import android.graphics.Color as AColor
 
 object ThemeUtil {
@@ -70,7 +71,9 @@ object ThemeUtil {
 }
 
 fun AppCompatActivity.setThemeByPref(preferences: PreferencesHelper) {
-    setTheme(getPrefTheme(preferences).styleRes)
+    val prefTheme = getPrefTheme(preferences)
+    if (prefTheme == Themes.CUSTOM) applyCustomColors(preferences.customThemeColor().get())
+    setTheme(prefTheme.styleRes)
     val wic = WindowInsetsControllerCompat(window, window.decorView)
     wic.isAppearanceLightStatusBars = !isDarkMode(preferences)
     wic.isAppearanceLightNavigationBars = !isDarkMode(preferences)
@@ -81,6 +84,7 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
     if (oldTheme != null && useAmoled) {
         val array = oldTheme.obtainStyledAttributes(intArrayOf(R.attr.background))
         val bg = array.getColor(0, 0)
+        array.recycle()
         if (bg == AColor.BLACK) {
             return oldTheme
         }
@@ -94,14 +98,18 @@ fun AppCompatActivity.getThemeWithExtras(theme: Resources.Theme, preferences: Pr
     return theme
 }
 
-fun Context.isDarkMode(preferences: PreferencesHelper) =
-    applicationContext.isInNightMode() || preferences.nightMode().get() == AppCompatDelegate.MODE_NIGHT_YES
+/** The context of the application only knows what the system wants, which isn't always what the user chose here */
+fun Context.isDarkMode(preferences: PreferencesHelper) = when (preferences.nightMode().get()) {
+    AppCompatDelegate.MODE_NIGHT_YES -> true
+    AppCompatDelegate.MODE_NIGHT_NO -> false
+    else -> applicationContext.isInNightMode()
+}
 
 fun Context.getPrefTheme(preferences: PreferencesHelper): Themes {
     // Using a try catch in case I start to remove themes
     return try {
         (
-            if (isDarkMode(preferences) && preferences.nightMode().get() != AppCompatDelegate.MODE_NIGHT_NO) {
+            if (isDarkMode(preferences)) {
                 preferences.darkTheme()
             } else {
                 preferences.lightTheme()

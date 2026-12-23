@@ -2,13 +2,14 @@ package eu.kanade.tachiyomi.ui.download
 
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
-import eu.kanade.tachiyomi.util.view.setVectorCompat
+import yokai.util.coil.loadManga
 
 /**
  * Class used to hold the data of a download.
@@ -22,8 +23,10 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
 
     private val binding = DownloadItemBinding.bind(view)
     init {
-        setDragHandleView(binding.reorder)
-        binding.downloadMenu.setOnClickListener { it.post { showPopupMenu(it) } }
+        setDragHandleView(binding.cover)
+        binding.downloadCancel.setOnClickListener {
+            adapter.downloadItemListener.onItemRemoved(flexibleAdapterPosition)
+        }
     }
 
     private lateinit var download: Download
@@ -42,22 +45,35 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
         // Update the manga title
         binding.title.text = download.manga.title
 
+        if (binding.cover.tag != download.manga.id) {
+            binding.cover.tag = download.manga.id
+            binding.cover.loadManga(download.manga)
+        }
+
         // Update the progress bar and the number of downloaded pages
         val pages = download.pages
         if (pages == null) {
             binding.downloadProgress.progress = 0
             binding.downloadProgress.max = 1
             binding.downloadProgressText.text = ""
+            showProgress()
         } else {
             binding.downloadProgress.max = pages.size * 100
             notifyProgress()
             notifyDownloadedPages()
         }
+    }
 
-        binding.downloadMenu.setVectorCompat(
-            R.drawable.ic_more_vert_24dp,
-            R.attr.colorOnBackground,
-        )
+    /** The ones still waiting have nothing to show for it */
+    private fun showProgress() {
+        binding.downloadProgress.isVisible =
+            download.status == Download.State.DOWNLOADING || download.downloadedImages > 0
+    }
+
+    override fun onLongClick(view: View?): Boolean {
+        super.onLongClick(view)
+        showPopupMenu(binding.title)
+        return true
     }
 
     /**
@@ -65,6 +81,7 @@ class DownloadHolder(private val view: View, val adapter: DownloadAdapter) :
      */
     fun notifyProgress() {
         val pages = download.pages ?: return
+        showProgress()
         if (binding.downloadProgress.max == 1) {
             binding.downloadProgress.max = pages.size * 100
         }

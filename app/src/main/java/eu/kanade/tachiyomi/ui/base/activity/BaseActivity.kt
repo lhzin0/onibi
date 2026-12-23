@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.base.activity
 
 import android.animation.ValueAnimator
+import android.content.res.Configuration
 import android.content.res.Resources
 import android.os.Build
 import android.os.Bundle
@@ -106,10 +107,22 @@ abstract class BaseActivity<VB : ViewBinding> : AppCompatActivity() {
         }
     }
 
+    // Every view asks for the theme as it's created, so the extras are only added when it changes
     override fun getTheme(): Resources.Theme {
-        val newTheme = getThemeWithExtras(super.getTheme(), preferences, updatedTheme)
-        updatedTheme = newTheme
-        return newTheme
+        val theme = super.getTheme()
+        if (theme === updatedTheme) return theme
+        return getThemeWithExtras(theme, preferences, updatedTheme).also { updatedTheme = it }
+    }
+
+    override fun onApplyThemeResource(theme: Resources.Theme, resid: Int, first: Boolean) {
+        super.onApplyThemeResource(theme, resid, first)
+        updatedTheme = null
+    }
+
+    override fun onConfigurationChanged(newConfig: Configuration) {
+        super.onConfigurationChanged(newConfig)
+        // AppCompat applies the base theme again, over the extras
+        updatedTheme = null
     }
 
     companion object {

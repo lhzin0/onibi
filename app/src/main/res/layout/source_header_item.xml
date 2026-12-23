@@ -7,13 +7,13 @@
 
     <TextView
         android:id="@+id/title"
-        style="?textAppearanceBodySmall"
+        style="@style/TextAppearance.Tachiyomi.Section"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        android:paddingTop="8dp"
-        android:paddingBottom="8dp"
-        android:paddingStart="12dp"
-        android:paddingEnd="12dp"
+        android:paddingTop="16dp"
+        android:paddingBottom="6dp"
+        android:paddingStart="@dimen/row_side_margin"
+        android:paddingEnd="@dimen/row_side_margin"
         tools:text="Title" />
 
 </FrameLayout>

@@ -39,93 +39,88 @@
             app:tint="@color/md_white_1000"
             android:src="@drawable/ic_close_24dp" />
     </FrameLayout>
-    <androidx.constraintlayout.widget.ConstraintLayout
-        android:layout_width="match_parent"
+    <LinearLayout
         android:id="@+id/front_view"
+        android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:background="?attr/colorFloatingSurface"
-        android:paddingTop="@dimen/material_component_lists_padding_above_list">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="@dimen/row_side_margin"
+        android:paddingTop="8dp"
+        android:paddingEnd="8dp"
+        android:paddingBottom="8dp">
 
-        <ImageView
-            android:id="@+id/reorder"
-            android:layout_width="@dimen/material_component_lists_single_line_with_avatar_height"
-            android:layout_height="0dp"
-            android:layout_alignParentStart="true"
-            android:layout_gravity="start"
+        <!-- Also what the row is dragged by -->
+        <com.google.android.material.imageview.ShapeableImageView
+            android:id="@+id/cover"
+            android:layout_width="48dp"
+            android:layout_height="68dp"
+            android:background="@color/panel_card_surface"
             android:contentDescription="@string/reorder"
-            android:scaleType="center"
-            app:tint="?attr/colorOnBackground"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_drag_handle_24dp" />
+            android:scaleType="centerCrop"
+            app:shapeAppearance="@style/ShapeAppearance.Tachiyomi.RowCover"
+            tools:src="@mipmap/ic_launcher" />
 
-        <TextView
-            android:id="@+id/title"
+        <LinearLayout
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            android:layout_marginStart="14dp"
             android:layout_marginEnd="8dp"
-            android:layout_toEndOf="@id/reorder"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?textAppearanceBodyMedium"
-            app:layout_constraintEnd_toStartOf="@+id/download_progress_text"
-            app:layout_constraintStart_toEndOf="@+id/reorder"
-            app:layout_constraintTop_toTopOf="parent"
-            tools:text="Manga title" />
+            android:layout_weight="1"
+            android:orientation="vertical">
 
-        <TextView
-            android:id="@+id/chapter_title"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            android:layout_toEndOf="@id/reorder"
-            android:ellipsize="end"
-            android:maxLines="1"
-            android:textAppearance="?textAppearanceBodySecondary"
-            app:layout_constraintEnd_toStartOf="@+id/download_menu"
-            android:layout_marginEnd="16dp"
-            app:layout_constraintStart_toStartOf="@+id/title"
-            app:layout_constraintTop_toBottomOf="@+id/title"
-            tools:text="Chapter Title" />
+            <TextView
+                android:id="@+id/title"
+                style="@style/TextAppearance.Tachiyomi.RowTitle"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:ellipsize="end"
+                android:maxLines="1"
+                tools:text="Manga title" />
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/download_progress"
-            android:paddingVertical="4dp"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginBottom="8dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/download_menu"
-            app:layout_constraintStart_toEndOf="@+id/reorder"
-            android:layout_marginEnd="16dp"
-            app:layout_constraintTop_toBottomOf="@+id/chapter_title" />
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:orientation="horizontal">
 
-        <TextView
-            android:id="@+id/download_progress_text"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_toEndOf="@id/title"
-            android:maxLines="1"
-            android:textAppearance="?textAppearanceCaption"
-            app:layout_constraintBottom_toBottomOf="@+id/title"
-            android:layout_marginEnd="16dp"
-            app:layout_constraintEnd_toStartOf="@+id/download_menu"
-            app:layout_constraintTop_toTopOf="@+id/title"
-            tools:text="(0/10)" />
+                <TextView
+                    android:id="@+id/chapter_title"
+                    style="@style/TextAppearance.Tachiyomi.RowMeta"
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:ellipsize="end"
+                    android:maxLines="1"
+                    tools:text="Chapter Title" />
 
-        <ImageView
-            android:id="@+id/download_menu"
+                <TextView
+                    android:id="@+id/download_progress_text"
+                    style="@style/TextAppearance.Tachiyomi.RowMeta"
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="12dp"
+                    android:maxLines="1"
+                    tools:text="0/10" />
+            </LinearLayout>
+
+            <com.google.android.material.progressindicator.LinearProgressIndicator
+                android:id="@+id/download_progress"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="8dp"
+                app:trackColor="@color/panel_card_surface"
+                app:trackCornerRadius="2dp"
+                app:trackThickness="4dp" />
+        </LinearLayout>
+
+        <ImageButton
+            android:id="@+id/download_cancel"
             android:layout_width="44dp"
-            android:layout_height="@dimen/material_component_lists_single_line_with_avatar_height"
-            android:layout_toEndOf="@id/download_progress_text"
-            android:contentDescription="@string/cover_of_image"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:srcCompat="@drawable/ic_more_vert_24dp" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+            android:layout_height="44dp"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/cancel"
+            app:srcCompat="@drawable/ic_close_24dp"
+            app:tint="@color/panel_secondary_text" />
+    </LinearLayout>
 </com.google.android.material.card.MaterialCardView>

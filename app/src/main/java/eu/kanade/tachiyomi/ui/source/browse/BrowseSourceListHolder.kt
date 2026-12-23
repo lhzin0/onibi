@@ -7,9 +7,13 @@ import coil3.dispose
 import coil3.request.crossfade
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
+import eu.kanade.tachiyomi.data.coil.hideCover
+import eu.kanade.tachiyomi.data.coil.isCoverHidden
+import eu.kanade.tachiyomi.data.coil.revealCoverOnHold
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.view.setCards
+import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
 import yokai.util.coil.loadManga
 
@@ -34,11 +38,15 @@ class BrowseSourceListHolder(
     // actually change the manga (e.g. list refreshes) doesn't dispose a perfectly fine cover
     // and restart loading it from scratch.
     private var boundCoverKey: String? = null
+    private var boundCover: MangaCover? = null
 
     private var isDuplicate = false
 
     init {
         setCards(showOutline, binding.card, binding.unreadDownloadBadge.badgeView)
+        view.revealCoverOnHold({ boundCover?.let { isCoverHidden(it.sourceId) } == true }, ::onLongClick) { isRevealed ->
+            boundCover?.let { loadCover(it, isHidden = !isRevealed) }
+        }
     }
 
     /**
@@ -59,6 +67,7 @@ class BrowseSourceListHolder(
         // Update the cover.
         if (manga.thumbnail_url == null) {
             boundCoverKey = null
+            boundCover = null
             binding.coverThumbnail.dispose()
             binding.coverThumbnail.setImageDrawable(null)
         } else {
@@ -70,13 +79,19 @@ class BrowseSourceListHolder(
 
             binding.coverThumbnail.dispose()
             binding.coverThumbnail.setImageDrawable(null)
-            binding.coverThumbnail.loadManga(manga.cover(), progress = binding.progress) {
-                // The default crossfade can get stuck mid-fade (showing nothing) when the
-                // result lands while this row is off-screen during a fast scroll - the row
-                // only paints again once it's rebound, e.g. by scrolling back over it a
-                // second time.
-                crossfade(false)
-            }
+            val cover = manga.cover().also { boundCover = it }
+            loadCover(cover, isCoverHidden(cover.sourceId))
+        }
+    }
+
+    private fun loadCover(cover: MangaCover, isHidden: Boolean) {
+        binding.coverThumbnail.loadManga(cover, progress = binding.progress) {
+            // The default crossfade can get stuck mid-fade (showing nothing) when the
+            // result lands while this row is off-screen during a fast scroll - the row
+            // only paints again once it's rebound, e.g. by scrolling back over it a
+            // second time.
+            crossfade(false)
+            if (isHidden) hideCover(view.context)
         }
     }
 }

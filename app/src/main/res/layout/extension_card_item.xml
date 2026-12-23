@@ -28,11 +28,13 @@
             android:max="100"
             />
 
-        <ImageView
+        <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/source_image"
-            android:layout_width="72dp"
-            android:layout_height="72dp"
-            android:padding="14dp"
+            android:layout_width="44dp"
+            android:layout_height="44dp"
+            android:layout_marginStart="@dimen/row_side_margin"
+            android:layout_marginEnd="14dp"
+            app:shapeAppearance="@style/ShapeAppearance.Tachiyomi.RowIcon"
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintStart_toStartOf="parent"
             app:layout_constraintTop_toTopOf="parent"
@@ -42,13 +44,12 @@
             android:id="@+id/ext_title"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
+            style="@style/TextAppearance.Tachiyomi.RowTitle"
+            android:layout_marginStart="14dp"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textAppearance="?textAppearanceBodyMedium"
-            android:textColor="?attr/colorOnBackground"
-            android:textSize="15sp"
             app:layout_constraintBottom_toTopOf="@id/version"
             app:layout_constraintEnd_toStartOf="@id/button_layout"
             app:layout_constraintStart_toEndOf="@id/source_image"
@@ -58,8 +59,7 @@
 
         <TextView
             android:id="@+id/version"
-            style="?textAppearanceBodySmall"
-            android:textColor="@color/panel_secondary_text"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginEnd="8dp"
@@ -67,7 +67,7 @@
             android:ellipsize="end"
             app:layout_constraintTop_toBottomOf="@+id/ext_title"
             app:layout_constraintBottom_toTopOf="@id/line3"
-            app:layout_constraintStart_toEndOf="@id/source_image"
+            app:layout_constraintStart_toStartOf="@id/ext_title"
             app:layout_constraintEnd_toStartOf="@id/button_layout"
             tools:text="English • 1.4.2" />
 
@@ -80,18 +80,16 @@
             android:orientation="vertical"
             app:layout_constraintTop_toBottomOf="@id/version"
             app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintStart_toEndOf="@id/source_image"
+            app:layout_constraintStart_toStartOf="@id/ext_title"
             app:layout_constraintEnd_toStartOf="@id/button_layout">
 
             <TextView
                 android:id="@+id/warning"
-                style="?textAppearanceBodySmall"
+                style="@style/TextAppearance.Tachiyomi.RowMeta"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
                 android:ellipsize="end"
                 android:maxLines="1"
-                android:textColor="@color/panel_secondary_text"
-                android:textSize="12sp"
                 tools:text="Warning" />
 
         </LinearLayout>
@@ -104,7 +102,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintTop_toTopOf="parent"
             app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginEnd="16dp">
+            android:layout_marginEnd="12dp">
 
             <ImageButton
                 android:id="@+id/webview_button"

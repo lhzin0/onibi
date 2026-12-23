@@ -8,34 +8,42 @@
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:orientation="vertical"
-        android:padding="16dp">
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp">
 
-        <LinearLayout style="@style/Widget.Tachiyomi.PanelCard">
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:orientation="vertical">
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/show_updated_time"
                 style="@style/Widget.Tachiyomi.PanelSwitch"
-                android:drawableStart="@drawable/ic_calendar_text_outline_24dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:text="@string/show_updated_time" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/sort_fetched_time"
                 style="@style/Widget.Tachiyomi.PanelSwitch"
-                android:drawableStart="@drawable/ic_swap_vert_24dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:text="@string/sort_fetched_time" />
 
             <com.google.android.material.materialswitch.MaterialSwitch
                 android:id="@+id/group_chapters"
                 style="@style/Widget.Tachiyomi.PanelSwitch"
-                android:drawableStart="@drawable/ic_unfold_less_horizontal_24dp"
+                android:paddingStart="20dp"
+                android:paddingEnd="20dp"
                 android:text="@string/collapse_grouped_chapters" />
         </LinearLayout>
 
         <com.google.android.material.button.MaterialButton
             android:id="@+id/filter_categories"
             style="@style/Widget.Tachiyomi.Button.PanelCardRow"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
             android:foreground="@drawable/fg_panel_row_chevron"
-            android:text="@string/categories"
-            app:icon="@drawable/ic_label_outline_24dp" />
+            android:text="@string/categories" />
     </LinearLayout>
 </eu.kanade.tachiyomi.ui.recents.options.RecentsUpdatesView>

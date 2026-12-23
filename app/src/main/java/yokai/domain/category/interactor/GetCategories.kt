@@ -7,5 +7,6 @@ class GetCategories(
 ) {
     suspend fun await() = categoryRepository.getAll()
     suspend fun awaitByMangaId(mangaId: Long?) = mangaId?.let { categoryRepository.getAllByMangaId(it) }.orEmpty()
+    suspend fun awaitTitleCounts() = categoryRepository.getTitleCounts()
     fun subscribe() = categoryRepository.getAllAsFlow()
 }

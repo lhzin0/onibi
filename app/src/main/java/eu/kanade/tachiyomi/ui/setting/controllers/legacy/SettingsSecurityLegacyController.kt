@@ -67,6 +67,12 @@ class SettingsSecurityLegacyController : SettingsLegacyController() {
         }
 
         switchPreference {
+            bindTo(preferences.blurNsfwCovers())
+            titleRes = MR.strings.blur_nsfw_covers
+            summary = context.getString(MR.strings.blur_nsfw_covers_summary)
+        }
+
+        switchPreference {
             key = PreferenceKeys.hideNotificationContent
             titleRes = MR.strings.hide_notification_content
             defaultValue = false

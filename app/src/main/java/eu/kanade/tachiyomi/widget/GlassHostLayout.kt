@@ -25,6 +25,9 @@ class GlassHostLayout @JvmOverloads constructor(
     private val childrenAbove = mutableListOf<View>()
     private var isRecording = false
 
+    /** Makes the surfaces more opaque, from 0 for the usual glass to 1, over content of any color */
+    var glassSolidity = 0f
+
     override val isBackdropEnabled get() = recorder.isBackdropEnabled
 
     @get:RequiresApi(Build.VERSION_CODES.S)

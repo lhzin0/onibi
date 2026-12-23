@@ -7,18 +7,25 @@ import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import coil3.compose.AsyncImagePainter
+import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.coil.LocalCoverRevealed
+import eu.kanade.tachiyomi.data.coil.hideCover
+import eu.kanade.tachiyomi.data.coil.isCoverHidden
 import yokai.util.rememberResourceBitmapPainter
+import yokai.domain.manga.models.MangaCover as MangaCoverModel
 
 private val PlaceholderColor = Color(0x1F888888)
 
@@ -57,8 +64,17 @@ fun MangaCover(
         return
     }
 
+    val context = LocalContext.current
+    val isRevealed = LocalCoverRevealed.current
+    val model = remember(data, isRevealed) {
+        if (data is MangaCoverModel && !isRevealed && isCoverHidden(data.sourceId)) {
+            ImageRequest.Builder(context).data(data).hideCover(context).build()
+        } else {
+            data
+        }
+    }
     AsyncImage(
-        model = data,
+        model = model,
         placeholder = ColorPainter(PlaceholderColor),
         error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
         contentDescription = contentDescription,

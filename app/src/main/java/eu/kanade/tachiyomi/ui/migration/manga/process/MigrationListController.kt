@@ -3,20 +3,17 @@ package eu.kanade.tachiyomi.ui.migration.manga.process
 import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.pm.ActivityInfo
-import android.graphics.Color
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.Menu
-import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.widget.Toast
 import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
-import androidx.core.graphics.ColorUtils
+import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isVisible
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.vectordrawable.graphics.drawable.VectorDrawableCompat
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -37,13 +34,12 @@ import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.lang.toNormalized
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
-import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.withIOContext
-import eu.kanade.tachiyomi.util.view.RecyclerWindowInsetsListener
 import eu.kanade.tachiyomi.util.view.activityBinding
+import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
 import eu.kanade.tachiyomi.util.view.isControllerVisible
 import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.setPositiveButton
@@ -77,10 +73,6 @@ class MigrationListController(bundle: Bundle? = null) :
     SmallToolbarInterface,
     CoroutineScope {
 
-    init {
-        setHasOptionsMenu(true)
-    }
-
     private var adapter: MigrationProcessAdapter? = null
 
     override val coroutineContext: CoroutineContext = Job() + Dispatchers.Default
@@ -103,8 +95,8 @@ class MigrationListController(bundle: Bundle? = null) :
 
     override fun createBinding(inflater: LayoutInflater) = MigrationListControllerBinding.inflate(inflater)
     override fun getTitle(): String {
-        val progress = adapter?.items?.count { it.manga.migrationStatus != MigrationStatus.RUNNUNG }
-        return activity?.getString(MR.strings.migration) + " ($progress/${adapter?.itemCount})"
+        val total = adapter?.itemCount ?: 0
+        return activity?.getString(MR.plurals.migrate_n_titles, total, total).orEmpty()
     }
 
     override fun onViewCreated(view: View) {
@@ -127,7 +119,13 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
-        binding.recycler.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
+        binding.recycler.setOnApplyWindowInsetsListener(null)
+        val actionsPadding = binding.actions.paddingBottom
+        binding.actions.doOnApplyWindowInsetsCompat { actions, insets, _ ->
+            actions.updatePadding(bottom = insets.getInsets(systemBars()).bottom + actionsPadding)
+        }
+        binding.copyButton.setOnClickListener { confirmMigration(copy = true) }
+        binding.migrateButton.setOnClickListener { confirmMigration(copy = false) }
 
         adapter?.updateDataSet(newMigratingManga.map { it.toModal() })
         // The toolbar title was already rendered once (as "0/0") before the adapter had any
@@ -135,12 +133,37 @@ class MigrationListController(bundle: Bundle? = null) :
         // and call updateCount(), which "Migrate All" doesn't always trigger. Refresh it now
         // that the real item count is known, so it doesn't stay stuck at "0/0".
         setTitle()
+        showProgress()
+        viewScope.launchUI { showSources(newMigratingManga) }
 
         if (migrationsJob == null) {
             migrationsJob = launch {
                 runMigrations(newMigratingManga)
             }
         }
+    }
+
+    private suspend fun showSources(mangas: List<MigratingManga>) {
+        val from = mangas.map { it.mangaSource() }.distinctBy { it.id }
+        val to = preferences.migrationSources().get().split("/")
+            .mapNotNull { id -> id.toLongOrNull()?.let(sourceManager::get) }
+        fun nameOf(sources: List<Source>): String =
+            sources.singleOrNull()?.name ?: activity?.getString(MR.plurals._sources, sources.size, sources.size).orEmpty()
+        binding.sources.text = activity?.getString(MR.strings.from_x_to_y, nameOf(from), nameOf(to))
+    }
+
+    private fun showProgress() {
+        val items = adapter?.items.orEmpty()
+        val done = items.count { it.manga.migrationStatus != MigrationStatus.RUNNUNG }
+        val ready = items.count { it.manga.migrationStatus == MigrationStatus.MANGA_FOUND }
+        binding.progress.max = items.size
+        binding.progress.setProgressCompat(done, true)
+        binding.progressText.text = activity?.getString(MR.strings.x_of_y, done, items.size)
+        binding.migrateButton.text = activity?.getString(MR.plurals.migrate_n_ready, ready, ready)
+        // Leaving any earlier would drop the ones still being searched for
+        val allDone = adapter?.allMangasDone() == true
+        binding.copyButton.isEnabled = allDone
+        binding.migrateButton.isEnabled = allDone
     }
 
     private suspend fun runMigrations(mangas: List<MigratingManga>) {
@@ -313,6 +336,7 @@ class MigrationListController(bundle: Bundle? = null) :
             if (isControllerVisible) {
                 setTitle()
             }
+            if (isBindingInitialized) showProgress()
         }
     }
 
@@ -323,7 +347,7 @@ class MigrationListController(bundle: Bundle? = null) :
     }
 
     override fun enableButtons() {
-        activity?.invalidateOptionsMenu()
+        updateCount()
     }
 
     override fun removeManga(item: MigrationProcessItem) {
@@ -519,51 +543,8 @@ class MigrationListController(bundle: Bundle? = null) :
         return true
     }
 
-    override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
-        inflater.inflate(R.menu.migration_list, menu)
-    }
-
-    override fun onPrepareOptionsMenu(menu: Menu) {
-        // Initialize menu items.
-
-        val allMangasDone = adapter?.allMangasDone() ?: return
-
-        val menuCopy = menu.findItem(R.id.action_copy_manga)
-        val menuMigrate = menu.findItem(R.id.action_migrate_manga)
-
-        if (adapter?.itemCount == 1) {
-            menuMigrate.icon = VectorDrawableCompat.create(
-                resources!!,
-                R.drawable.ic_done_24dp,
-                null,
-            )
-        }
-
-        menuCopy.icon?.mutate()
-        menuMigrate.icon?.mutate()
-        val tintColor = activity?.getResourceColor(R.attr.actionBarTintColor) ?: Color.WHITE
-        val translucentWhite = ColorUtils.setAlphaComponent(tintColor, 127)
-        menuCopy.icon?.setTint(if (allMangasDone) tintColor else translucentWhite)
-        menuMigrate?.icon?.setTint(if (allMangasDone) tintColor else translucentWhite)
-        menuCopy.isEnabled = allMangasDone
-        menuMigrate.isEnabled = allMangasDone
-    }
-
-    override fun onOptionsItemSelected(item: MenuItem): Boolean {
-        val totalManga = adapter?.itemCount ?: 0
-        val mangaSkipped = adapter?.mangasSkipped() ?: 0
-        when (item.itemId) {
-            R.id.action_copy_manga, R.id.action_migrate_manga -> {
-                showCopyMigrateDialog(
-                    R.id.action_copy_manga == item.itemId,
-                    totalManga,
-                    mangaSkipped,
-                )
-            }
-
-            else -> return super.onOptionsItemSelected(item)
-        }
-        return true
+    private fun confirmMigration(copy: Boolean) {
+        showCopyMigrateDialog(copy, adapter?.itemCount ?: 0, adapter?.mangasSkipped() ?: 0)
     }
 
     private fun showCopyMigrateDialog(copy: Boolean, totalManga: Int, mangaSkipped: Int) {

@@ -65,6 +65,7 @@
             android:maxLines="1"
             android:textColor="?actionBarTintColor"
             android:textSize="13sp"
+            android:visibility="gone"
             tools:text="1-2" />
 
         <eu.kanade.tachiyomi.ui.reader.ReaderSlider
@@ -89,6 +90,7 @@
             android:maxLines="1"
             android:textColor="?actionBarTintColor"
             android:textSize="13sp"
+            android:visibility="gone"
             tools:text="15" />
 
     </LinearLayout>

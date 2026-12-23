@@ -68,6 +68,8 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     private val hasTracking
         get() = trackManager.hasLoggedServices()
 
+    private val tagGroups = ArrayDeque<FilterTagGroup>()
+
     private lateinit var downloaded: FilterTagGroup
 
     private lateinit var unreadProgress: FilterTagGroup
@@ -126,7 +128,12 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     override fun onFinishInflate() {
         super.onFinishInflate()
         binding = FilterBottomSheetBinding.bind(this)
+        // Created along with the layout, which may be prepared before the library is opened
+        repeat(if (hasTracking) 7 else 6) { tagGroups.add(inflate(R.layout.filter_tag_group) as FilterTagGroup) }
     }
+
+    private fun nextTagGroup() =
+        tagGroups.removeFirstOrNull() ?: inflate(R.layout.filter_tag_group) as FilterTagGroup
 
     fun onCreate(controller: LibraryController) {
         clearButton = binding.clearFiltersButton
@@ -352,27 +359,27 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     private fun createTags() {
-        downloaded = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        downloaded = nextTagGroup()
         downloaded.setup(this, MR.strings.downloaded, MR.strings.not_downloaded)
 
-        completed = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        completed = nextTagGroup()
         completed.setup(this, MR.strings.completed, MR.strings.ongoing)
 
-        unreadProgress = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        unreadProgress = nextTagGroup()
         unreadProgress.setup(this, MR.strings.not_started, MR.strings.in_progress)
 
-        unread = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        unread = nextTagGroup()
         unread.setup(this, MR.strings.unread, MR.strings.read)
 
-        bookmarked = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        bookmarked = nextTagGroup()
         bookmarked.setup(this, MR.strings.bookmarked, MR.strings.not_bookmarked)
 
         if (hasTracking) {
-            tracked = inflate(R.layout.filter_tag_group) as FilterTagGroup
+            tracked = nextTagGroup()
             tracked?.setup(this, MR.strings.tracked, MR.strings.not_tracked)
         }
 
-        contentType = inflate(R.layout.filter_tag_group) as FilterTagGroup
+        contentType = nextTagGroup()
         contentType.setup(this, MR.strings.sfw, MR.strings.nsfw)
 
         reSortViews()

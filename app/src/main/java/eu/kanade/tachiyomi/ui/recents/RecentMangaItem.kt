@@ -2,73 +2,55 @@ package eu.kanade.tachiyomi.ui.recents
 
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
-import dev.icerock.moko.resources.compose.stringResource
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.AbstractHeaderItem
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
-import eu.kanade.tachiyomi.data.database.models.ChapterImpl
+import eu.kanade.tachiyomi.data.database.models.ChapterHistory
 import eu.kanade.tachiyomi.data.database.models.MangaChapterHistory
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterHolder
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterItem
-import yokai.i18n.MR
-import yokai.util.lang.getString
+import eu.kanade.tachiyomi.util.isLocal
 
 class RecentMangaItem(
-    val mch: MangaChapterHistory = MangaChapterHistory.createBlank(),
-    chapter: Chapter = ChapterImpl(),
+    val mch: MangaChapterHistory,
+    chapter: Chapter,
     header: AbstractHeaderItem<*>?,
 ) :
     BaseChapterItem<BaseChapterHolder, AbstractHeaderItem<*>>(chapter, header) {
 
     var downloadInfo = listOf<DownloadInfo>()
 
-    override fun getLayoutRes(): Int {
-        return if (mch.manga.id == null) {
-            R.layout.recents_footer_item
-        } else {
-            R.layout.recent_manga_item
-        }
-    }
+    /** This chapter and the ones that came along with it */
+    val groupChapters: List<ChapterHistory>
+        get() = (listOf(ChapterHistory(chapter)) + mch.extraChapters).sortedBy { it.chapter_number }
+
+    val pendingDownloads: List<Chapter>
+        get() = groupChapters.filter { chapter ->
+            !chapter.read && !mch.manga.isLocal() &&
+                downloadInfo.find { it.chapterId == chapter.id }?.status.let {
+                    it == Download.State.NOT_DOWNLOADED || it == Download.State.ERROR
+                }
+        }.map { it.chapter }
+
+    override fun getLayoutRes(): Int = R.layout.recent_manga_item
 
     override fun createViewHolder(
         view: View,
         adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>,
-    ): BaseChapterHolder {
-        return if (mch.manga.id == null) {
-            RecentMangaFooterHolder(view, adapter as RecentMangaAdapter)
-        } else {
-            RecentMangaHolder(view, adapter as RecentMangaAdapter)
-        }
-    }
+    ): BaseChapterHolder = RecentMangaHolder(view, adapter as RecentMangaAdapter)
 
-    override fun isSwipeable(): Boolean {
-        return mch.manga.id != null
-    }
+    override fun isSwipeable(): Boolean = true
 
     override fun equals(other: Any?): Boolean {
         if (this === other) return true
-        if (other is RecentMangaItem) {
-            return if (mch.manga.id == null) {
-                (header as? RecentMangaHeaderItem)?.recentsType ==
-                    (other.header as? RecentMangaHeaderItem)?.recentsType
-            } else {
-                chapter.id == other.chapter.id
-            }
-        }
-        return false
+        return other is RecentMangaItem && chapter.id == other.chapter.id
     }
 
-    override fun hashCode(): Int {
-        return if (mch.manga.id == null) {
-            -((header as? RecentMangaHeaderItem)?.recentsType ?: 0).hashCode()
-        } else {
-            (chapter.id ?: 0L).hashCode()
-        }
-    }
+    override fun hashCode(): Int = (chapter.id ?: 0L).hashCode()
 
     override fun bindViewHolder(
         adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>,
@@ -76,11 +58,7 @@ class RecentMangaItem(
         position: Int,
         payloads: MutableList<Any?>?,
     ) {
-        if (mch.manga.id == null) {
-            (holder as? RecentMangaFooterHolder)?.bind((header as? RecentMangaHeaderItem)?.recentsType ?: 0)
-        } else if (chapter.id != null) {
-            (holder as? RecentMangaHolder)?.bind(this)
-        }
+        (holder as? RecentMangaHolder)?.bind(this)
     }
 
     class DownloadInfo {

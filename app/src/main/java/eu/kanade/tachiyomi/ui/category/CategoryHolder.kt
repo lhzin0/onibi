@@ -2,12 +2,14 @@ package eu.kanade.tachiyomi.ui.category
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.drawable.Drawable
 import android.view.View
 import android.view.WindowManager
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
 import androidx.core.content.ContextCompat
+import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import eu.kanade.tachiyomi.R
@@ -16,6 +18,8 @@ import eu.kanade.tachiyomi.databinding.CategoriesItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGORY_ORDER
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import yokai.i18n.MR
+import yokai.util.lang.getString
 import java.util.*
 
 /**
@@ -41,7 +45,7 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
      *
      * @param category The category to bind.
      */
-    fun bind(category: Category) {
+    fun bind(category: Category, titleCount: Int) {
         // Set capitalized title.
         binding.title.text = category.name.replaceFirstChar { it.titlecase(Locale.getDefault()) }
         binding.editText.setOnEditorActionListener { _, actionId, _ ->
@@ -51,27 +55,28 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
             true
         }
         createCategory = category.order == CREATE_CATEGORY_ORDER
+        // Until there's a new one being named, its row only says what can be done with the others
+        binding.title.isVisible = !createCategory
+        binding.subtitle.text = if (createCategory) {
+            itemView.context.getString(MR.strings.drag_to_sort_categories)
+        } else {
+            itemView.context.getString(MR.plurals.titles_plural, titleCount, titleCount)
+        }
         if (createCategory) {
-            binding.title.setTextColor(
-                ContextCompat.getColor(itemView.context, R.color.material_on_background_disabled),
-            )
             regularDrawable = ContextCompat.getDrawable(
                 itemView.context,
                 R.drawable
                     .ic_add_24dp,
             )
-            binding.image.isVisible = false
             binding.editButton.setImageDrawable(null)
             binding.editText.setText("")
             binding.editText.hint = binding.title.text
         } else {
-            binding.title.setTextColor(itemView.context.getResourceColor(R.attr.colorOnBackground))
             regularDrawable = ContextCompat.getDrawable(
                 itemView.context,
                 R.drawable
                     .ic_drag_handle_24dp,
             )
-            binding.image.isVisible = true
             binding.editText.setText(binding.title.text)
         }
     }
@@ -79,13 +84,16 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
     @SuppressLint("ClickableViewAccessibility")
     fun isEditing(editing: Boolean) {
         itemView.isActivated = editing
-        binding.title.visibility = if (editing) View.INVISIBLE else View.VISIBLE
+        binding.textLayout.isInvisible = editing
+        binding.reorder.isVisible = editing || !createCategory
+        binding.editButton.isVisible = editing || !createCategory
         binding.editText.visibility = if (!editing) View.INVISIBLE else View.VISIBLE
         if (editing) {
             binding.editText.requestFocus()
             binding.editText.selectAll()
             binding.editButton.setImageDrawable(ContextCompat.getDrawable(itemView.context, R.drawable.ic_check_24dp))
-            binding.editButton.drawable.mutate().setTint(itemView.context.getResourceColor(R.attr.colorSecondary))
+            binding.editButton.imageTintList =
+                ColorStateList.valueOf(itemView.context.getResourceColor(R.attr.colorSecondary))
             showKeyboard()
             if (!createCategory) {
                 binding.reorder.setImageDrawable(
@@ -109,13 +117,7 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
                 binding.reorder.setOnTouchListener { _, _ -> true }
             }
             binding.editText.clearFocus()
-            binding.editButton.drawable?.mutate()?.setTint(
-                ContextCompat.getColor(
-                    itemView.context,
-                    R
-                        .color.gray_button,
-                ),
-            )
+            binding.editButton.imageTintList = itemView.context.getColorStateList(R.color.panel_secondary_text)
             binding.reorder.setImageDrawable(regularDrawable)
         }
     }

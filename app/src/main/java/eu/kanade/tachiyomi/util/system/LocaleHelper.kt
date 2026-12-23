@@ -20,6 +20,7 @@ object LocaleHelper {
             "", "other" -> context.getString(MR.strings.other)
             SourcePresenter.LAST_USED_KEY -> context.getString(MR.strings.last_used)
             SourcePresenter.PINNED_KEY -> context.getString(MR.strings.pinned)
+            SourcePresenter.ALL_KEY -> context.getString(MR.strings.all_sources)
             "all" -> context.getString(MR.strings.all)
             else -> getLocalizedDisplayName(lang)
         }

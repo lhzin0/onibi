@@ -9,6 +9,7 @@ import eu.davidea.flexibleadapter.items.AbstractFlexibleItem
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.davidea.viewholders.FlexibleViewHolder
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
 
 class GlobalSearchFilterHeaderItem(
     private val showPinnedButton: () -> Boolean,
@@ -31,13 +32,21 @@ class GlobalSearchFilterHeaderItem(
         payloads: MutableList<Any>,
     ) {
         holder.pinnedButton.isVisible = showPinnedButton()
-        holder.pinnedButton.isChecked = isPinnedOnly()
+        holder.allButton.isVisible = showPinnedButton()
+        holder.showPinnedOnly(isPinnedOnly())
         holder.hasResultsButton.isChecked = isHasResults()
 
         holder.pinnedButton.setOnClickListener {
-            val enabled = !holder.pinnedButton.isChecked
-            holder.pinnedButton.isChecked = enabled
-            onPinnedClick(enabled)
+            if (!holder.pinnedButton.isChecked) {
+                holder.showPinnedOnly(true)
+                onPinnedClick(true)
+            }
+        }
+        holder.allButton.setOnClickListener {
+            if (!holder.allButton.isChecked) {
+                holder.showPinnedOnly(false)
+                onPinnedClick(false)
+            }
         }
         holder.hasResultsButton.setOnClickListener {
             val enabled = !holder.hasResultsButton.isChecked
@@ -59,7 +68,18 @@ class GlobalSearchFilterHeaderItem(
         adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>,
     ) : FlexibleViewHolder(view, adapter) {
         val pinnedButton: MaterialButton = view.findViewById(R.id.pinned_button)
+        val allButton: MaterialButton = view.findViewById(R.id.all_button)
         val hasResultsButton: MaterialButton = view.findViewById(R.id.has_results_button)
+
+        init {
+            val unselected = view.context.getColorStateList(R.color.panel_card_surface).defaultColor
+            listOf(pinnedButton, allButton, hasResultsButton).forEach { it.useFloatingSelectionColors(unselected) }
+        }
+
+        fun showPinnedOnly(pinnedOnly: Boolean) {
+            pinnedButton.isChecked = pinnedOnly
+            allButton.isChecked = !pinnedOnly
+        }
     }
 
     override fun hashCode(): Int {

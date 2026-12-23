@@ -9,4 +9,5 @@
     <color name="floatingSurfaceStrawberry">#39322F</color>
     <color name="floatingSurfaceTako">#3C3747</color>
     <color name="floatingSurfaceYinYang">#363636</color>
+    <color name="custom_floating_surface">@color/material_personalized_color_surface_container_high</color>
 </resources>

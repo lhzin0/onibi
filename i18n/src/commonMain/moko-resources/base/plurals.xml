@@ -25,6 +25,14 @@
         <item quantity="other">For %d titles</item>
     </plurals>
 
+    <plurals name="x_new_chapters">
+        <item quantity="one">%1$d new chapter</item>
+        <item quantity="other">%1$d new chapters</item>
+    </plurals>
+    <plurals name="download_x_remaining">
+        <item quantity="one">Download %1$d remaining</item>
+        <item quantity="other">Download %1$d remaining</item>
+    </plurals>
     <plurals name="notification_and_n_more">
         <item quantity="one">and %1$d more chapter</item>
         <item quantity="other">and %1$d more chapters</item>
@@ -131,5 +139,17 @@
     <plurals name="fewer_than_week_before">
         <item quantity="one">%1$d chapter less than the week before</item>
         <item quantity="other">%1$d chapters less than the week before</item>
+    </plurals>
+    <plurals name="titles_plural">
+        <item quantity="one">%d title</item>
+        <item quantity="other">%d titles</item>
+    </plurals>
+    <plurals name="migrate_n_titles">
+        <item quantity="one">Migrate %d title</item>
+        <item quantity="other">Migrate %d titles</item>
+    </plurals>
+    <plurals name="migrate_n_ready">
+        <item quantity="one">Migrate %d ready</item>
+        <item quantity="other">Migrate %d ready</item>
     </plurals>
 </resources>

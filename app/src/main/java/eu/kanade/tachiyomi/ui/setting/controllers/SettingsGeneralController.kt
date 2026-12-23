@@ -3,9 +3,7 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 import android.content.Intent
 import android.content.res.XmlResourceParser
 import android.os.Build
-import android.os.Bundle
 import android.provider.Settings
-import android.view.View
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.core.os.LocaleListCompat
 import androidx.preference.PreferenceScreen
@@ -13,7 +11,6 @@ import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
-import eu.kanade.tachiyomi.ui.setting.ThemePreference
 import eu.kanade.tachiyomi.ui.setting.bindTo
 import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.infoPreference
@@ -39,10 +36,6 @@ import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 class SettingsGeneralController : SettingsLegacyController() {
 
     private val isUpdaterEnabled = BuildConfig.INCLUDE_UPDATER
-
-    var lastThemeXLight: Int? = null
-    var lastThemeXDark: Int? = null
-    var themePreference: ThemePreference? = null
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.general
@@ -243,25 +236,6 @@ class SettingsGeneralController : SettingsLegacyController() {
                 entryValues = values.map { it.name }.toTypedArray().toList()
             }
         }
-    }
-
-    override fun onDestroyView(view: View) {
-        super.onDestroyView(view)
-        themePreference = null
-    }
-
-    override fun onSaveViewState(view: View, outState: Bundle) {
-        outState.putInt(::lastThemeXLight.name, themePreference?.lastScrollPostionLight ?: 0)
-        outState.putInt(::lastThemeXDark.name, themePreference?.lastScrollPostionDark ?: 0)
-        super.onSaveInstanceState(outState)
-    }
-
-    override fun onRestoreViewState(view: View, savedViewState: Bundle) {
-        super.onRestoreViewState(view, savedViewState)
-        lastThemeXLight = savedViewState.getInt(::lastThemeXLight.name)
-        lastThemeXDark = savedViewState.getInt(::lastThemeXDark.name)
-        themePreference?.lastScrollPostionLight = lastThemeXLight
-        themePreference?.lastScrollPostionDark = lastThemeXDark
     }
 
     data class Language(

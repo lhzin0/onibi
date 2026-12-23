@@ -43,6 +43,58 @@
         <item name="android:textSize">16sp</item>
     </style>
 
+    <!-- Rows of the lists: the name of the thing, what's known of it, and the label of their section -->
+    <style name="TextAppearance.Tachiyomi.RowTitle" parent="TextAppearance.Material3.TitleMedium">
+        <item name="android:textSize">16sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">?attr/colorOnBackground</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.RowMeta" parent="TextAppearance.Material3.BodySmall">
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:textColor">@color/panel_secondary_text</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.PanelTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textStyle">bold</item>
+    </style>
+
+    <!-- What a tile is about, and what it says -->
+    <style name="TextAppearance.Tachiyomi.TileLabel" parent="TextAppearance.Tachiyomi.RowMeta">
+        <item name="android:textSize">12sp</item>
+        <item name="lineHeight">16sp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">1</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.TileValue" parent="TextAppearance.Tachiyomi.RowTitle">
+        <item name="android:textSize">14sp</item>
+        <item name="lineHeight">18sp</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:maxLines">2</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.TrackTile" parent="">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:background">@drawable/bg_track_tile</item>
+        <item name="android:minHeight">58dp</item>
+        <item name="android:orientation">vertical</item>
+        <item name="android:paddingStart">12dp</item>
+        <item name="android:paddingEnd">8dp</item>
+        <item name="android:paddingTop">9dp</item>
+        <item name="android:paddingBottom">9dp</item>
+    </style>
+
+    <style name="TextAppearance.Tachiyomi.Section" parent="TextAppearance.Material3.LabelLarge">
+        <item name="android:textSize">13sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:textColor">@color/panel_secondary_text</item>
+    </style>
+
     <style name="TextAppearance.Widget.Tab" parent="TextAppearance.MaterialComponents.Button">
         <item name="android:textAllCaps">false</item>
         <item name="android:letterSpacing">0</item>
@@ -169,6 +221,21 @@
         <item name="cardCornerRadius">@dimen/rounded_radius</item>
         <item name="cardBackgroundColor">?background</item>
         <item name="cardElevation">4dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Tachiyomi.RowIcon" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">13dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Tachiyomi.TileIcon" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">18dp</item>
+    </style>
+
+    <style name="ShapeAppearance.Tachiyomi.RowCover" parent="">
+        <item name="cornerFamily">rounded</item>
+        <item name="cornerSize">10dp</item>
     </style>
 
     <style name="Widget.Tachiyomi.CardView.Draggable" parent="Widget.Material3.CardView.Elevated">
@@ -475,6 +542,24 @@
         <item name="rippleColor">?colorControlHighlight</item>
     </style>
 
+    <!-- 40dp tall to the eye, with 4dp more to touch on each side -->
+    <style name="Widget.Tachiyomi.Button.Tonal" parent="Widget.Material3.Button.TextButton">
+        <item name="android:minWidth">0dp</item>
+        <item name="android:minHeight">48dp</item>
+        <item name="android:insetTop">4dp</item>
+        <item name="android:insetBottom">4dp</item>
+        <item name="android:paddingStart">16dp</item>
+        <item name="android:paddingEnd">16dp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:textColor">?attr/colorSecondary</item>
+        <item name="backgroundTint">@color/panel_tonal_button</item>
+        <item name="iconTint">?attr/colorSecondary</item>
+        <item name="iconSize">20dp</item>
+        <item name="iconPadding">6dp</item>
+        <item name="rippleColor">?colorControlHighlight</item>
+    </style>
+
     <style name="Widget.Tachiyomi.Button.Primary" parent="Widget.Material3.Button">
         <item name="android:textAllCaps">false</item>
         <item name="backgroundTint">@color/mtrl_btn_bg_selector</item>
@@ -562,6 +647,32 @@
 
     <style name="TextAppearance.Tachiyomi.ReaderSubtitle" parent="TextAppearance.Material3.BodySmall">
         <item name="android:textSize">12sp</item>
+    </style>
+
+    <!-- Icon with its name below, in the bar of the reader -->
+    <style name="Widget.Tachiyomi.Button.ReaderBar" parent="Widget.Material3.Button.TextButton">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:minWidth">0dp</item>
+        <item name="android:insetTop">0dp</item>
+        <item name="android:insetBottom">0dp</item>
+        <item name="android:paddingStart">2dp</item>
+        <item name="android:paddingEnd">2dp</item>
+        <item name="android:paddingTop">0dp</item>
+        <item name="android:paddingBottom">0dp</item>
+        <item name="android:textSize">11sp</item>
+        <item name="android:letterSpacing">0</item>
+        <item name="android:maxLines">1</item>
+        <item name="android:ellipsize">end</item>
+        <item name="android:textColor">@color/reader_bar_item</item>
+        <item name="backgroundTint">@color/reader_bar_item_background</item>
+        <item name="iconTint">@color/reader_bar_item</item>
+        <item name="iconGravity">top</item>
+        <item name="iconSize">24dp</item>
+        <item name="iconPadding">3dp</item>
+        <item name="cornerRadius">20dp</item>
+        <item name="rippleColor">?colorControlHighlight</item>
     </style>
 
     <style name="Widget.Tachiyomi.CapsuleIcon" parent="">

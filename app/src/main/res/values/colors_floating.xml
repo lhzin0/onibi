@@ -12,4 +12,5 @@
     <color name="floatingSurfaceYotsuba">#E4DAD6</color>
     <color name="floatingSurfaceYinYang">#DBDBDB</color>
     <color name="floatingSurfaceDoki">#222943</color>
+    <color name="custom_floating_surface">@color/material_personalized_color_surface_container_highest</color>
 </resources>

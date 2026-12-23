@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.source.browse
 
 import android.app.Activity
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -8,6 +9,9 @@ import androidx.compose.ui.platform.ComposeView
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.IFlexible
+import eu.kanade.tachiyomi.data.coil.LocalCoverRevealed
+import eu.kanade.tachiyomi.data.coil.isCoverHidden
+import eu.kanade.tachiyomi.data.coil.revealCoverOnHold
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
@@ -33,31 +37,35 @@ class BrowseSourceGridHolder(
     var title by mutableStateOf("")
     var cover by mutableStateOf(MangaCover(0L, 0L, "", 0L, false))
     var isDuplicate by mutableStateOf(false)
+    private var isRevealed by mutableStateOf(false)
 
     init {
         view.setContent {
             YokaiTheme {
-                if (compact) {
-                    MangaCompactGridItem(
-                        coverData = cover,
-                        title = title,
-                        isSelected = cover.inLibrary || isDuplicate,
-                        showOutline = showOutline,
-                        inLibrary = cover.inLibrary,
-                        isDuplicate = isDuplicate,
-                    )
-                } else {
-                    MangaComfortableGridItem(
-                        coverData = cover,
-                        title = title,
-                        isSelected = cover.inLibrary || isDuplicate,
-                        showOutline = showOutline,
-                        inLibrary = cover.inLibrary,
-                        isDuplicate = isDuplicate,
-                    )
+                CompositionLocalProvider(LocalCoverRevealed provides isRevealed) {
+                    if (compact) {
+                        MangaCompactGridItem(
+                            coverData = cover,
+                            title = title,
+                            isSelected = cover.inLibrary || isDuplicate,
+                            showOutline = showOutline,
+                            inLibrary = cover.inLibrary,
+                            isDuplicate = isDuplicate,
+                        )
+                    } else {
+                        MangaComfortableGridItem(
+                            coverData = cover,
+                            title = title,
+                            isSelected = cover.inLibrary || isDuplicate,
+                            showOutline = showOutline,
+                            inLibrary = cover.inLibrary,
+                            isDuplicate = isDuplicate,
+                        )
+                    }
                 }
             }
         }
+        view.revealCoverOnHold({ isCoverHidden(cover.sourceId) }, ::onLongClick) { isRevealed = it }
 //        setCards(showOutline, binding.card, binding.unreadDownloadBadge.badgeView)
     }
 

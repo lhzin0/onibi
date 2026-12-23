@@ -9,6 +9,7 @@ import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.LocalSource
+import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.ui.UiPreferences
@@ -22,18 +23,23 @@ import yokai.util.lang.getString
  * @param header The header for this item.
  */
 class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPinned: Boolean? = null) :
-    AbstractSectionableItem<SourceHolder, LangItem>(header) {
+    AbstractSectionableItem<BaseFlexibleViewHolder, LangItem>(header) {
+
+    private val isTile = header?.code == SourcePresenter.PINNED_KEY
 
     /**
      * Returns the layout resource of this item.
      */
     override fun getLayoutRes(): Int {
-        return R.layout.source_item
+        return if (isTile) R.layout.source_pinned_item else R.layout.source_item
     }
+
+    override fun getSpanSize(spanCount: Int, position: Int): Int = if (isTile) 1 else spanCount
 
     override fun isSwipeable(): Boolean {
         return Injekt.get<UiPreferences>().enableSourceSwipeAction().get() && source.id != LocalSource.ID &&
             header != null &&
+            !isTile &&
             header.code != SourcePresenter.LAST_USED_KEY
     }
 
@@ -43,8 +49,9 @@ class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPi
     override fun createViewHolder(
         view: View,
         adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>,
-    ): SourceHolder {
-        return SourceHolder(view, adapter as SourceAdapter)
+    ): BaseFlexibleViewHolder {
+        adapter as SourceAdapter
+        return if (isTile) PinnedSourceHolder(view, adapter) else SourceHolder(view, adapter)
     }
 
     /**
@@ -52,11 +59,14 @@ class SourceItem(val source: CatalogueSource, header: LangItem? = null, val isPi
      */
     override fun bindViewHolder(
         adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>,
-        holder: SourceHolder,
+        holder: BaseFlexibleViewHolder,
         position: Int,
         payloads: MutableList<Any>,
     ) {
-        holder.bind(this)
+        when (holder) {
+            is PinnedSourceHolder -> holder.bind(this)
+            is SourceHolder -> holder.bind(this)
+        }
     }
 
     override fun equals(other: Any?): Boolean {

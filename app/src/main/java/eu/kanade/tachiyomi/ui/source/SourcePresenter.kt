@@ -70,15 +70,15 @@ class SourcePresenter(
                 }
             }
             val byLang = sources.groupByTo(map) { it.lang }
+            val allSources = LangItem(ALL_KEY)
             sourceItems = byLang.flatMap {
-                val langItem = LangItem(it.key)
                 it.value.map { source ->
                     val isPinned = source.id.toString() in pinnedCatalogues
                     if (source.id.toString() in pinnedCatalogues) {
                         pinnedSources.add(SourceItem(source, LangItem(PINNED_KEY)))
                     }
 
-                    SourceItem(source, langItem, isPinned)
+                    SourceItem(source, allSources, isPinned)
                 }
             }
 
@@ -145,6 +145,7 @@ class SourcePresenter(
 
     companion object {
         const val PINNED_KEY = "pinned"
+        const val ALL_KEY = "all_sources"
         const val LAST_USED_KEY = "last_used"
 
         private var lastSources: List<SourceItem>? = null

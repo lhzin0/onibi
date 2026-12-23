@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.databinding.ReaderChapterItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import uy.kohesive.injekt.injectLazy
 
 class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: Boolean) :
@@ -19,6 +20,9 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
     Chapter by chapter {
 
     val preferences: PreferencesHelper by injectLazy()
+
+    /** Where the reader is, for the current chapter */
+    var progressText: String? = null
 
     /** defines the type defining this item. must be unique. preferably an id */
     override val type: Int = R.id.reader_chapter_layout
@@ -38,7 +42,11 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
         override fun bindView(item: ReaderChapterItem, payloads: List<Any>) {
             val manga = item.manga
 
-            val chapterColor = ChapterUtil.chapterColor(itemView.context, item.chapter)
+            val chapterColor = if (item.isCurrent) {
+                itemView.context.getResourceColor(R.attr.colorSecondary)
+            } else {
+                ChapterUtil.chapterColor(itemView.context, item.chapter)
+            }
 
             binding.chapterTitle.text =
                 item.preferredChapterName(itemView.context, manga, item.preferences)
@@ -47,13 +55,12 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
             ChapterUtil.relativeDate(item)?.let { statuses.add(it) }
             item.scanlator?.takeIf { it.isNotBlank() }?.let { statuses.add(item.scanlator ?: "") }
 
-            if (item.isCurrent) {
-                binding.chapterTitle.setTypeface(null, Typeface.BOLD_ITALIC)
-                binding.chapterSubtitle.setTypeface(null, Typeface.BOLD_ITALIC)
-            } else {
-                binding.chapterTitle.setTypeface(null, Typeface.NORMAL)
-                binding.chapterSubtitle.setTypeface(null, Typeface.NORMAL)
-            }
+            itemView.setBackgroundResource(
+                if (item.isCurrent) R.drawable.bg_reader_current_chapter else R.drawable.transparent_item_selector,
+            )
+            // An inset background also sets the padding
+            itemView.setPadding(0, 0, 0, 0)
+            binding.chapterTitle.setTypeface(null, if (item.isCurrent) Typeface.BOLD else Typeface.NORMAL)
 
             // match color of the chapter title
             binding.chapterTitle.setTextColor(chapterColor)
@@ -71,7 +78,7 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
 
             DrawableCompat.setTint(binding.bookmarkImage.drawable, drawableColor)
 
-            binding.chapterSubtitle.text = statuses.joinToString(" • ")
+            binding.chapterSubtitle.text = item.progressText ?: statuses.joinToString(" • ")
         }
 
         override fun unbindView(item: ReaderChapterItem) {

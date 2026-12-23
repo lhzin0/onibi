@@ -1,73 +1,131 @@
 <?xml version="1.0" encoding="utf-8"?>
-<androidx.constraintlayout.widget.ConstraintLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:gravity="center">
+    android:gravity="center_vertical"
+    android:orientation="horizontal"
+    android:paddingStart="@dimen/row_side_margin"
+    android:paddingTop="8dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
 
-    <include
-        android:id="@+id/migration_manga_card_from"
-        layout="@layout/migration_manga_grid_item"
-        android:layout_width="150dp"
-        app:layout_constraintVertical_bias="1.0"
-        android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/imageView"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toTopOf="parent" />
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_from"
+        android:layout_width="50dp"
+        android:layout_height="72dp"
+        app:cardBackgroundColor="@color/panel_card_surface"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/library_stroke_selector">
+
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/cover_from"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </com.google.android.material.card.MaterialCardView>
 
     <ImageView
-        android:id="@+id/imageView"
-        android:layout_width="wrap_content"
-        android:layout_height="25dp"
-        android:adjustViewBounds="true"
+        android:layout_width="20dp"
+        android:layout_height="20dp"
+        android:layout_marginHorizontal="3dp"
         android:contentDescription="@string/migrating_to"
-        android:scaleType="center"
-        android:layout_marginBottom="45dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/migration_manga_card_to"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@id/migration_manga_card_from"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/ic_chevron_right_24dp" />
+        app:srcCompat="@drawable/ic_chevron_right_24dp"
+        app:tint="@color/panel_secondary_text" />
 
-    <include
-        android:id="@+id/migration_manga_card_to"
-        layout="@layout/migration_manga_grid_item"
-        app:layout_constraintVertical_bias="1.0"
-        android:layout_width="150dp"
+    <FrameLayout
+        android:layout_width="50dp"
+        android:layout_height="72dp">
+
+        <View
+            android:id="@+id/missing"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="@drawable/bg_cover_missing" />
+
+        <com.google.android.material.progressindicator.CircularProgressIndicator
+            android:id="@+id/progress"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_gravity="center"
+            android:indeterminate="true"
+            app:indicatorSize="16dp"
+            app:trackThickness="2dp" />
+
+    <com.google.android.material.card.MaterialCardView
+        android:id="@+id/card_to"
+        android:layout_width="50dp"
+        android:layout_height="72dp"
+        app:cardBackgroundColor="@color/panel_card_surface"
+        app:cardCornerRadius="10dp"
+        app:cardElevation="0dp"
+        app:strokeColor="@color/library_stroke_selector">
+
+        <androidx.compose.ui.platform.ComposeView
+            android:id="@+id/cover_to"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent" />
+    </com.google.android.material.card.MaterialCardView>
+    </FrameLayout>
+
+    <LinearLayout
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toStartOf="@id/migration_menu"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@id/imageView"
-        app:layout_constraintTop_toTopOf="parent" />
+        android:layout_marginStart="14dp"
+        android:layout_weight="1"
+        android:orientation="vertical">
 
-    <ImageView
-        android:id="@+id/migration_menu"
+        <TextView
+            android:id="@+id/title"
+            style="@style/TextAppearance.Tachiyomi.RowTitle"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Sample name" />
+
+        <TextView
+            android:id="@+id/chapters"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="2dp"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Ch. 10 to ch. 12" />
+
+        <TextView
+            android:id="@+id/status"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:ellipsize="end"
+            android:maxLines="1"
+            tools:text="Searching" />
+    </LinearLayout>
+
+    <FrameLayout
         android:layout_width="48dp"
-        android:layout_height="wrap_content"
-        android:contentDescription="@string/cover_of_image"
-        android:paddingTop="30dp"
-        android:paddingBottom="30dp"
-        android:layout_marginBottom="45dp"
-        app:layout_constraintBottom_toBottomOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintHorizontal_bias="0.5"
-        app:layout_constraintStart_toEndOf="@id/migration_manga_card_to"
-        app:layout_constraintTop_toTopOf="parent"
-        app:srcCompat="@drawable/ic_more_vert_24dp"
-        android:visibility="invisible"/>
+        android:layout_height="48dp">
 
+        <ImageButton
+            android:id="@+id/migration_menu"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/more"
+            android:visibility="invisible"
+            app:srcCompat="@drawable/ic_more_vert_24dp"
+            app:tint="@color/panel_secondary_text" />
 
-    <ImageView
-        android:id="@+id/skip_manga"
-        android:layout_width="48dp"
-        android:layout_height="wrap_content"
-        app:layout_constraintBottom_toBottomOf="@id/migration_menu"
-        app:layout_constraintEnd_toEndOf="@id/migration_menu"
-        app:layout_constraintStart_toStartOf="@id/migration_menu"
-        app:layout_constraintTop_toTopOf="@id/migration_menu"
-        app:srcCompat="@drawable/ic_close_24dp" />
-</androidx.constraintlayout.widget.ConstraintLayout>
+        <ImageButton
+            android:id="@+id/skip_manga"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:background="?selectableItemBackgroundBorderless"
+            android:contentDescription="@string/dont_migrate"
+            app:srcCompat="@drawable/ic_close_24dp"
+            app:tint="@color/panel_secondary_text" />
+    </FrameLayout>
+</LinearLayout>

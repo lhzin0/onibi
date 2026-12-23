@@ -10,7 +10,6 @@ import android.view.ContextThemeWrapper
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.core.view.WindowInsetsCompat
 import androidx.preference.Preference
 import androidx.preference.PreferenceController
 import androidx.preference.PreferenceGroup
@@ -58,12 +57,9 @@ abstract class SettingsLegacyController :
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {
         val view = super.onCreateView(inflater, container, savedInstanceState)
         view.backgroundColor = view.context.getResourceColor(R.attr.background)
-        scrollViewWith(listView, padBottom = true, afterInsets = ::onInsetsApplied)
+        scrollViewWith(listView, padBottom = true)
         return view
     }
-
-    /** Called once the list has made room for the app bar and the system bars */
-    protected open fun onInsetsApplied(insets: WindowInsetsCompat) {}
 
     override fun onAttach(view: View) {
         super.onAttach(view)

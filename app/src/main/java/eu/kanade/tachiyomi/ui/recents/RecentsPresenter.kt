@@ -107,6 +107,8 @@ class RecentsPresenter(
 
     override fun onCreate() {
         super.onCreate()
+        // It used to be a tab of its own
+        if (viewType == RecentsViewType.UngroupedAll) recentsPreferences.groupRecentsByType().set(false)
         presenterScope.launchUI {
             downloadManager.statusFlow().collect(::onStatusChange)
         }
@@ -145,6 +147,10 @@ class RecentsPresenter(
                 }
                 .launchIn(presenterScope)
         }
+        recentsPreferences.groupRecentsByType().changes()
+            .drop(1)
+            .onEach { if (viewType.isAll) toggleGroupRecents(RecentsViewType.allType(it)) }
+            .launchIn(presenterScope)
     }
 
     fun getRecents(updatePageCount: Boolean = false) {
@@ -361,7 +367,9 @@ class RecentsPresenter(
 
                 // if in all view type and mch is a newly updated item
                 it.history.id == null && !viewType.isUpdates -> {
-                    getFirstUpdatedChapter(it.manga, it.chapter)
+                    val updatedChapters = getUpdatedChapters(it.manga, it.chapter)
+                    it.extraChapters = updatedChapters.drop(1).map(::ChapterHistory)
+                    updatedChapters.firstOrNull()
                         ?: if ((showRead && it.chapter.id != null)) it.chapter else null
                 }
 
@@ -398,12 +406,6 @@ class RecentsPresenter(
                     .take(UPDATES_READING_LIMIT_UPPER - nChaptersItems.size)
                     .map { RecentMangaItem(it.first, it.second, continueReadingHeader) }
                     .toMutableList()
-            if (nChaptersItems.isNotEmpty()) {
-                nChaptersItems.add(RecentMangaItem(header = newChaptersHeader))
-            }
-            if (cReadingItems.isNotEmpty()) {
-                cReadingItems.add(RecentMangaItem(header = continueReadingHeader))
-            }
             val nAdditionsItems = pairs.filter { it.first.chapter.id == null }
                 .take(UPDATES_CHAPTER_LIMIT)
                 .map { RecentMangaItem(it.first, it.second, newAdditionsHeader) }
@@ -418,7 +420,7 @@ class RecentsPresenter(
                     }
                 val byDay = pairs.groupByTo(map) { getMapKey(it.first.history.last_read) }
                 byDay.flatMap {
-                    val dateItem = DateItem(it.key, true)
+                    val dateItem = DateItem(it.key)
                     val sortByFetched = preferences.sortFetchedTime().get()
                     it.value
                         .map { item -> RecentMangaItem(item.first, item.second, dateItem) }
@@ -437,7 +439,8 @@ class RecentsPresenter(
                 recentItems + newItems
             }
         }
-        val newCount = itemCount + newItems.size + newItems.sumOf { it.mch.extraChapters.size } + extraCount
+        val newCount = itemCount + newItems.size + extraCount +
+            if (viewType.isAll) 0 else newItems.sumOf { it.mch.extraChapters.size }
         val hasNewItems = newItems.isNotEmpty()
         if (updatePageCount && (newCount < if (limit > 0) limit else 25) &&
             (viewType != RecentsViewType.GroupedAll || query.isNotEmpty()) && limit != 0
@@ -468,7 +471,7 @@ class RecentsPresenter(
         val reverseRead = !viewType.isHistory
         if (existingItem != null) {
             extraCount += chapters.size
-            val newChapters = existingItem.mch.extraChapters + chapters
+            val newChapters = mergeChapters(existingItem.chapter, existingItem.mch.extraChapters, chapters)
             sortedChapters = newChapters.sortedWith(sort).toMutableList()
             sortedChapters = (
                 sortedChapters.filter { !it.read } +
@@ -527,7 +530,7 @@ class RecentsPresenter(
                 item.status = item.download?.status ?: Download.State.default
             }
 
-            item.downloadInfo = item.mch.extraChapters.map { chapter ->
+            item.downloadInfo = item.groupChapters.map { chapter ->
                 val downloadInfo = RecentMangaItem.DownloadInfo()
                 downloadInfo.chapterId = chapter.id
                 if (downloadManager.isChapterDownloaded(chapter, item.mch.manga)) {
@@ -578,18 +581,12 @@ class RecentsPresenter(
                     chapter.id in it.mch.extraChapters.map { ch -> ch.id }
             } ?: return
             item.apply {
-                if (chapter.id != item.chapter.id) {
-                    val extraChapter = mch.extraChapters.find { it.id == chapter.id } ?: return@apply
-                    val downloadInfo = downloadInfo.find { it.chapterId == chapter.id } ?: return@apply
-                    if (extraChapter.bookmark && !preferences.removeBookmarkedChapters().get()) {
-                        return@apply
-                    }
-                    downloadInfo.status = Download.State.NOT_DOWNLOADED
-                    downloadInfo.download = null
-                } else {
-                    if (chapter.bookmark && !preferences.removeBookmarkedChapters().get()) {
-                        return@apply
-                    }
+                if (chapter.bookmark && !preferences.removeBookmarkedChapters().get()) return@apply
+                downloadInfo.find { it.chapterId == chapter.id }?.let {
+                    it.status = Download.State.NOT_DOWNLOADED
+                    it.download = null
+                }
+                if (chapter.id == item.chapter.id) {
                     status = Download.State.NOT_DOWNLOADED
                     download = null
                 }
@@ -617,10 +614,10 @@ class RecentsPresenter(
 
     /**
      * Downloads the given list of chapters with the manager.
-     * @param chapter the chapter to download.
+     * @param chapters the chapters to download.
      */
-    fun downloadChapter(manga: Manga, chapter: Chapter) {
-        downloadManager.downloadChapters(manga, listOf(chapter))
+    fun downloadChapters(manga: Manga, chapters: List<Chapter>) {
+        downloadManager.downloadChapters(manga, chapters)
     }
 
     fun startDownloadChapterNow(chapter: Chapter) {
@@ -631,21 +628,21 @@ class RecentsPresenter(
      * Mark the selected chapter list as read/unread.
      * @param read whether to mark chapters as read or unread.
      */
-    fun markChapterRead(
-        chapter: Chapter,
-        read: Boolean,
-        lastRead: Int? = null,
-        pagesLeft: Int? = null,
-    ) {
-        presenterScope.launchNonCancellableIO {
-            chapter.apply {
-                this.read = read
-                if (!read) {
-                    last_page_read = lastRead ?: 0
-                    pages_left = pagesLeft ?: 0
-                }
+    fun markChaptersRead(chapters: List<Chapter>, read: Boolean) {
+        chapters.forEach {
+            it.read = read
+            if (!read) {
+                it.last_page_read = 0
+                it.pages_left = 0
             }
-            updateChapter.await(chapter.toProgressUpdate())
+        }
+        saveProgress(chapters)
+    }
+
+    fun saveProgress(chapters: List<Chapter>) {
+        val updates = chapters.map { it.toProgressUpdate() }
+        presenterScope.launchNonCancellableIO {
+            updateChapter.awaitAll(updates)
             getRecents()
         }
     }
@@ -749,10 +746,19 @@ class RecentsPresenter(
             getChapter: GetChapter = Injekt.get(),
             chapterFilter: ChapterFilter = Injekt.get(),
             preferences: PreferencesHelper = Injekt.get(),
-        ): Chapter? {
-            val mangaId = manga.id ?: return null
+        ): Chapter? = getUpdatedChapters(manga, chapter, getChapter, chapterFilter, preferences).firstOrNull()
+
+        /** The unread chapters which came along with [chapter] */
+        private suspend fun getUpdatedChapters(
+            manga: Manga,
+            chapter: Chapter,
+            getChapter: GetChapter = Injekt.get(),
+            chapterFilter: ChapterFilter = Injekt.get(),
+            preferences: PreferencesHelper = Injekt.get(),
+        ): List<Chapter> {
+            val mangaId = manga.id ?: return emptyList()
             val chapters = getChapter.awaitUnread(mangaId, true)
-            return chapters.sortedWith(ChapterSort(manga, chapterFilter, preferences).sortComparator(true)).find {
+            return chapters.sortedWith(ChapterSort(manga, chapterFilter, preferences).sortComparator(true)).filter {
                 abs(it.date_fetch - chapter.date_fetch) <= TimeUnit.HOURS.toMillis(12)
             }
         }

@@ -1098,4 +1098,23 @@
     <string name="action_webview_close_tab">Fechar guia</string>
     <string name="has_results">Há resultados</string>
     <string name="replace">Substituir</string>
+    <string name="track_start">Início</string>
+    <string name="track_finish">Fim</string>
+    <string name="drag_to_sort_categories">Arraste para mudar a ordem na biblioteca.</string>
+    <string name="searching">A procurar…</string>
+    <string name="from_x_to_y">%1$s para %2$s</string>
+    <string name="x_of_y">%1$d de %2$d</string>
+    <string name="latest_x_to_y">Cap. %1$s para cap. %2$s</string>
+    <string name="settings_general_summary">Ecrã inicial, notificações e atualizações da app</string>
+    <string name="settings_appearance_summary">Tema, cores e disposição</string>
+    <string name="settings_library_summary">Categorias e atualização automática</string>
+    <string name="settings_reader_summary">Modo de leitura, navegação e filtros</string>
+    <string name="settings_downloads_summary">Local, transferência automática e remoção</string>
+    <string name="settings_browse_summary">Extensões, fontes e pesquisa global</string>
+    <string name="settings_tracking_summary">Contas e envio do progresso</string>
+    <string name="settings_connections_summary">Discord e outros serviços</string>
+    <string name="settings_data_summary">Cópia de segurança, restauro e armazenamento</string>
+    <string name="settings_security_summary">Bloqueio da app e modo anónimo</string>
+    <string name="settings_advanced_summary">Registos, segundo plano e rede</string>
+    <string name="settings_about_summary">Versão, novidades e licenças</string>
 </resources>

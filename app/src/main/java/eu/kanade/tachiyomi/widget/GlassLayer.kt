@@ -23,7 +23,6 @@ class GlassLayer(private val view: View, private val updateShape: (GlassLayer) -
     private val area = RectF()
     private val path = Path()
     private var radius = 0f
-    private var solidity = 0f
     private var host: GlassHostLayout? = null
     private var canBlur = false
 
@@ -68,12 +67,10 @@ class GlassLayer(private val view: View, private val updateShape: (GlassLayer) -
         )
     }
 
-    /** @param solidity from 0, for the usual glass, to 1 for an opaque surface */
-    fun setShape(newArea: RectF, newRadius: Float, newSolidity: Float = 0f) {
-        if (newArea == area && newRadius == radius && newSolidity == solidity) return
+    fun setShape(newArea: RectF, newRadius: Float) {
+        if (newArea == area && newRadius == radius) return
         area.set(newArea)
         radius = newRadius
-        solidity = newSolidity
         path.reset()
         path.addRoundRect(area, radius, radius, Path.Direction.CW)
         view.invalidateOutline()
@@ -83,7 +80,7 @@ class GlassLayer(private val view: View, private val updateShape: (GlassLayer) -
     private fun update() {
         updateShape(this)
         val host = host ?: return
-        val isActive = canBlur && !area.isEmpty && solidity < 1f && isVisibleIn(host)
+        val isActive = canBlur && !area.isEmpty && isVisibleIn(host)
         host.setBackdropUser(view, isActive)
         if (isActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             var x = 0f
@@ -106,7 +103,7 @@ class GlassLayer(private val view: View, private val updateShape: (GlassLayer) -
         generateSequence(view) { it.parent as? View }.takeWhile { it !== host }.all { it.isVisible }
 
     fun draw(canvas: Canvas) {
-        if (!area.isEmpty) surface.draw(canvas, path, host, solidity)
+        if (!area.isEmpty) surface.draw(canvas, path, host, host?.glassSolidity ?: 0f)
     }
 
     /** Limits what's drawn next to the shape, for a surface that isn't clipped to its outline */

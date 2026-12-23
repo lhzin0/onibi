@@ -7,6 +7,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.isVisible
 import androidx.core.widget.NestedScrollView
 import androidx.viewpager.widget.ViewPager
 import com.google.android.material.tabs.TabLayout
@@ -33,6 +34,13 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
         binding.pager.adapter = adapter
         binding.tabs.useFloatingSelectionColors()
         binding.tabs.setupWithViewPager(binding.pager)
+    }
+
+    protected fun setPanelTitle(title: StringResource) {
+        binding.titleRow.isVisible = true
+        binding.title.text = activity.getString(title)
+        binding.close.setOnClickListener { dismiss() }
+        binding.pager.maxHeight -= 52.dpToPx
     }
 
     override fun onStart() {

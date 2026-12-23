@@ -46,11 +46,13 @@ import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.databinding.RecentsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
+import eu.kanade.tachiyomi.ui.base.TAB_BAR_HEIGHT
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.main.BottomSheetController
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.main.RootBindings
 import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.main.TabbedInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
@@ -91,6 +93,8 @@ import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import eu.kanade.tachiyomi.widget.fitTabsToText
+import eu.kanade.tachiyomi.widget.setBehindPanel
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -151,14 +155,14 @@ class RecentsController(bundle: Bundle? = null) :
                 when (presenter.viewType) {
                     RecentsViewType.History -> MR.strings.history
                     RecentsViewType.Updates -> MR.strings.updates
-                    else -> MR.strings.updates_and_history
+                    else -> MR.strings.recents
                 },
             )?.lowercase(Locale.ROOT),
         )
     }
 
-    override fun createBinding(inflater: LayoutInflater) =
-        RecentsControllerBinding.inflate(inflater)
+    override fun createBinding(inflater: LayoutInflater): RecentsControllerBinding =
+        RootBindings.take(inflater) ?: RecentsControllerBinding.inflate(inflater)
 
     override fun onAttach(view: View) {
         super.onAttach(view)
@@ -183,7 +187,6 @@ class RecentsController(bundle: Bundle? = null) :
         binding.recycler.layoutManager = LinearLayoutManagerAccurateOffset(view.context)
         binding.recycler.setHasFixedSize(true)
         binding.recycler.recycledViewPool.setMaxRecycledViews(0, 0)
-        binding.recycler.addItemDecoration(RecentMangaDivider(view.context))
         adapter.isSwipeEnabled = true
         adapter.itemTouchHelperCallback.setSwipeFlags(
             if (view.resources.isLTR) ItemTouchHelper.LEFT else ItemTouchHelper.RIGHT,
@@ -196,7 +199,7 @@ class RecentsController(bundle: Bundle? = null) :
             afterInsets = {
                 val appBarHeight = activityBinding?.appBar?.attrToolbarHeight ?: 0
                 val systemInsets = it.ignoredSystemInsets
-                headerHeight = systemInsets.top + appBarHeight + 48.dpToPx
+                headerHeight = systemInsets.top + appBarHeight + TAB_BAR_HEIGHT.dpToPx
                 binding.recycler.updatePaddingRelative(
                     bottom = activityBinding?.bottomNav?.height ?: systemInsets.bottom,
                 )
@@ -218,6 +221,10 @@ class RecentsController(bundle: Bundle? = null) :
                 setBottomPadding()
             },
         )
+
+        binding.groupHeader.root.attachTo(binding.recycler) {
+            activityBinding?.appBar?.let { max(0f, it.y + it.height) } ?: 0f
+        }
 
         if (!isReturning && adapter.itemCount == 0) {
             activityBinding?.appBar?.y = 0f
@@ -452,12 +459,12 @@ class RecentsController(bundle: Bundle? = null) :
         }
     }
 
-    /** The expanded downloads card doesn't cover the whole screen: hide what would show around it */
+    /** The expanded downloads card doesn't cover the whole screen */
     private fun clearBackground(progress: Float) {
         if (progress.isNaN()) return
-        val alpha = (1f - progress).coerceIn(0f, 1f)
-        binding.recycler.alpha = alpha
-        binding.recentsEmptyView.alpha = alpha
+        binding.swipeRefresh.setBehindPanel(progress)
+        binding.groupHeader.root.setBehindPanel(progress)
+        binding.recentsEmptyView.setBehindPanel(progress)
     }
 
     private fun setBottomPadding() {
@@ -635,15 +642,9 @@ class RecentsController(bundle: Bundle? = null) :
         val holder = binding.recycler.findViewHolderForItemId(item.id!!) as? RecentMangaHolder ?: return
         if (item.id == id) {
             holder.notifyStatus(download.status, download.progress, download.chapter.read, true)
-        } else {
-            holder.notifySubStatus(
-                download.chapter,
-                download.status,
-                download.progress,
-                download.chapter.read,
-                true,
-            )
         }
+        holder.notifySubStatus(download.chapter, download.status, download.progress, download.chapter.read, true)
+        holder.bindGroup(item)
     }
 
     fun updateDownloadStatus(isRunning: Boolean) {
@@ -669,9 +670,18 @@ class RecentsController(bundle: Bundle? = null) :
             if (item.status == Download.State.ERROR) {
                 DownloadJob.start(view.context)
             } else {
-                presenter.downloadChapter(manga, chapter)
+                presenter.downloadChapters(manga, listOf(chapter))
             }
         }
+    }
+
+    override fun downloadGroup(position: Int) {
+        val item = adapter.getItem(position) as? RecentMangaItem ?: return
+        val (failed, new) = item.pendingDownloads.partition { chapter ->
+            item.downloadInfo.any { it.chapterId == chapter.id && it.status == Download.State.ERROR }
+        }
+        if (new.isNotEmpty()) presenter.downloadChapters(item.mch.manga, new)
+        if (failed.isNotEmpty()) view?.context?.let { DownloadJob.start(it) }
     }
 
     override fun startDownloadNow(position: Int) {
@@ -690,7 +700,7 @@ class RecentsController(bundle: Bundle? = null) :
             if (status == Download.State.ERROR) {
                 DownloadJob.start(view.context)
             } else {
-                presenter.downloadChapter(manga, chapter)
+                presenter.downloadChapters(manga, listOf(chapter))
             }
         }
     }
@@ -732,10 +742,12 @@ class RecentsController(bundle: Bundle? = null) :
 
     fun tempJumpTo(viewType: RecentsViewType) {
         presenter.toggleGroupRecents(viewType, false)
-        activityBinding?.mainTabs?.run { selectTab(getTabAt(viewType.mainValue)) }
+        activityBinding?.mainTabs?.run { selectTab(getTabAt(viewType.tab)) }
         (activity as? MainActivity)?.reEnableBackPressedCallBack()
         updateTitleAndMenu()
     }
+
+    private fun isGroupedByType() = presenter.recentsPreferences.groupRecentsByType().get()
 
     private fun setViewType(viewType: RecentsViewType) {
         if (viewType != presenter.viewType) {
@@ -749,25 +761,20 @@ class RecentsController(bundle: Bundle? = null) :
     override fun scope() = viewScope
 
     override fun onItemClick(view: View?, position: Int): Boolean {
-        val item = adapter.getItem(position) ?: return false
-        if (item is RecentMangaItem) {
-            if (item.mch.manga.id == null) {
-                val headerItem = adapter.getHeaderOf(item) as? RecentMangaHeaderItem
-                tempJumpTo(
-                    when (headerItem?.recentsType) {
-                        RecentMangaHeaderItem.NEW_CHAPTERS -> RecentsViewType.Updates
-                        RecentMangaHeaderItem.CONTINUE_READING -> RecentsViewType.History
-                        else -> return false
-                    },
-                )
-            } else {
-                if (activity == null) return false
-                openChapter(view?.findViewById(R.id.main_view), item.mch.manga, item.chapter)
-            }
-        } else if (item is RecentMangaHeaderItem) {
-            return false
-        }
+        val item = adapter.getItem(position) as? RecentMangaItem ?: return false
+        if (activity == null) return false
+        openChapter(view?.findViewById(R.id.main_view), item.mch.manga, item.chapter)
         return true
+    }
+
+    override fun onHeaderClicked(recentsType: Int) {
+        tempJumpTo(
+            when (recentsType) {
+                RecentMangaHeaderItem.NEW_CHAPTERS -> RecentsViewType.Updates
+                RecentMangaHeaderItem.CONTINUE_READING -> RecentsViewType.History
+                else -> return
+            },
+        )
     }
 
     private fun openChapter(view: View?, manga: Manga, chapter: Chapter) {
@@ -834,7 +841,6 @@ class RecentsController(bundle: Bundle? = null) :
     }
 
     override fun markAsRead(position: Int) {
-        val preferences = presenter.preferences
         val item = adapter.getItem(position) as? RecentMangaItem ?: return
         val holder = binding.recycler.findViewHolderForAdapterPosition(position)
         val holderId = (holder as? RecentMangaHolder)?.chapterId
@@ -844,14 +850,30 @@ class RecentsController(bundle: Bundle? = null) :
             .toLong()
         androidx.transition.TransitionManager.beginDelayedTransition(binding.recycler, transition)
         if (holderId == -1L) return
-        val chapter = holderId?.let { item.mch.extraChapters.find { holderId == it.id } }
-            ?: item.chapter
+        val chapter = holderId?.let { item.mch.extraChapters.find { holderId == it.id }?.chapter }
+        if (chapter == null && holderId != item.chapter.id && item.mch.extraChapters.isNotEmpty() &&
+            !presenter.viewType.isHistory
+        ) {
+            markGroupAsRead(position)
+        } else {
+            markAsRead(item, listOf(chapter ?: item.chapter))
+        }
+    }
+
+    override fun markGroupAsRead(position: Int) {
+        val item = adapter.getItem(position) as? RecentMangaItem ?: return
+        val chapters = item.groupChapters.map { it.chapter }
+        markAsRead(item, chapters.filter { !it.read }.ifEmpty { chapters })
+    }
+
+    /** All of the [chapters] have to be either read or unread */
+    private fun markAsRead(item: RecentMangaItem, chapters: List<Chapter>) {
+        val preferences = presenter.preferences
         val manga = item.mch.manga
-        val lastRead = chapter.last_page_read
-        val pagesLeft = chapter.pages_left
-        lastChapterId = chapter.id
-        val wasRead = chapter.read
-        presenter.markChapterRead(chapter, !wasRead)
+        val oldProgress = chapters.map { it.last_page_read to it.pages_left }
+        lastChapterId = item.chapter.id
+        val wasRead = chapters.first().read
+        presenter.markChaptersRead(chapters, !wasRead)
         snack = view?.snack(
             if (wasRead) {
                 MR.strings.marked_as_unread
@@ -863,7 +885,12 @@ class RecentsController(bundle: Bundle? = null) :
             anchorView = activityBinding?.bottomNav
             var undoing = false
             setAction(MR.strings.undo) {
-                presenter.markChapterRead(chapter, wasRead, lastRead, pagesLeft)
+                chapters.zip(oldProgress) { chapter, (lastRead, pagesLeft) ->
+                    chapter.read = wasRead
+                    chapter.last_page_read = lastRead
+                    chapter.pages_left = pagesLeft
+                }
+                presenter.saveProgress(chapters)
                 undoing = true
             }
             addCallback(
@@ -872,10 +899,11 @@ class RecentsController(bundle: Bundle? = null) :
                         super.onDismissed(transientBottomBar, event)
                         if (!undoing && !wasRead) {
                             if (preferences.removeAfterMarkedAsRead().get()) {
-                                lastChapterId = chapter.id
-                                presenter.deleteChapter(chapter, manga)
+                                lastChapterId = item.chapter.id
+                                chapters.forEach { presenter.deleteChapter(it, manga) }
                             }
-                            updateTrackChapterMarkedAsRead(preferences, chapter, manga.id) {
+                            val lastChapter = chapters.maxBy { it.chapter_number }
+                            updateTrackChapterMarkedAsRead(preferences, lastChapter, manga.id) {
                                 (router.backstack.lastOrNull()?.controller as? MangaDetailsController)?.presenter?.fetchTracks()
                             }
                         }
@@ -924,7 +952,7 @@ class RecentsController(bundle: Bundle? = null) :
                     tabs.removeAllTabs()
                     tabs.clearOnTabSelectedListeners()
                     val selectedTab = presenter.viewType
-                    RecentsViewType.entries.forEach { viewType ->
+                    RecentsViewType.tabs(isGroupedByType()).forEach { viewType ->
                         tabs.addTab(
                             tabs.newTab().setText(activity?.getString(viewType.stringRes)).also { tab ->
                                 tab.view.compatToolTipText = null
@@ -932,10 +960,11 @@ class RecentsController(bundle: Bundle? = null) :
                             viewType == selectedTab,
                         )
                     }
+                    tabs.fitTabsToText()
                     tabs.addOnTabSelectedListener(
                         object : TabLayout.OnTabSelectedListener {
                             override fun onTabSelected(tab: TabLayout.Tab?) {
-                                setViewType(RecentsViewType.valueOf(tab?.position))
+                                setViewType(RecentsViewType.ofTab(tab?.position, isGroupedByType()))
                             }
 
                             override fun onTabUnselected(tab: TabLayout.Tab?) {}
@@ -944,6 +973,7 @@ class RecentsController(bundle: Bundle? = null) :
                             }
                         },
                     )
+                    activityBinding?.tabsSearch?.setOnClickListener { expandSearch() }
                     (activity as? MainActivity)?.showTabBar(true)
                 }
             }
@@ -1000,6 +1030,9 @@ class RecentsController(bundle: Bundle? = null) :
         if (showingDownloads) {
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
         } else {
+            // The search bar may have been scrolled away
+            activityBinding?.appBar?.y = 0f
+            activityBinding?.appBar?.updateAppBarAfterY(binding.recycler)
             activityBinding?.searchToolbar?.menu?.findItem(R.id.action_search)?.expandActionView()
         }
     }
@@ -1009,7 +1042,7 @@ class RecentsController(bundle: Bundle? = null) :
             R.id.display_options -> {
                 displaySheet = TabbedRecentsOptionsSheet(
                     this,
-                    (presenter.viewType.mainValue - 1).coerceIn(0, 2),
+                    presenter.viewType.tab,
                 )
                 displaySheet?.show()
             }

@@ -1,0 +1,97 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:id="@+id/reader_bar"
+    android:layout_width="match_parent"
+    android:layout_height="@dimen/reader_bar_height"
+    android:layout_gravity="bottom"
+    android:baselineAligned="false"
+    android:gravity="center"
+    android:orientation="horizontal"
+    android:paddingStart="8dp"
+    android:paddingTop="6dp"
+    android:paddingEnd="8dp"
+    android:paddingBottom="8dp">
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/chapters_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/view_chapters"
+        android:text="@string/chapters"
+        android:tooltipText="@string/view_chapters"
+        app:icon="@drawable/ic_format_list_numbered_24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/webview_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/open_in_webview"
+        android:text="@string/website"
+        android:tooltipText="@string/open_in_webview"
+        app:icon="@drawable/ic_open_in_webview_24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/reading_mode"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/reading_mode"
+        android:text="@string/reader_bar_mode"
+        android:tooltipText="@string/reading_mode"
+        app:icon="@drawable/ic_reader_default_24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/rotation_sheet_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/rotation"
+        android:text="@string/rotation"
+        android:tooltipText="@string/rotation"
+        android:visibility="gone"
+        app:icon="@drawable/ic_screen_rotation_24dp"
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/crop_borders_sheet_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/crop_borders"
+        android:text="@string/reader_bar_crop"
+        android:tooltipText="@string/crop_borders"
+        android:visibility="gone"
+        app:icon="@drawable/anim_crop_to_free"
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/auto_scroll_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/auto_scroll"
+        android:text="@string/reader_bar_scroll"
+        android:tooltipText="@string/auto_scroll"
+        android:visibility="gone"
+        app:icon="@drawable/ic_auto_scroll_24dp"
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/double_page"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/page_layout"
+        android:text="@string/reader_bar_layout"
+        android:tooltipText="@string/page_layout"
+        app:icon="@drawable/ic_book_open_variant_24dp" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/shift_page_button"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/shift_one_page_over"
+        android:text="@string/reader_bar_shift"
+        android:tooltipText="@string/shift_one_page_over"
+        android:visibility="gone"
+        app:icon="@drawable/ic_page_next_outline_24dp"
+        tools:visibility="visible" />
+
+    <com.google.android.material.button.MaterialButton
+        android:id="@+id/display_options"
+        style="@style/Widget.Tachiyomi.Button.ReaderBar"
+        android:contentDescription="@string/display_options"
+        android:text="@string/reader_bar_options"
+        android:tooltipText="@string/display_options"
+        app:icon="@drawable/ic_tune_24dp" />
+
+</LinearLayout>

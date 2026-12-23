@@ -41,17 +41,6 @@
                 android:paddingBottom="4dp"
                 android:scrollbars="vertical" />
 
-            <View
-                android:id="@+id/recycler_shadow"
-                android:layout_width="match_parent"
-                android:layout_height="20dp"
-                android:alpha="0.25"
-                android:background="@drawable/shape_gradient_top_shadow"
-                android:translationY="12dp"
-                app:layout_constraintBottom_toTopOf="@id/recycler"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent" />
-
             <include layout="@layout/library_grid_recycler"
                 android:id="@+id/library_grid_recycler"/>
 

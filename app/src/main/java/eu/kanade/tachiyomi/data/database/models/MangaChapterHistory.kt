@@ -17,12 +17,6 @@ data class MangaChapterHistory(
 ) {
 
     companion object {
-        fun createBlank() = MangaChapterHistory(
-            MangaImpl(null, -1, ""),
-            ChapterImpl(),
-            HistoryImpl(),
-        )
-
         fun mapper(
             // manga
             mangaId: Long,

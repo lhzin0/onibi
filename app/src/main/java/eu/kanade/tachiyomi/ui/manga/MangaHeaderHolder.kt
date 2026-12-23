@@ -9,6 +9,8 @@ import android.graphics.RenderEffect
 import android.graphics.Shader
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
+import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.RippleDrawable
 import android.os.Build
 import android.text.Selection
 import android.text.Spannable
@@ -17,6 +19,7 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.widget.TextView
+import androidx.appcompat.widget.TooltipCompat
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
@@ -57,6 +60,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.system.isLTR
 import eu.kanade.tachiyomi.util.view.resetStrokeColor
+import eu.kanade.tachiyomi.widget.GlassSurface
 import io.noties.markwon.Markwon
 import io.noties.markwon.SoftBreakAddsNewLinePlugin
 import io.noties.markwon.linkify.LinkifyPlugin
@@ -174,6 +178,10 @@ class MangaHeaderHolder(
                 collapseDesc(true)
             }
 
+            listOf(webviewButton, shareButton, nextUpdateButton).forEach {
+                val circle = (it.background.mutate() as RippleDrawable).getDrawable(0) as GradientDrawable
+                circle.setColor(GlassSurface.buttonColor(it.context))
+            }
             webviewButton.setOnClickListener { adapter.delegate.openInWebView() }
             shareButton.setOnClickListener { adapter.delegate.prepareToShareManga() }
             favoriteButton.setOnClickListener {
@@ -416,6 +424,7 @@ class MangaHeaderHolder(
         } else {
             binding.mangaAuthor.text = listOfNotNull(manga.author?.trim(), manga.artist?.trim()).joinToString(", ")
         }
+        binding.mangaAuthor.isVisible = !binding.mangaAuthor.text.isNullOrBlank()
         setDescription()
         bindNotes()
 
@@ -465,24 +474,8 @@ class MangaHeaderHolder(
             adapter.delegate.pageBackgroundColor() ?: plainBackground,
         )
 
-        val tracked = presenter.isTracked() && !item.isLocked
-
-        with(binding.trackButton) {
-            isVisible = presenter.hasTrackers()
-            text = itemView.context.getString(
-                if (tracked) {
-                    MR.strings.tracked
-                } else {
-                    MR.strings.tracking
-                },
-            )
-
-            icon = ContextCompat.getDrawable(
-                itemView.context,
-                if (tracked) R.drawable.ic_check_24dp else R.drawable.ic_sync_24dp,
-            )
-            checked(tracked)
-        }
+        binding.trackButton.isVisible = presenter.hasTrackers()
+        showTracked(presenter.isTracked() && !item.isLocked)
 
         with(binding.startReadingButton) {
             val nextChapter = presenter.getNextUnreadChapter()
@@ -500,7 +493,8 @@ class MangaHeaderHolder(
 
         bindRelatedManga(presenter)
 
-        binding.mangaStatus.isVisible = manga.status != 0
+        // Along with the source where there's little room
+        binding.mangaStatus.isVisible = manga.status != 0 && !isRedesigned
         binding.mangaStatus.text = (
             itemView.context.getString(
                 when (manga.status) {
@@ -518,6 +512,7 @@ class MangaHeaderHolder(
             val enabledLanguages = presenter.preferences.enabledLanguages().get()
 
             text = buildSpannedString {
+                if (isRedesigned && manga.status != 0) append("${binding.mangaStatus.text} · ")
                 append(presenter.source.nameBasedOnEnabledLanguages(enabledLanguages))
                 if (presenter.source is SourceManager.StubSource &&
                     presenter.source.name != presenter.source.id.toString()
@@ -667,7 +662,7 @@ class MangaHeaderHolder(
             stateListAnimator = null
             if (isRedesigned) {
                 strokeColor = ContextCompat.getColorStateList(context, R.color.floating_edge)
-                backgroundTintList = ContextCompat.getColorStateList(context, R.color.floating_surface_glass)
+                backgroundTintList = ColorStateList.valueOf(GlassSurface.buttonColor(context))
                 return
             }
             resetStrokeColor()
@@ -762,26 +757,19 @@ class MangaHeaderHolder(
 
     fun updateTracking() {
         binding ?: return
-        val presenter = adapter.delegate.mangaPresenter()
-        val tracked = presenter.isTracked()
-        with(binding.trackButton) {
-            text = itemView.context.getString(
-                if (tracked) {
-                    MR.strings.tracked
-                } else {
-                    MR.strings.tracking
-                },
-            )
+        showTracked(adapter.delegate.mangaPresenter().isTracked())
+    }
 
-            icon = ContextCompat.getDrawable(
-                itemView.context,
-                if (tracked) {
-                    R.drawable
-                        .ic_check_24dp
-                } else {
-                    R.drawable.ic_sync_24dp
-                },
-            )
+    private fun showTracked(tracked: Boolean) {
+        with(binding?.trackButton ?: return) {
+            val label = context.getString(if (tracked) MR.strings.tracked else MR.strings.tracking)
+            if (isRedesigned) {
+                contentDescription = label
+                TooltipCompat.setTooltipText(this, label)
+            } else {
+                text = label
+            }
+            icon = ContextCompat.getDrawable(context, if (tracked) R.drawable.ic_check_24dp else R.drawable.ic_sync_24dp)
             checked(tracked)
         }
     }

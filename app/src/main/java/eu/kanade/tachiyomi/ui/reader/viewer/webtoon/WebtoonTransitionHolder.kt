@@ -69,6 +69,8 @@ class WebtoonTransitionHolder(
      * Binds the given [transition] with this view holder, subscribing to its state.
      */
     fun bind(transition: ChapterTransition) {
+        transitionView.onReadNext = { transition.to?.let { viewer.activity.openChapter(it) } }
+        transitionView.onBackToManga = { viewer.activity.backToManga() }
         transitionView.bind(
             viewer.config.readerTheme,
             transition,

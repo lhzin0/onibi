@@ -8,23 +8,25 @@
     android:layout_gravity="center_vertical"
     android:background="@drawable/list_item_selector">
 
+    <!-- Ties the chapters of a group to its cover -->
     <View
-        android:id="@+id/divider"
-        android:background="@color/divider"
+        android:id="@+id/group_line"
+        android:layout_width="2dp"
+        android:layout_height="0dp"
+        android:layout_marginStart="46dp"
+        android:background="@color/panel_tonal_button"
+        android:visibility="gone"
+        app:layout_constraintBottom_toBottomOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toTopOf="parent"
-        android:layout_marginStart="84dp"
-        android:layout_width="0dp"
-        android:layout_height="1dp"/>
+        app:layout_constraintTop_toTopOf="parent" />
 
     <androidx.appcompat.widget.LinearLayoutCompat
         android:layout_width="0dp"
         android:orientation="vertical"
         android:id="@+id/text_layout"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp"
-        android:paddingStart="84dp"
+        android:paddingTop="8dp"
+        android:paddingBottom="8dp"
+        android:paddingStart="88dp"
         android:paddingEnd="2dp"
         android:gravity="center"
         app:layout_constraintHeight_min="48dp"
@@ -36,7 +38,8 @@
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/title"
-            style="?textAppearanceTitleSmall"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
+            android:textSize="14sp"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             android:ellipsize="end"
@@ -47,7 +50,7 @@
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/subtitle"
-            style="?textAppearanceBodySmall"
+            style="@style/TextAppearance.Tachiyomi.RowMeta"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
             tools:text="Scan name"
@@ -55,7 +58,6 @@
             tools:visibility="visible"
             android:ellipsize="end"
             android:maxLines="1"
-            android:textColor="?android:attr/textColorSecondary"
             app:layout_constraintVertical_chainStyle="packed"/>
     </androidx.appcompat.widget.LinearLayoutCompat>
 

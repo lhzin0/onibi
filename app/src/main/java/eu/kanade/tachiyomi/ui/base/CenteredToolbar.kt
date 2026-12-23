@@ -17,6 +17,7 @@ import androidx.appcompat.widget.SearchView
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import androidx.core.view.updatePaddingRelative
 import com.google.android.material.textview.MaterialTextView
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
@@ -45,13 +46,16 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
             if (field == value) return
             field = value
             updateTitleMargins()
+            // Lines the glass up with the content of the page
+            val sidePadding = if (value) GLASS_SIDE_PADDING.dpToPx.roundToInt() else 0
+            updatePaddingRelative(start = sidePadding, end = sidePadding)
             updateBlurState()
         }
 
-    private val controlsGlass = Glass()
+    private val controlsGlass = Glass(isButton = true)
 
     /** On its own, since it fades along with the title */
-    private val titleGlass = Glass()
+    private val titleGlass = Glass(isButton = false)
     private var titleAlpha = 0
 
     private var isShownToUser = false
@@ -178,8 +182,8 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
     }
 
     /** Capsules that are drawn together */
-    private inner class Glass {
-        private val surface = GlassSurface(this@CenteredToolbar)
+    private inner class Glass(isButton: Boolean) {
+        private val surface = GlassSurface(this@CenteredToolbar, isButton)
         private val path = Path()
         private val bounds = RectF()
         private var areas = emptyList<RectF>()
@@ -221,6 +225,7 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
     private companion object {
         const val GLASS_RADIUS = 22f
         const val GLASS_GAP = 6f
+        const val GLASS_SIDE_PADDING = 10f
 
         /** From the ends of the glass to the title */
         const val TITLE_INSET = 14f

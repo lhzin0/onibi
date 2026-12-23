@@ -60,7 +60,7 @@ internal class ThemeStep : OnboardingStep {
         Themes.entries
             .filter {
                 (!it.isDarkTheme || it.followsSystem) &&
-                    (it.styleRes != R.style.Theme_Tachiyomi_Monet || supportsDynamic)
+                    it != Themes.CUSTOM && (it != Themes.MONET || supportsDynamic)
             }
             .toSet()
 
@@ -69,7 +69,7 @@ internal class ThemeStep : OnboardingStep {
                 Themes.entries
                     .filter {
                         (!it.isDarkTheme || it.followsSystem) &&
-                            (it.styleRes != R.style.Theme_Tachiyomi_Monet || supportsDynamic)
+                            it != Themes.CUSTOM && (it != Themes.MONET || supportsDynamic)
                     }
                     .toSet()
             }
@@ -80,7 +80,7 @@ internal class ThemeStep : OnboardingStep {
                 Themes.entries
                     .filter {
                         (it.isDarkTheme || it.followsSystem) &&
-                            (it.styleRes != R.style.Theme_Tachiyomi_Monet || supportsDynamic)
+                            it != Themes.CUSTOM && (it != Themes.MONET || supportsDynamic)
                     }
                     .toSet()
             }

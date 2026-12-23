@@ -5,10 +5,14 @@ import android.view.View
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.databinding.SourceGlobalSearchControllerCardBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.extension.ExtensionManager
 import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.migration.SearchController
+import eu.kanade.tachiyomi.ui.source.showIconOf
 import eu.kanade.tachiyomi.util.system.LocaleHelper
+import kotlinx.coroutines.Job
+import uy.kohesive.injekt.injectLazy
 
 /**
  * Holder that binds the [GlobalSearchItem] containing catalogue cards.
@@ -23,6 +27,10 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
      * Adapter containing manga from search results.
      */
     private val mangaAdapter = GlobalSearchCardAdapter(adapter.controller)
+
+    private val extensionManager: ExtensionManager by injectLazy()
+    private var boundIconSourceId: Long? = null
+    private var iconJob: Job? = null
 
     private var lastBoundResults: List<GlobalSearchMangaItem>? = null
 
@@ -60,6 +68,11 @@ class GlobalSearchHolder(view: View, val adapter: GlobalSearchAdapter) :
 
         // Set Title with country code if available.
         binding.title.text = titlePrefix + source.name
+        if (boundIconSourceId != source.id) {
+            boundIconSourceId = source.id
+            iconJob?.cancel()
+            iconJob = binding.sourceImage.showIconOf(source, extensionManager)
+        }
         binding.subtitle.isVisible = source !is LocalSource
         binding.subtitle.text = LocaleHelper.getLocalizedDisplayName(source.lang)
 

@@ -57,7 +57,7 @@ class RecentMangaHeaderItem(val recentsType: Int) :
         return recentsType.hashCode()
     }
 
-    class Holder(val view: View, adapter: RecentMangaAdapter) : BaseFlexibleViewHolder(
+    class Holder(val view: View, private val adapter: RecentMangaAdapter) : BaseFlexibleViewHolder(
         view,
         adapter,
         true,
@@ -74,6 +74,15 @@ class RecentMangaHeaderItem(val recentsType: Int) :
                     else -> MR.strings.continue_reading
                 },
             )
+            val hasMore = recentsType != NEWLY_ADDED
+            binding.title.setCompoundDrawablesRelativeWithIntrinsicBounds(
+                0,
+                0,
+                if (hasMore) R.drawable.ic_chevron_right_24dp else 0,
+                0,
+            )
+            binding.title.setOnClickListener { adapter.delegate.onHeaderClicked(recentsType) }
+            binding.title.isClickable = hasMore
         }
 
         override fun onLongClick(view: View?): Boolean {

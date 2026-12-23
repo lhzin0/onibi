@@ -10,6 +10,7 @@ import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.extension.api.ExtensionApi
 import eu.kanade.tachiyomi.extension.installer.ShizukuInstaller
+import eu.kanade.tachiyomi.extension.model.ContentWarning
 import eu.kanade.tachiyomi.extension.model.Extension
 import eu.kanade.tachiyomi.extension.model.InstallStep
 import eu.kanade.tachiyomi.extension.model.LoadResult
@@ -70,7 +71,7 @@ class ExtensionManager(
 
     val downloadSharedFlow = installer.downloadSharedFlow
 
-    private fun getExtension(downloadId: Long): String? {
+    private fun getDownloadingPackage(downloadId: Long): String? {
         return installer.activeDownloads.entries.find { downloadId == it.value }?.key
     }
 
@@ -89,10 +90,13 @@ class ExtensionManager(
     /** The icon if it was already loaded, which takes too long to do while drawing */
     fun getLoadedAppIconForSource(source: Source): Drawable? = getPackageName(source.id)?.let(iconMap::get)
 
-    fun getPackageName(sourceId: Long): String? =
-        _installedExtensionsFlow.value
-            .find { ext -> ext.sources.any { it.id == sourceId } }
-            ?.pkgName
+    fun getPackageName(sourceId: Long): String? = getExtension(sourceId)?.pkgName
+
+    /** Whether all of the source is marked as 18+. The mark is of the extension, none of its titles have one */
+    fun isNsfwSource(sourceId: Long): Boolean = getExtension(sourceId)?.contentWarning == ContentWarning.NSFW
+
+    private fun getExtension(sourceId: Long) =
+        _installedExtensionsFlow.value.find { ext -> ext.sources.any { it.id == sourceId } }
 
     private fun getAppIconForSource(sourceId: Long): Drawable? {
         val pkgName = getPackageName(sourceId)
@@ -334,7 +338,7 @@ class ExtensionManager(
      * @param result Whether the extension was installed or not.
      */
     fun setInstallationResult(downloadId: Long, result: Boolean) {
-        val pkgName = getExtension(downloadId) ?: return
+        val pkgName = getDownloadingPackage(downloadId) ?: return
         setInstallationResult(pkgName, result)
     }
 
@@ -360,7 +364,7 @@ class ExtensionManager(
      * @param downloadId The id of the download.
      */
     fun setInstalling(downloadId: Long, sessionId: Int) {
-        val pkgName = getExtension(downloadId) ?: return
+        val pkgName = getDownloadingPackage(downloadId) ?: return
         installer.setInstalling(pkgName, sessionId)
     }
 

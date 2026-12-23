@@ -91,6 +91,7 @@ import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet
 import eu.kanade.tachiyomi.ui.main.BottomSheetController
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.main.RootBindings
 import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
@@ -154,6 +155,8 @@ import kotlin.random.nextInt
 import android.R as AR
 
 private const val SEARCH_DEBOUNCE_MS = 250L
+private const val PAGE_FADE_DURATION = 150L
+private const val PAGE_FADE_DELAY = 60L
 
 open class LibraryController(
     bundle: Bundle? = null,
@@ -611,7 +614,8 @@ open class LibraryController(
         }
     }
 
-    override fun createBinding(inflater: LayoutInflater) = LibraryControllerBinding.inflate(inflater)
+    override fun createBinding(inflater: LayoutInflater): LibraryControllerBinding =
+        RootBindings.take(inflater) ?: LibraryControllerBinding.inflate(inflater)
 
     override fun onAttach(view: View) {
         super.onAttach(view)
@@ -1332,9 +1336,8 @@ open class LibraryController(
         }
         if (isControllerVisible) {
             binding.headerTitle.setOnClickListener {
-                val recycler = binding.libraryGridRecycler.recycler
                 if (!singleCategory) {
-                    showCategories(recycler.translationY == 0f)
+                    showCategories(!binding.recyclerCover.isClickable)
                 }
             }
             if (!hasMovedHopper && isAnimatingHopper == null) {
@@ -1407,7 +1410,6 @@ open class LibraryController(
                 binding.appBar.compactSearchMode = binding.appBar.useLargeToolbar && show
                 if (binding.appBar.compactSearchMode) {
                     setFloatingToolbar(true)
-                    mainRecycler.requestApplyInsets()
                     binding.appBar.y = 0f
                     binding.appBar.updateAppBarAfterY(mainRecycler)
                 }
@@ -1422,20 +1424,35 @@ open class LibraryController(
             activityBinding?.searchToolbar?.searchItem?.collapseActionView()
         }
         val full = binding.categoryRecycler.height.toFloat() + binding.categoryRecycler.marginTop
-        val translateY = if (show) full else 0f
-        binding.libraryGridRecycler.recycler.animate().translationY(translateY).apply {
-            setUpdateListener {
-                activityBinding?.appBar?.updateAppBarAfterY(binding.libraryGridRecycler.recycler)
-                updateHopperY()
+        // One page fades into the other. The library only moves, to the smaller app bar and then below
+        // the categories, while it can't be seen. The space it leaves there closes them.
+        val moveLibrary = { y: Float ->
+            binding.libraryGridRecycler.recycler.translationY = y
+            binding.recyclerCover.translationY = y
+            updateHopperY()
+        }
+        if (!show) moveLibrary(0f)
+        binding.libraryGridRecycler.recycler.animate()
+            .alpha(if (show) 0f else 1f)
+            .setDuration(PAGE_FADE_DURATION)
+            .withEndAction {
+                if (!show || !isBindingInitialized) return@withEndAction
+                mainRecycler.requestApplyInsets()
+                moveLibrary(full)
             }
-        }.start()
-        binding.recyclerShadow.animate().translationY(translateY - 8.dpToPx).start()
-        binding.recyclerCover.animate().translationY(translateY).start()
-        binding.recyclerCover.animate().alpha(if (show) 0.75f else 0f).start()
+            .start()
         activityBinding?.appBar?.updateAppBarAfterY(binding.libraryGridRecycler.recycler)
         binding.swipeRefresh.isEnabled = !show
         setSubtitle()
-        binding.categoryRecycler.isInvisible = !show
+        binding.categoryRecycler.animate().cancel()
+        if (show) binding.categoryRecycler.alpha = 0f
+        binding.categoryRecycler.isVisible = true
+        binding.categoryRecycler.animate()
+            .alpha(if (show) 1f else 0f)
+            .setStartDelay(if (show) PAGE_FADE_DELAY else 0L)
+            .setDuration(PAGE_FADE_DURATION)
+            .withEndAction { if (!show) binding.categoryRecycler.isInvisible = true }
+            .start()
         if (show) {
             binding.categoryRecycler.post {
                 binding.categoryRecycler.scrollToCategory(activeCategory)

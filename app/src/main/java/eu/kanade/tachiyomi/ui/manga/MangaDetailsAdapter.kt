@@ -49,7 +49,7 @@ class MangaDetailsAdapter(
     fun readingButtonText(nextChapter: Chapter?): String {
         val context = controller.view?.context ?: recyclerView.context
         nextChapter ?: return context.getString(MR.strings.all_chapters_read)
-        val started = nextChapter.last_page_read > 0
+        val started = nextChapter.last_page_read > 0 || presenter.anyRead()
         if (nextChapter.chapter_number <= 0) {
             return context.getString(if (started) MR.strings.continue_reading else MR.strings.start_reading)
         }
