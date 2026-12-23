@@ -760,6 +760,7 @@ class RecentsController(bundle: Bundle? = null) :
         if (viewType != presenter.viewType) {
             presenter.toggleGroupRecents(viewType)
             updateTitleAndMenu()
+            activityBinding?.searchToolbar?.setQueryHint(getSearchTitle(), false)
         }
     }
 
