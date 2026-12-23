@@ -22,6 +22,8 @@ import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import java.security.SecureRandom
+import java.util.Base64
 
 abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
 
@@ -48,7 +50,7 @@ abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
 
         val login = loginWith(intent.data)
         // Any web page can open these links, so a result nobody asked for can't touch the account
-        if (login == null || !trackPreferences.finishLogin(service)) {
+        if (login == null || !trackPreferences.finishLogin(service, intent.data?.returnedState())) {
             returnToSettings()
             return
         }
@@ -67,8 +69,23 @@ abstract class BaseOAuthLoginActivity : BaseThemedActivity() {
     }
 }
 
-/** Opens the page to log in to [service], whose result comes back to its [BaseOAuthLoginActivity] */
-fun Context.openTrackerLogin(service: TrackService, url: Uri) {
-    Injekt.get<TrackPreferences>().startLogin(service)
-    openInBrowser(url, service.getLogoColor(), true)
+/** Services answer in the query, or in the fragment when what comes back is the token itself */
+private fun Uri.returnedState(): String? =
+    getQueryParameter("state") ?: Uri.Builder().encodedQuery(encodedFragment).build().getQueryParameter("state")
+
+/**
+ * Opens the page to log in to [service], whose result comes back to its [BaseOAuthLoginActivity]
+ *
+ * @param sendState false for services that don't return it, or that check their own
+ */
+fun Context.openTrackerLogin(service: TrackService, url: Uri, sendState: Boolean = true) {
+    val state = if (sendState) randomState() else ""
+    Injekt.get<TrackPreferences>().startLogin(service, state)
+    val loginUrl = if (sendState) url.buildUpon().appendQueryParameter("state", state).build() else url
+    openInBrowser(loginUrl, service.getLogoColor(), true)
+}
+
+private fun randomState(): String {
+    val bytes = ByteArray(16).also { SecureRandom().nextBytes(it) }
+    return Base64.getUrlEncoder().withoutPadding().encodeToString(bytes)
 }

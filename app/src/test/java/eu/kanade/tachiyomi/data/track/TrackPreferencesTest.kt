@@ -16,7 +16,16 @@ class TrackPreferencesTest {
         every { set(any()) } answers { stored = firstArg() }
         every { delete() } answers { stored = -1L }
     }
-    private val store = mockk<PreferenceStore> { every { getLong(any(), -1L) } returns pending }
+    private var storedState = ""
+    private val pendingState = mockk<Preference<String>> {
+        every { get() } answers { storedState }
+        every { set(any()) } answers { storedState = firstArg() }
+        every { delete() } answers { storedState = "" }
+    }
+    private val store = mockk<PreferenceStore> {
+        every { getLong(any(), -1L) } returns pending
+        every { getString(any(), "") } returns pendingState
+    }
     private val preferences = TrackPreferences(store)
     private val anilist = service(2L)
     private val bangumi = service(5L)
@@ -40,5 +49,28 @@ class TrackPreferencesTest {
         preferences.startLogin(anilist)
         assertFalse(preferences.finishLogin(bangumi))
         assertTrue(preferences.finishLogin(anilist))
+    }
+
+    @Test
+    fun `a result is taken with the state that was sent, once`() {
+        preferences.startLogin(anilist, "abc")
+        assertTrue(preferences.finishLogin(anilist, "abc"))
+        assertFalse(preferences.finishLogin(anilist, "abc"))
+    }
+
+    @Test
+    fun `a result with another state or none is refused, and the login still waits`() {
+        preferences.startLogin(anilist, "abc")
+        assertFalse(preferences.finishLogin(anilist, "abd"))
+        assertFalse(preferences.finishLogin(anilist, ""))
+        assertFalse(preferences.finishLogin(anilist, null))
+        assertTrue(preferences.finishLogin(anilist, "abc"))
+    }
+
+    @Test
+    fun `an older state isn't asked of a service that has none`() {
+        preferences.startLogin(anilist, "abc")
+        preferences.startLogin(bangumi)
+        assertTrue(preferences.finishLogin(bangumi, null))
     }
 }

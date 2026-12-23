@@ -117,10 +117,10 @@ class SettingsTrackingLegacyController :
                 activity?.openTrackerLogin(trackManager.bangumi, BangumiApi.authUrl())
             }
             trackPreference(trackManager.mangaBaka) {
-                activity?.openTrackerLogin(trackManager.mangaBaka, MangaBakaApi.authUrl())
+                activity?.openTrackerLogin(trackManager.mangaBaka, MangaBakaApi.authUrl(), sendState = false)
             }
             trackPreference(trackManager.hikka) {
-                activity?.openTrackerLogin(trackManager.hikka, HikkaApi.authUrl())
+                activity?.openTrackerLogin(trackManager.hikka, HikkaApi.authUrl(), sendState = false)
             }
             infoPreference(MR.strings.tracking_info)
         }

@@ -38,13 +38,30 @@ class TrackPreferences(
 
     private fun pendingLogin() = preferenceStore.getLong(Preference.privateKey("pref_tracker_pending_login"), -1L)
 
-    /** Notes that the browser was opened to log in to [sync]. Survives the app being closed meanwhile */
-    fun startLogin(sync: TrackService) = pendingLogin().set(sync.id)
+    private fun pendingLoginState() =
+        preferenceStore.getString(Preference.privateKey("pref_tracker_pending_login_state"), "")
 
-    /** Whether the user asked to log in to [sync]. True only once, any link can open the login result again */
-    fun finishLogin(sync: TrackService): Boolean {
+    /**
+     * Notes that the browser was opened to log in to [sync]. Survives the app being closed meanwhile
+     *
+     * @param state random text sent along, that has to come back with the result. Empty when it can't be checked
+     */
+    fun startLogin(sync: TrackService, state: String = "") {
+        pendingLoginState().set(state)
+        pendingLogin().set(sync.id)
+    }
+
+    /**
+     * Whether the result that came with [state] is of the login that the user asked for in [sync].
+     * True only once, any link can open the login result again
+     */
+    fun finishLogin(sync: TrackService, state: String? = null): Boolean {
         if (pendingLogin().get() != sync.id) return false
+        val expected = pendingLoginState().get()
+        // The login still waits for its own result, or any page could cancel it
+        if (expected.isNotEmpty() && expected != state) return false
         pendingLogin().delete()
+        pendingLoginState().delete()
         return true
     }
 
