@@ -612,12 +612,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 top = systemInsets.top,
             )
             binding.bottomNav?.systemBottomInset = systemInsets.bottom
-            binding.sideNav?.updatePadding(
-                left = 0,
-                right = 0,
-                bottom = systemInsets.bottom,
-                top = systemInsets.top,
-            )
+            binding.sideNav?.setSystemInsets(systemInsets.top, systemInsets.bottom)
             binding.bottomView?.isVisible = systemInsets.bottom > 0
             binding.bottomView?.updateLayoutParams<ViewGroup.LayoutParams> {
                 height = systemInsets.bottom
@@ -1745,7 +1740,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             val controllers = (router.backstack.map { it?.controller } + extraController)
                 .filterNotNull()
                 .distinct()
-            val navWidth = sideNav.width.takeIf { it != 0 } ?: 80.dpToPx
+            val navWidth = sideNav.width.takeIf { it != 0 }
+                ?: (80.dpToPx + resources.getDimensionPixelSize(R.dimen.floating_nav_side_margin))
             controllers.forEach { controller ->
                 val isRootController = controller is RootSearchInterface
                 if (controller.view?.layoutParams !is ViewGroup.MarginLayoutParams) return@forEach
