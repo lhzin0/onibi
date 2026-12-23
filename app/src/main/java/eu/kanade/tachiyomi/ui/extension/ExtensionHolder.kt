@@ -75,7 +75,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         } else {
             extension.name
         }
-        binding.version.text = listOfNotNull(language.takeIf { date == null }, extension.versionName, date)
+        binding.version.text = listOfNotNull(language.takeIf { date == null && it.isNotBlank() }, extension.versionName, date)
             .joinToString(" · ")
         val context = itemView.context
         val errorColor = context.getResourceColor(R.attr.colorError)

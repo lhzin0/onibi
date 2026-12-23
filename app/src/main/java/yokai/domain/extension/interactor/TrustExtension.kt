@@ -3,6 +3,7 @@ package yokai.domain.extension.interactor
 import android.content.pm.PackageInfo
 import androidx.core.content.pm.PackageInfoCompat
 import eu.kanade.tachiyomi.core.preference.getAndSet
+import eu.kanade.tachiyomi.extension.model.Extension
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
@@ -25,11 +26,11 @@ class TrustExtension(
         return isTrustedByRepo(fingerprints) || key in sourcePreferences.trustedExtensions().get()
     }
 
-    fun trust(pkgName: String, versionCode: Long, signatureHash: String) {
-        sourcePreferences.trustedExtensions().getAndSet { exts ->
-            val removed = exts.filterNot { it.startsWith("$pkgName:") }.toMutableSet()
-
-            removed.also { it += "$pkgName:$versionCode:$signatureHash" }
+    fun trust(extensions: List<Extension.Untrusted>) {
+        val packages = extensions.mapTo(HashSet()) { it.pkgName }
+        sourcePreferences.trustedExtensions().getAndSet { trusted ->
+            trusted.filterTo(HashSet()) { it.substringBefore(':') !in packages } +
+                extensions.map { "${it.pkgName}:${it.versionCode}:${it.signatureHash}" }
         }
     }
 

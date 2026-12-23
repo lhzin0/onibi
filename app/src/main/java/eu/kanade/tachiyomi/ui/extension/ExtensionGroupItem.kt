@@ -12,12 +12,14 @@ import eu.kanade.tachiyomi.R
  *
  * @param name The header name.
  * @param size The number of items in the group.
+ * @param canTrustAll Whether the group is of untrusted extensions that can be trusted at once.
  */
 data class ExtensionGroupItem(
     val name: String,
     val size: Int,
     var canUpdate: Boolean? = null,
     var installedSorting: Int? = null,
+    val canTrustAll: Boolean = false,
 ) : AbstractHeaderItem<ExtensionGroupHolder>() {
 
     /**

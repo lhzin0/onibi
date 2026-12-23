@@ -292,6 +292,17 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         }
     }
 
+    override fun onTrustAllClicked() {
+        val untrusted = extensions.mapNotNull { it.extension as? Extension.Untrusted }
+        val activity = controller.activity ?: return
+        activity.materialAlertDialog()
+            .setTitle(MR.strings.trust_all)
+            .setMessage(context.getString(MR.strings.trust_all_message, untrusted.joinToString { it.name }))
+            .setPositiveButton(MR.strings.trust_all) { _, _ -> presenter.trustExtensions(untrusted) }
+            .setNegativeButton(AR.string.cancel, null)
+            .show()
+    }
+
     override fun onExtSortClicked(view: TextView, position: Int) {
         view.popupMenu(
             InstalledExtensionsOrder.entries.map { it.value to it.nameRes },
@@ -383,7 +394,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             .setTitle(MR.strings.untrusted_extension)
             .setMessage(MR.strings.untrusted_extension_message)
             .setPositiveButton(MR.strings.trust) { _, _ ->
-                trustExtension(extension.pkgName, extension.versionCode, extension.signatureHash)
+                presenter.trustExtensions(listOf(extension))
             }
             .setNegativeButton(MR.strings.uninstall) { _, _ ->
                 uninstallExtension(extension.pkgName)
@@ -504,10 +515,6 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             extItem.installStep == null || extItem.installStep == InstallStep.Error
         }
         extAdapter?.updateItem(updateHeader)
-    }
-
-    private fun trustExtension(pkgName: String, versionCode: Long, signatureHash: String) {
-        presenter.trustExtension(pkgName, versionCode, signatureHash)
     }
 
     private fun uninstallExtension(pkgName: String) {

@@ -38,6 +38,7 @@ class ExtensionAdapter(val listener: OnButtonClickListener) :
         fun onCancelClick(position: Int)
         fun onWebViewClick(position: Int)
         fun onUpdateAllClicked(position: Int)
+        fun onTrustAllClicked()
         fun onExtSortClicked(view: TextView, position: Int)
     }
 }

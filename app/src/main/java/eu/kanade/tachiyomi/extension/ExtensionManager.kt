@@ -381,17 +381,12 @@ class ExtensionManager(
     }
 
     /**
-     * Adds the given extension to the list of trusted extensions. Loading it is left to the reload
+     * Adds the given extensions to the list of trusted extensions. Loading them is left to the reload
      * triggered by the trust change.
-     *
-     * @param pkgName the package name of the extension
-     * @param versionCode the version code of the extension
-     * @param signatureHash the signature hash of the extension
      */
-    fun trust(pkgName: String, versionCode: Long, signatureHash: String) {
-        if (untrustedExtensionsFlow.value.none { it.pkgName == pkgName }) return
-
-        trustExtension.trust(pkgName, versionCode, signatureHash)
+    fun trust(extensions: List<Extension.Untrusted>) {
+        val untrusted = untrustedExtensionsFlow.value.mapTo(HashSet()) { it.pkgName }
+        trustExtension.trust(extensions.filter { it.pkgName in untrusted })
     }
 
     /**

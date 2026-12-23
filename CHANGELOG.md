@@ -21,12 +21,14 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Added the glass effect on every floating bar and panel, from off to strong, with a live preview in the settings
 - Added twelve launcher icons
 - New chapters of a title are now grouped in Recents, and each one can be read, downloaded or marked from there
+- The check of the library in Recents is started by pulling the list down; its button only shows up to stop a check that is running
 - Drag the bar of the reader up to turn it into the chapter list
 - Added a Credits page (Settings > About) with the projects Onibi comes from
 - Added a help page and a privacy page of Onibi
 - Trackers that don't know the name of an entry, such as a translated one, are now asked for its original title and its author too
 - Restoring a backup can leave out what is of no use: titles out of the library and settings of sources you don't use. The file stays as it is
-- New installs come with a storage folder ready to use, and another can still be chosen
+- The first start offers to create the storage folder with its name filled in, or to use the one that is already on the device
+- Untrusted extensions have a section of their own, where all of them can be trusted at once
 
 ### Changes
 - New floating bars, search, panels, dialogs and settings in the whole app
@@ -40,6 +42,7 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Fixed the buttons of Recents staying out of sight when the page had no titles
 - Fixed the reader closing when automatic scrolling started
 - Fixed the wait before the restore options appear, and sources shown by a number in them
+- The folder picker opens at the folder of the app, instead of the last one used for anything
 - Fixed the battery permission showing as not granted right after granting it
 - Fixes brought from Rokku:
   - Creating, checking and restoring backups no longer holds the whole library in memory
