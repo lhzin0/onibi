@@ -750,11 +750,8 @@
     <string name="data_to_include_in_migration">داده‌هایی که باید در مهاجرت لحاظ شوند</string>
     <string name="search_parameter_eg">پارامتر جستجو (مثلاً زبان: انگلیسی)</string>
     <string name="include_extra_search_parameter">هنگام جستجو، پارامتر جستجوی اضافی را وارد کنید</string>
-    <string name="use_most_chapters">از منبعی با بیشترین چپتر (کندتر) استفاده کنید</string>
-    <string name="use_first_source">از منبع اول به همراه جایگزین استفاده کنید</string>
     <string name="skip_this_step_next_time">دفعه بعد از این مرحله صرف نظر کنید</string>
     <string name="to_show_again_setting_sources">برای نمایش دوباره این صفحه، به تنظیمات -&gt; منابع بروید.</string>
-    <string name="latest_">جدیدترین‌ها: %1$s</string>
     <string name="migrating_to">مهاجرت به</string>
     <string name="dont_migrate">مهاجرت نکنید</string>
     <string name="search_manually">جستجوی دستی</string>

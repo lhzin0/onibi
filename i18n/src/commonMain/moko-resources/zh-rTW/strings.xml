@@ -716,8 +716,6 @@
     <string name="all_read_manga">所有已完整閱讀的漫畫</string>
     <string name="use_suggested_date">使用建議的日期</string>
     <string name="include_extra_search_parameter">搜尋時額外的搜尋參數</string>
-    <string name="use_most_chapters">使用最多章節的來源（較慢）</string>
-    <string name="use_first_source">將第一個來源與替代來源一起使用</string>
     <string name="skip_this_step_next_time">在下次跳過這一步驟</string>
     <string name="to_show_again_setting_sources">若要再次顯示此畫面，請至設置 -&gt; 來源。</string>
     <string name="skipping_">（正在跳過 %1$d）</string>
@@ -741,7 +739,6 @@
     <string name="could_not_update_scoring_">無法更新評分類型:%1$s</string>
     <string name="migration">遷移</string>
     <string name="skip_pre_migration">跳過遷移前的工作</string>
-    <string name="latest_">最新的:%1$s</string>
     <string name="yin">陰</string>
     <string name="search_parameter_eg">搜尋參數（例如語言：英語）</string>
     <string name="failed_to_update_">無法更新 %1$s</string>

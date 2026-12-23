@@ -302,11 +302,8 @@
     <string name="data_to_include_in_migration">Dane do zawarcia w migracji</string>
     <string name="search_parameter_eg">Parametr wyszukiwania (np. language:english)</string>
     <string name="include_extra_search_parameter">Dołącz dodatkowy parametr wyszukiwania</string>
-    <string name="use_most_chapters">Używaj źródła z największą ilością rozdziałów (wolniejsze)</string>
-    <string name="use_first_source">Używaj pierwszego źródła z alternatywą</string>
     <string name="skip_this_step_next_time">Pomiń ten krok następnym razem</string>
     <string name="to_show_again_setting_sources">By pokazać ten ekran ponownie, przejdź do Ustawienia -&gt; Źródła.</string>
-    <string name="latest_">Ostatni: %1$s</string>
     <string name="migrating_to">migrowanie do</string>
     <string name="dont_migrate">Nie migruj</string>
     <string name="search_manually">Szukaj ręcznie</string>

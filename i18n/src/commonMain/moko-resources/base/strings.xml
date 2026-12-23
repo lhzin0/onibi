@@ -757,12 +757,9 @@
     <string name="data_to_include_in_migration">Data to include in migration</string>
     <string name="search_parameter_eg">Search parameter (e.g. language:english)</string>
     <string name="include_extra_search_parameter">Include extra search parameter when searching</string>
-    <string name="use_most_chapters">Use source with the most chapters (slower)</string>
-    <string name="use_first_source">Use first source with alternative</string>
     <string name="skip_this_step_next_time">Skip this step next time</string>
     <string name="to_show_again_setting_sources">To show this screen again, go to Settings -&gt;
         Sources</string>
-    <string name="latest_">Latest: %1$s</string>
     <string name="migrating_to">migrating to</string>
     <string name="dont_migrate">Don\'t migrate</string>
     <string name="search_manually">Search manually</string>
@@ -1378,9 +1375,7 @@
     <string name="track_finish">Finish</string>
     <string name="drag_to_sort_categories">Drag to change the order in the library.</string>
     <string name="searching">Searching…</string>
-    <string name="from_x_to_y">%1$s to %2$s</string>
     <string name="x_of_y">%1$d of %2$d</string>
-    <string name="latest_x_to_y">Ch. %1$s to ch. %2$s</string>
     <string name="settings_general_summary">Start screen, notifications and app updates</string>
     <string name="settings_appearance_summary">Theme, colors and layout</string>
     <string name="settings_library_summary">Categories and automatic updates</string>
@@ -1441,4 +1436,31 @@
     <string name="unread_badge_none">None</string>
     <string name="unread_badge_mark">Mark</string>
     <string name="unread_badge_count">Number of chapters</string>
+    <string name="reason_source_missing">The extension of this source isn\'t installed</string>
+    <string name="reason_no_chapters">The source no longer has any chapter of this title</string>
+    <string name="reason_page_gone">The page of the title no longer exists in the source</string>
+    <string name="reason_no_match">None of the other sources searched has this title</string>
+    <string name="reason_login">The source now asks for a login</string>
+    <string name="reason_blocked">The source blocked the access. Open it in the WebView and try again</string>
+    <string name="reason_too_many">The source got too many requests and asked to wait</string>
+    <string name="reason_site_down">The site of the source has a problem (error %1$s)</string>
+    <string name="reason_timeout">The source took too long to answer</string>
+    <string name="reason_no_connection">Couldn\'t connect to the site of the source</string>
+    <string name="reason_unreadable">The extension couldn\'t read the page of the title</string>
+    <string name="migration_options_title">What to take and how to search</string>
+    <string name="migration_order_hint">Searched in this order. Drag to change it</string>
+    <string name="when_many_sources_have_it">When more than one source has the title</string>
+    <string name="first_of_the_list">First of the list</string>
+    <string name="with_most_chapters">With the most chapters</string>
+    <string name="x_of_y_searched">%1$d of %2$d searched</string>
+    <string name="search_finished">Search finished</string>
+    <string name="searched_x_of_y_sources">Searching… %1$d of %2$d sources</string>
+    <string name="waiting_for_its_turn">Waiting for its turn</string>
+    <string name="all_x">All %1$d</string>
+    <string name="ready_x">Ready %1$d</string>
+    <string name="not_found_x">Not found %1$d</string>
+    <string name="fewer_chapters">Fewer chapters: %1$s → %2$s</string>
+    <string name="more_chapters">More chapters: %1$s → %2$s</string>
+    <string name="same_chapters">Same chapters: %2$s</string>
+    <string name="found_as">Found as “%1$s”</string>
 </resources>

@@ -497,7 +497,6 @@
     <string name="migration">Migración</string>
     <string name="tracked">Siguiendo</string>
     <string name="skip_this_step_next_time">Salta este paso la próxima vez</string>
-    <string name="use_most_chapters">Usa la fuente con más capítulos (más lento)</string>
     <string name="select_a_source_then_item_to_migrate">Selecciona una fuente, luego selecciona un objeto para migrar</string>
     <string name="select_sources">Seleccionar fuentes</string>
     <string name="remove_tracking_from_">También eliminar desde %1$s</string>
@@ -551,8 +550,6 @@
     <string name="skipping_">(omitiendo %1$d)</string>
     <string name="no_alternatives_found">No se encontraron alternativas</string>
     <string name="dont_migrate">No migrar</string>
-    <string name="latest_">Último: %1$s</string>
-    <string name="use_first_source">Utilice la primera fuente con alternativa</string>
     <string name="custom_manga_info">Información sobre las series personalizadas</string>
     <string name="mark_all_chapters_as_unread">¿Marcar todos los capítulos como no leídos\?</string>
     <string name="cutout_ignore">Ignorar áreas recortadas</string>

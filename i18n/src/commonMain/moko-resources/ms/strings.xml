@@ -438,11 +438,8 @@
     <string name="search_manually">Cari secara manual</string>
     <string name="dont_migrate">Jangan</string>
     <string name="migrating_to">Pindahkan</string>
-    <string name="latest_">Terbaharu: %1$s</string>
     <string name="to_show_again_setting_sources">Untuk menunjukkan skrin ini lagi, pergi ke tetapan -&gt; sumber.</string>
     <string name="skip_this_step_next_time">Skip langkah ini lain</string>
-    <string name="use_first_source">Guna sumber pertama dengan</string>
-    <string name="use_most_chapters">Guna sumber dengan bab yang terbanyak(perlahan)</string>
     <string name="include_extra_search_parameter">Sertakan parameter carian tambahan apabila mencari</string>
     <string name="search_parameter_eg">Cari parameter(contoh bahasa:inggeris)</string>
     <string name="data_to_include_in_migration">Data yang termasuk dalam</string>

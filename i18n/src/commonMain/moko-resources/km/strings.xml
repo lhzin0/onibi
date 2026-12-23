@@ -635,11 +635,8 @@
     <string name="data_to_include_in_migration">ទិន្នន័យដែលត្រូវរួមបញ្ចូលក្នុងការផ្លាស់ប្តូរ</string>
     <string name="search_parameter_eg">ប៉ារ៉ាម៉ែត្រស្វែងរក (ឧ. language:english)</string>
     <string name="include_extra_search_parameter">រួមបញ្ចូលប៉ារ៉ាម៉ែត្រស្វែងរកបន្ថែមពេលស្វែងរក</string>
-    <string name="use_most_chapters">ប្រើប្រភពដែលមានជំពូកច្រើនបំផុត (យឺតជាង)</string>
-    <string name="use_first_source">ប្រើប្រភពដំបូងដែលមានជម្រើស</string>
     <string name="skip_this_step_next_time">រំលងជំហាននេះនៅពេលក្រោយ</string>
     <string name="to_show_again_setting_sources">ដើម្បីបង្ហាញអេក្រង់នេះម្តងទៀត សូមចូលទៅ ការកំណត់ -&gt; ប្រភព។</string>
-    <string name="latest_">ថ្មីបំផុត៖ %1$s</string>
     <string name="migrating_to">កំពុងផ្លាស់ប្តូរទៅ</string>
     <string name="dont_migrate">កុំផ្លាស់ប្តូរ</string>
     <string name="search_manually">ស្វែងរកដោយខ្លួនឯង</string>

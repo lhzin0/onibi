@@ -539,11 +539,8 @@
     <string name="back_to_start">Kembali ke awal</string>
     <string name="dont_migrate">Jangan migrasi</string>
     <string name="migrating_to">migrasi ke</string>
-    <string name="latest_">Terbaru: %1$s</string>
     <string name="to_show_again_setting_sources">Untuk menampilkan layar ini lagi, buka Pengaturan -&gt; Sumber.</string>
     <string name="skip_this_step_next_time">Lewati langkah ini lain kali</string>
-    <string name="use_first_source">Gunakan sumber pertama yang punya alternatif</string>
-    <string name="use_most_chapters">Gunakan sumber dengan bab terbanyak (lebih lambat)</string>
     <string name="include_extra_search_parameter">Sertakan parameter pencarian tambahan saat mencari</string>
     <string name="search_parameter_eg">Parameter pencarian (mis. language:english)</string>
     <string name="data_to_include_in_migration">Data yang disertakan dalam migrasi</string>

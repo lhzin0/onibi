@@ -56,6 +56,7 @@ class LibraryUpdateQueueTest {
         HttpException(404).errorKind() shouldBe LibraryUpdateErrorKind.NOT_FOUND
         Exception("Failed", HttpException(410)).errorKind() shouldBe LibraryUpdateErrorKind.NOT_FOUND
         HttpException(429).errorKind() shouldBe LibraryUpdateErrorKind.SOURCE_UNREACHABLE
+        HttpException(401).errorKind() shouldBe LibraryUpdateErrorKind.SOURCE_UNREACHABLE
         SocketTimeoutException().errorKind() shouldBe LibraryUpdateErrorKind.SOURCE_UNREACHABLE
         Exception("Unexpected").errorKind() shouldBe LibraryUpdateErrorKind.OTHER
     }

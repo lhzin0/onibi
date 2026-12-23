@@ -11,16 +11,21 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 
 class MigrationSourceAdapter(
-    var items: List<MigrationSourceItem>,
-    controllerPre: PreMigrationController,
+    items: List<MigrationSourceItem>,
+    private val controller: PreMigrationController,
 ) : FlexibleAdapter<MigrationSourceItem>(
     items,
-    controllerPre,
+    controller,
     true,
 ) {
 
     val extensionManager: ExtensionManager = Injekt.get()
     val enabledLanguages = Injekt.get<PreferencesHelper>().enabledLanguages().get()
+
+    init {
+        // Without it a source stays where it was as the list is sorted
+        setNotifyMoveOfFilteredItems(true)
+    }
 
     override fun onSaveInstanceState(outState: Bundle) {
         super.onSaveInstanceState(outState)
@@ -47,8 +52,11 @@ class MigrationSourceAdapter(
         super.onRestoreInstanceState(savedInstanceState)
     }
 
-    fun updateItems() {
-        items = currentItems
+    /** Keeps the sources in use before the others, which also numbers them again */
+    fun sortByUse() {
+        updateDataSet(currentItems.sortedByDescending { it.sourceEnabled }, true)
+        notifyItemRangeChanged(0, itemCount)
+        controller.showSourceCount()
     }
 
     companion object {

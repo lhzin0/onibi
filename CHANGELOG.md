@@ -29,7 +29,7 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Restoring a backup can leave out what is of no use: titles out of the library and settings of sources you don't use. The file stays as it is
 - The first start offers to create the storage folder with its name filled in, or to use the one that is already on the device
 - Untrusted extensions have a section of their own, where all of them can be trusted at once
-- Titles that fail in a library update are kept in a list, from where they can be checked again, migrated or removed. It opens from Recents, Migration, the notification and the advanced settings
+- Titles that fail in a library update are kept in a list with the reason of each one, from where they can be checked again, migrated or removed. It opens from Recents, Migration, the notification and the advanced settings
 - Categories can be locked with a fingerprint or the lock of the device. Their titles stay out of the library, Recents, widgets and notifications until they are opened
 - The option for beta updates says that there are none for now
 
@@ -42,6 +42,9 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - The filters of the library are chips that show at a glance which ones are on. Reading progress is a single group, and tapping a chip again turns it off
 - The sort and filter sheet of chapters, the display options, the filters of the sources, the settings inside the reader, the category shortcut, the editing of titles, the licenses and the errors of the reader were redrawn
 - Library updates check up to 8 sources at once and 3 titles of each one, and slow down when a source asks for it. Only the details that are needed are fetched
+- Migrating looks for 5 titles at once in up to 4 sources each, leaves alone the ones that are down, and the titles that are ready can be migrated while the others are still being looked for
+- The screens of migration were redrawn: the sources are numbered in the order they are searched, and each title shows its old and new source, its name there when it is another one, and whether it gains or loses chapters
+- The search of the trackers is only as tall as its results
 - The list of extensions opens from what was saved and is only downloaded again after 10 minutes
 - Floating sheets slide in and out whole, without turning transparent, and the bottom bar comes back along with them
 - The default storage folder of new installs is now called "Onibi"
@@ -51,6 +54,7 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Fixed the library filters keeping "Unread" on after it was turned off, and "Clear filters" leaving the content type on
 - Fixed the reader closing when automatic scrolling started
 - Fixed the wait before the restore options appear, and sources shown by a number in them
+- Fixed titles without Latin letters being migrated to unrelated ones, and the search of a migration never ending when no source was chosen
 - The folder picker opens at the folder of the app, instead of the last one used for anything
 - Fixed the battery permission showing as not granted right after granting it
 - Fixes brought from Rokku:

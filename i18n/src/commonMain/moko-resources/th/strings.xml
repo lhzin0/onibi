@@ -417,7 +417,6 @@
     <string name="new_chapters">ตอนใหม่</string>
     <string name="marked_as_read">ทำเครื่องหมายว่าอ่านแล้ว</string>
     <string name="confirm_category_deletion_message">รายการในหมวดนี้จะย้ายไปอยู่ในหมวดเริ่มต้น</string>
-    <string name="use_most_chapters">ใช้แหล่งที่มาที่มีตอนมากที่สุด (ช้ากว่า)</string>
     <string name="skipping_">(ข้าม %1$d)</string>
     <string name="light_theme">ธีมสว่าง</string>
     <string name="use_side_navigation">ใช้แถบนำทางด้านข้าง</string>
@@ -480,7 +479,6 @@
     <string name="automatic_orientation">อัตโนมัติ (ตามการเปลี่ยนแปลง)</string>
     <string name="show_all">แสดงทั้งหมด</string>
     <string name="skip_pre_migration">ข้ามการโยกย้ายล่วงหน้า</string>
-    <string name="use_first_source">ใช้แหล่งที่มาแรกและหาตัวเลือกอื่น</string>
     <string name="turn_on_">เปิด%s</string>
     <string name="disable_if_issues_with_updating">ปิดใช้งานหากประสบปัญหาในการอัปเดตหรือคืนค่าคลัง</string>
     <string name="clear_filters">ล้างตัวกรอง</string>
@@ -748,7 +746,6 @@
     <string name="search_manually">ค้นหาด้วยตนเอง</string>
     <string name="include_extra_search_parameter">รวมพารามิเตอร์การค้นหาเพิ่มเติมเมื่อค้นหา</string>
     <string name="to_show_again_setting_sources">หากต้องการแสดงหน้าจอนี้อีกครั้ง ให้ไปที่ การตั้งค่า -&gt; แหล่งที่มา</string>
-    <string name="latest_">ล่าสุด: %1$s</string>
     <string name="dont_migrate">อย่าโยกย้าย</string>
     <string name="migrate_now">โยกย้ายเลย</string>
     <string name="visit_recents_for_download_queue">ไปที่แท็บล่าสุดเพื่อเข้าถึงคิวการดาวน์โหลด คุณยังสามารถแตะสองครั้งหรือกดค้างไว้เพื่อเข้าถึงได้เร็วขึ้น</string>

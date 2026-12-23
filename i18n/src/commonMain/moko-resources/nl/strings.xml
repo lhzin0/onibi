@@ -437,11 +437,8 @@
     <string name="search_manually">Handmatig zoeken</string>
     <string name="dont_migrate">Niet migreren</string>
     <string name="migrating_to">migreren naar</string>
-    <string name="latest_">Nieuwste: %1$s</string>
     <string name="to_show_again_setting_sources">Om dit scherm weer te zien, ga naar Instellingen -&gt; Bronnen.</string>
     <string name="skip_this_step_next_time">Sla deze stap in het vervolg over</string>
-    <string name="use_first_source">Gebruik eerste bron met alternatief</string>
-    <string name="use_most_chapters">Gebruik bron met de meeste hoofdstukken (langzamer)</string>
     <string name="include_extra_search_parameter">Extra zoekparameter toevoegen bij zoeken</string>
     <string name="search_parameter_eg">Zoekparameter (bijv. language:english)</string>
     <string name="data_to_include_in_migration">Gegevens die in de migratie moeten worden opgenomen</string>

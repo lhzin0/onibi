@@ -520,11 +520,8 @@
     <string name="search_manually">Χειροκίνητη αναζήτηση</string>
     <string name="dont_migrate">Μη γίνει μετεγκατάσταση</string>
     <string name="migrating_to">μετεγκατάσταση σε</string>
-    <string name="latest_">Τελευταία: %1$s</string>
     <string name="to_show_again_setting_sources">Για να εμφανιστεί ξανά αυτή η οθόνη, μεταβείτε στις Ρυθμίσεις -&gt; Πηγές.</string>
     <string name="skip_this_step_next_time">Παράλειψη αυτού του βήματος την επόμενη φορά</string>
-    <string name="use_first_source">Χρήση πρώτης πηγής με εναλλακτική</string>
-    <string name="use_most_chapters">Χρήση πηγής με τα περισσότερα κεφάλαια (πιο αργή)</string>
     <string name="include_extra_search_parameter">Συμπερίληψη επιπλέον παραμέτρου αναζήτησης κατά την αναζήτηση</string>
     <string name="search_parameter_eg">Παράμετρος αναζήτησης (π.χ. language:english)</string>
     <string name="migration_sources_changed">Οι πηγές μετεγκατάστασης άλλαξαν</string>

@@ -691,7 +691,6 @@
     <string name="failed_to_update_">%1$s अपडेट करने में असफल</string>
     <string name="select_sources">सूत्र चुने</string>
     <string name="migration">स्थानांतरण</string>
-    <string name="latest_">नवीनतम: %1$s</string>
     <string name="dont_migrate">स्थानांतरित न करें</string>
     <string name="search_manually">मैन्युअल रूप से खोजें</string>
     <string name="migrate_now">अभी स्थानांतरित करें</string>

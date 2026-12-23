@@ -512,11 +512,8 @@
     <string name="search_manually">Rechercher manuellement</string>
     <string name="dont_migrate">Ne pas migrer</string>
     <string name="migrating_to">migrer vers</string>
-    <string name="latest_">Dernier : %1$s</string>
     <string name="to_show_again_setting_sources">Pour afficher à nouveau cet écran, allez dans Paramètres -&gt; Sources.</string>
     <string name="skip_this_step_next_time">Passer cette étape la prochaine fois</string>
-    <string name="use_first_source">Utiliser la première source avec une alternative</string>
-    <string name="use_most_chapters">Utiliser la source comportant le plus grand nombre de chapitres (plus lent)</string>
     <string name="include_extra_search_parameter">Inclure un paramètre de recherche supplémentaire lors de la recherche</string>
     <string name="search_parameter_eg">Paramètre de recherche (par exemple, langue:français)</string>
     <string name="data_to_include_in_migration">Données à inclure dans la migration</string>

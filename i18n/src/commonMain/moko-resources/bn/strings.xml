@@ -381,7 +381,6 @@
     <string name="migrate_now">এখনই স্থানান্তর করুন</string>
     <string name="dont_migrate">স্থানান্তর করবেন না</string>
     <string name="migrating_to">স্থানান্তর হচ্ছে</string>
-    <string name="latest_">সর্বশেষ: %1$s</string>
     <string name="to_show_again_setting_sources">এই স্ক্রিনটি আবার দেখাতে, সেটিংস -&gt; উৎসগুলোতে যান।</string>
     <string name="skip_this_step_next_time">পরের বার এই পদক্ষেপটি এড়িয়ে যান</string>
     <string name="select_sources">উৎস সমূহ নির্বাচন করুন</string>
@@ -637,7 +636,6 @@
     <string name="remove_previous_tracker">আগের ট্র্যাকার সরাবেন\?</string>
     <string name="includes_recently_read_updated_added">সম্প্রতি পঠিত, আপডেট করা এবং যোগ করা সিরিজ অন্তর্ভুক্ত</string>
     <string name="select_a_source_then_item_to_migrate">একটি উত্স নির্বাচন করুন, তারপর স্থানান্তর করতে একটি আইটেম নির্বাচন করুন</string>
-    <string name="use_first_source">বিকল্পের সাথে প্রথম উৎস ব্যবহার কর</string>
     <string name="a_calmer_you">এ কামার ইউ (ডাইন্যামিক)</string>
     <string name="show_recent_series">সাম্প্রতিক সিরিজ দেখাও</string>
     <string name="series_opens_new_chapters">সিরিজ শর্টকাট নতুন অধ্যায় খোলে</string>
@@ -699,7 +697,6 @@
     <string name="skip_pre_migration">প্রি-মাইগ্রেশন এড়িয়ে যাও</string>
     <string name="data_to_include_in_migration">মাইগ্রেশনে অন্তর্ভুক্ত ডেটা</string>
     <string name="include_extra_search_parameter">অনুসন্ধান করার সময় অতিরিক্ত অনুসন্ধান পরামিতি অন্তর্ভুক্ত কর</string>
-    <string name="use_most_chapters">সর্বাধিক অধ্যায় এর উত্স ব্যবহার কর (ধীরে)</string>
     <string name="search_manually">ম্যানুয়ালি অনুসন্ধান কর</string>
     <string name="turn_off_">বন্ধ কর %s</string>
     <string name="light_theme">লাইট থিম</string>

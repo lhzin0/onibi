@@ -440,7 +440,6 @@
     <string name="no_match_found">Neniu kongruo trovita</string>
     <string name="track_privately">Sekvi private</string>
     <string name="migration">Migrado</string>
-    <string name="latest_">Plej lasta: %1$s</string>
     <string name="dont_migrate">Ne migri</string>
     <string name="search_manually">Serĉi permane</string>
     <string name="migrate_now">Migri nun</string>

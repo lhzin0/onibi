@@ -176,4 +176,9 @@
         <item quantity="many">Remover %1$d títulos da biblioteca?</item>
         <item quantity="other">Remover %1$d títulos da biblioteca?</item>
     </plurals>
+    <plurals name="search_in_x_sources">
+        <item quantity="one">Procurar em %1$d fonte</item>
+        <item quantity="many">Procurar em %1$d fontes</item>
+        <item quantity="other">Procurar em %1$d fontes</item>
+    </plurals>
 </resources>

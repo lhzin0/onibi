@@ -663,9 +663,7 @@
     <string name="finished_reading_date">다 읽은 날짜</string>
     <string name="could_not_update_scoring_">점수 매기기 유형을 업데이트할 수 없음: %1$s</string>
     <string name="started_reading_date">읽기 시작한 날짜</string>
-    <string name="use_first_source">대안으로 첫 번째 소스 사용</string>
     <string name="skip_this_step_next_time">다음에는 이 절차를 건너뜁니다</string>
-    <string name="use_most_chapters">가장 많은 챕터가있는 소스 사용 (느린)</string>
     <string name="no_alternatives_found">대안을 찾을 수 없음</string>
     <string name="default_behavior">기본 동작</string>
     <string name="by_default_side_nav_info">기본적으로 측면 탐색은 가로가 비어있을 때 특정 휴대 전화 및 작은 태블릿에 사용되며 항상 더 큰 태블릿에 표시됩니다</string>
@@ -679,7 +677,6 @@
     <string name="custom_manga_info">사용자 지정 만화 정보</string>
     <string name="not_tracked">추적되지 않음</string>
     <string name="to_show_again_setting_sources">이 화면을 다시 표시하려면 설정 -&gt; 소스로 이동합니다.</string>
-    <string name="latest_">최신: %1$s</string>
     <string name="search_manually">수동 검색</string>
     <string name="violet">보라색</string>
     <string name="filter_groups">필터 스캔기 그룹</string>

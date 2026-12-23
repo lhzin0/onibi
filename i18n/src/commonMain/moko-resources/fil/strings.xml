@@ -669,7 +669,6 @@
     <string name="could_not_update_scoring_">Di magawang ma-update ang uri ng iskor: %1$s</string>
     <string name="select_sources">Pumili ng source</string>
     <string name="select_a_source_then_item_to_migrate">Pumili ng source, tapos piliin ang ililipat</string>
-    <string name="use_first_source">Gamitin ang unang source na may alternatibo</string>
     <string name="skip_this_step_next_time">Laktawan ang hakbang na ito sa susunod</string>
     <string name="search_manually">Mano-manong hanapin</string>
     <string name="copy_now">Kopyahin na</string>
@@ -708,7 +707,6 @@
     <string name="reset_cover">I-reset ang cover</string>
     <string name="update_tracking_marked_read">I-update ang pagta-track kapag namarkahang nabasa</string>
     <string name="remove_tracking_from_">Tanggalin din sa %1$s</string>
-    <string name="use_most_chapters">Gamitin ang source na may pinakamaraming kabanata (mas mabagal)</string>
     <string name="turn_off_">Isara ang %s</string>
     <string name="dark_theme">Madilim na tema</string>
     <string name="auto_updates">Awtomatikong mag-update</string>
@@ -721,7 +719,6 @@
     <string name="all_read_chapters">Lahat ng nabasa</string>
     <string name="update_tracking_after_reading">I-update ang pagta-track pagkabasa</string>
     <string name="select_an_entry">Pumili ng entry</string>
-    <string name="latest_">Pinakabago: %1$s</string>
     <string name="skipping_">(nilalaktawan ang %1$d)</string>
     <string name="a_calmer_you">Kalmadong Ikaw (Dynamic)</string>
     <string name="no_new_chapters_open_details">Kapag walang mga bagong kabanata, sa halip, ang mga detalye ng serye ang bubuksan</string>

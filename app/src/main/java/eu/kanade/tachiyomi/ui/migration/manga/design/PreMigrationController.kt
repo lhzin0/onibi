@@ -7,15 +7,13 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import android.view.ViewGroup
-import android.widget.FrameLayout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.doOnLayout
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
-import androidx.core.view.updatePaddingRelative
+import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bluelinelabs.conductor.Router
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.bottomsheet.BottomSheetDialog
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -24,10 +22,10 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
+import eu.kanade.tachiyomi.ui.migration.MigrationFlags
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationListController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationProcedureConfig
 import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
-import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import uy.kohesive.injekt.injectLazy
@@ -37,8 +35,7 @@ import yokai.util.lang.getString
 class PreMigrationController(bundle: Bundle? = null) :
     BaseLegacyController<PreMigrationControllerBinding>(bundle),
     FlexibleAdapter.OnItemClickListener,
-    SmallToolbarInterface,
-    StartMigrationListener {
+    SmallToolbarInterface {
     private val sourceManager: SourceManager by injectLazy()
     private val prefs: PreferencesHelper by injectLazy()
 
@@ -46,7 +43,8 @@ class PreMigrationController(bundle: Bundle? = null) :
 
     private val config: LongArray = args.getLongArray(MANGA_IDS_EXTRA) ?: LongArray(0)
 
-    private var dialog: BottomSheetDialog? = null
+    private var dialog: MigrationBottomSheetDialog? = null
+    private var extraSearchParam: String? = null
 
     override fun getTitle() = view?.context?.getString(MR.strings.select_sources)
 
@@ -66,39 +64,45 @@ class PreMigrationController(bundle: Bundle? = null) :
         ourAdapter.itemTouchHelperCallback = null // Reset adapter touch adapter to fix drag after rotation
         ourAdapter.isHandleDragEnabled = true
         dialog = null
-        val fabBaseMarginBottom = binding.fab.marginBottom
-        binding.recycler.doOnApplyWindowInsetsCompat { v, insets, _ ->
-
-            binding.fab.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = fabBaseMarginBottom + insets.getInsets(systemBars()).bottom
-            }
-            v.post {
-                // offset the binding.recycler by the binding.fab's inset + some inset on top
-                v.updatePaddingRelative(
-                    bottom = insets.getInsets(systemBars()).bottom + binding.fab.marginBottom +
-                        (binding.fab.height),
-                )
-            }
+        val buttonMargin = binding.searchButton.marginBottom
+        binding.searchButton.doOnApplyWindowInsetsCompat { button, insets, _ ->
+            val margin = buttonMargin + insets.getInsets(systemBars()).bottom
+            button.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = margin }
+            button.doOnLayout { binding.recycler.updatePadding(bottom = it.height + margin + buttonMargin) }
         }
-
-        binding.fab.setOnClickListener {
-            if (dialog?.isShowing != true) {
-                dialog = MigrationBottomSheetDialog(activity!!, this)
-                dialog?.show()
-                val bottomSheet = dialog?.findViewById<FrameLayout>(
-                    com.google.android.material.R.id.design_bottom_sheet,
-                )
-                if (bottomSheet != null) {
-                    val behavior: BottomSheetBehavior<*> = BottomSheetBehavior.from(bottomSheet)
-                    behavior.expand()
-                    behavior.skipCollapsed = true
-                }
+        binding.searchButton.setOnClickListener { startMigration() }
+        binding.options.setOnClickListener {
+            if (dialog?.isShowing == true) return@setOnClickListener
+            dialog = MigrationBottomSheetDialog(activity!!, extraSearchParam) {
+                extraSearchParam = it
+                if (isBindingInitialized) showOptions()
             }
+            dialog?.show()
         }
+        showOptions()
+        showSourceCount()
     }
 
-    override fun startMigration(extraParam: String?) {
-        val listOfSources = adapter?.items?.filter {
+    private fun showOptions() {
+        val flags = MigrationFlags.getEnabledFlags(prefs.migrateFlags().get())
+        val names = MigrationFlags.titles.filterIndexed { index, _ -> flags[index] } +
+            if (prefs.useSourceWithMost().get()) MR.strings.with_most_chapters else MR.strings.first_of_the_list
+        binding.optionsSummary.text = names.joinToString(" • ") { activity?.getString(it).orEmpty() }
+    }
+
+    fun showSourceCount() {
+        if (!isBindingInitialized) return
+        val count = adapter?.currentItems.orEmpty().count { it.sourceEnabled }
+        binding.searchButton.text = if (count == 0) {
+            activity?.getString(MR.strings.select_sources)
+        } else {
+            activity?.getString(MR.plurals.search_in_x_sources, count, count)
+        }
+        binding.searchButton.isEnabled = count > 0
+    }
+
+    private fun startMigration() {
+        val listOfSources = adapter?.currentItems?.filter {
             it.sourceEnabled
         }?.joinToString("/") { it.source.id.toString() } ?: ""
         prefs.migrationSources().set(listOfSources)
@@ -107,7 +111,7 @@ class PreMigrationController(bundle: Bundle? = null) :
             MigrationListController.create(
                 MigrationProcedureConfig(
                     config.toList(),
-                    extraSearchParams = extraParam,
+                    extraSearchParams = extraSearchParam,
                 ),
             ).withFadeTransaction().tag(MigrationListController.TAG),
         )
@@ -128,7 +132,7 @@ class PreMigrationController(bundle: Bundle? = null) :
         adapter?.getItem(position)?.let {
             it.sourceEnabled = !it.sourceEnabled
         }
-        adapter?.notifyItemChanged(position)
+        adapter?.sortByUse()
         return false
     }
 
@@ -176,7 +180,7 @@ class PreMigrationController(bundle: Bundle? = null) :
                 adapter?.currentItems?.forEach {
                     it.sourceEnabled = item.itemId == R.id.action_select_all
                 }
-                adapter?.notifyDataSetChanged()
+                adapter?.sortByUse()
             }
 
             R.id.action_match_enabled, R.id.action_match_pinned -> {
@@ -193,8 +197,8 @@ class PreMigrationController(bundle: Bundle? = null) :
                         it.source.id in enabledSources
                     }
                 }
-                val sortedItems = items.sortedBy { it.source.name }.sortedBy { !it.sourceEnabled }
-                adapter?.updateDataSet(sortedItems)
+                adapter?.updateDataSet(items.sortedBy { it.source.name })
+                adapter?.sortByUse()
             }
 
             else -> return super.onOptionsItemSelected(item)

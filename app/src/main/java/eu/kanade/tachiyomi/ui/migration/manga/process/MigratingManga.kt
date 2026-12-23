@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.view.DeferredField
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -21,13 +22,13 @@ class MigratingManga(
     private val getManga: GetManga by injectLazy()
     val searchResult = DeferredField<Long?>()
 
-    // <MAX, PROGRESS>
-    val progress = MutableStateFlow(1 to 0)
+    /** Sources to look in and how many already were, or null until its turn comes */
+    val progress = MutableStateFlow<Pair<Int, Int>?>(null)
 
     // A proper CoroutineScope (not just a CoroutineContext) so it can be
     // cleanly cancelled and its children are tracked. SupervisorJob means
     // one failing source search doesn't cancel sibling searches.
-    val migrationScope = CoroutineScope(parentContext + SupervisorJob() + Dispatchers.Default)
+    val migrationScope = CoroutineScope(parentContext + SupervisorJob(parentContext[Job]) + Dispatchers.Default)
 
     // Keep a context reference for call sites that need CoroutineContext directly.
     val migrationJob: CoroutineContext get() = migrationScope.coroutineContext

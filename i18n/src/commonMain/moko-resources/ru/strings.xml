@@ -133,7 +133,6 @@
     <string name="selected_">Выбранo: %1$d</string>
     <string name="settings">Настройки</string>
     <string name="last_read_chapter">Последняя прочитанная глава</string>
-    <string name="latest_">Последняя: %1$s</string>
     <string name="left_to_right_viewer">Слева направо</string>
     <string name="licensed">Лицензировано</string>
     <string name="loading">Загрузка…</string>
@@ -282,8 +281,6 @@
     <string name="manual">Ручное</string>
     <string name="weekly">Еженедельно</string>
     <string name="updating_library">Обновление библиотеки</string>
-    <string name="use_first_source">Использовать первый источник с альтернативой</string>
-    <string name="use_most_chapters">Использовать источник с наибольшим количеством глав (медленнее)</string>
     <string name="used_">Использовано: %1$s</string>
     <string name="username">Имя пользователя</string>
     <string name="version">Версия</string>

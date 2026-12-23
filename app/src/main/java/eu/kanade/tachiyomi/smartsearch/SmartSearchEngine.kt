@@ -1,17 +1,21 @@
 package eu.kanade.tachiyomi.smartsearch
 
 import eu.kanade.tachiyomi.data.database.models.create
+import eu.kanade.tachiyomi.data.library.errorKind
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.util.lang.toNormalized
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.InsertManga
 import yokai.util.normalizedLevenshteinSimilarity
+import java.text.Normalizer
 import kotlin.coroutines.CoroutineContext
 
 class SmartSearchEngine(
@@ -34,9 +38,12 @@ class SmartSearchEngine(
      * manga. Only escalating to those once the safer full-title query comes up empty (matching
      * Mihon's regularSearch-by-default, deepSearch-as-fallback split) keeps that risk as a last
      * resort instead of blending it in with every migration.
+     *
+     * @throws Exception if [source] can't be searched at all, in which case the other variations aren't tried
      */
     suspend fun smartSearch(source: CatalogueSource, title: String): SManga? {
         val cleanedTitle = cleanSmartSearchTitle(title)
+        val comparableTitle = cleanedTitle.withoutAccents()
 
         getSmartSearchQueries(cleanedTitle).forEachIndexed { index, query ->
             val builtQuery = if (extraSearchParams != null) {
@@ -48,6 +55,9 @@ class SmartSearchEngine(
             val searchResults = try {
                 source.getSearchManga(1, builtQuery, source.getFilterList())
             } catch (e: Exception) {
+                if (e is CancellationException) throw e
+                // Nor would the other variations be answered
+                if (e.errorKind() == LibraryUpdateErrorKind.SOURCE_UNREACHABLE) throw e
                 return@forEachIndexed
             }
 
@@ -59,8 +69,8 @@ class SmartSearchEngine(
 
             val bestMatch = searchResults.mangas
                 .map {
-                    val cleanedMangaTitle = cleanSmartSearchTitle(it.title)
-                    SearchEntry(it, normalizedLevenshteinSimilarity(cleanedTitle, cleanedMangaTitle))
+                    val cleanedMangaTitle = cleanSmartSearchTitle(it.title).withoutAccents()
+                    SearchEntry(it, normalizedLevenshteinSimilarity(comparableTitle, cleanedMangaTitle))
                 }
                 .filter { (_, normalizedDistance) -> normalizedDistance >= threshold }
                 .maxByOrNull { it.dist }
@@ -71,7 +81,9 @@ class SmartSearchEngine(
         return null
     }
 
-    private fun cleanSmartSearchTitle(title: String): String {
+    private fun String.withoutAccents() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(accentsRegex, "")
+
+    internal fun cleanSmartSearchTitle(title: String): String {
         val preTitle = title.toNormalized().lowercase()
 
         // Remove text in brackets
@@ -89,25 +101,18 @@ class SmartSearchEngine(
         return cleanedTitle
     }
 
-    private fun getSmartSearchQueries(cleanedTitle: String): List<String> {
-        val splitCleanedTitle = cleanedTitle.split(" ")
-        val splitSortedByLargest = splitCleanedTitle.sortedByDescending { it.length }
+    internal fun getSmartSearchQueries(cleanedTitle: String): List<String> {
+        if (cleanedTitle.isEmpty()) return emptyList()
 
-        if (splitCleanedTitle.isEmpty()) {
-            return emptyList()
-        }
+        val splitSortedByLargest = cleanedTitle.split(" ").sortedByDescending { it.length }
 
         // Search cleaned title
         // Search two largest words
         // Search largest word
-        // Search first two words
-        // Search first word
         val searchQueries = listOf(
             listOf(cleanedTitle),
             splitSortedByLargest.take(2),
             splitSortedByLargest.take(1),
-            splitCleanedTitle.take(2),
-            splitCleanedTitle.take(1),
         )
 
         return searchQueries
@@ -182,7 +187,8 @@ class SmartSearchEngine(
         const val MIN_SMART_ELIGIBLE_THRESHOLD = 0.4
         const val MIN_SMART_FALLBACK_THRESHOLD = 0.6
 
-        private val titleRegex = Regex("[^a-zA-Z0-9- ]")
+        private val titleRegex = Regex("[^\\p{L}\\p{M}\\p{N}- ]")
+        private val accentsRegex = Regex("\\p{Mn}+")
         private val consecutiveSpacesRegex = Regex(" +")
     }
 }

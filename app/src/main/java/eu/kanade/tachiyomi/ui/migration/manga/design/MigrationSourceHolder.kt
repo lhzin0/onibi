@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.migration.manga.design
 
-import android.graphics.Paint.STRIKE_THRU_TEXT_FLAG
 import android.view.View
+import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
+import androidx.recyclerview.widget.ItemTouchHelper
 import eu.kanade.tachiyomi.databinding.MigrationSourceItemBinding
 import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.source.nameBasedOnEnabledLanguages
@@ -17,22 +19,23 @@ class MigrationSourceHolder(view: View, val adapter: MigrationSourceAdapter) :
     }
 
     fun bind(source: HttpSource, sourceEnabled: Boolean) {
+        binding.reorder.isInvisible = !sourceEnabled
+        binding.checkbox.isChecked = sourceEnabled
+        binding.order.isVisible = sourceEnabled
+        binding.order.text = (flexibleAdapterPosition + 1).toString()
+        binding.title.alpha = if (sourceEnabled) 1f else DISABLED_ALPHA
+        binding.sourceImage.alpha = binding.title.alpha
         binding.title.text = source.nameBasedOnEnabledLanguages(adapter.enabledLanguages, adapter.extensionManager)
         // Update circle letter image.
         itemView.post {
             val icon = source.icon()
             if (icon != null) binding.sourceImage.setImageDrawable(icon)
         }
+    }
 
-        if (sourceEnabled) {
-            binding.title.alpha = 1.0f
-            binding.sourceImage.alpha = 1.0f
-            binding.title.paintFlags = binding.title.paintFlags and STRIKE_THRU_TEXT_FLAG.inv()
-        } else {
-            binding.title.alpha = DISABLED_ALPHA
-            binding.sourceImage.alpha = DISABLED_ALPHA
-            binding.title.paintFlags = binding.title.paintFlags or STRIKE_THRU_TEXT_FLAG
-        }
+    override fun onActionStateChanged(position: Int, actionState: Int) {
+        super.onActionStateChanged(position, actionState)
+        if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) binding.root.isDragged = true
     }
 
     /**
@@ -42,10 +45,12 @@ class MigrationSourceHolder(view: View, val adapter: MigrationSourceAdapter) :
      */
     override fun onItemReleased(position: Int) {
         super.onItemReleased(position)
-        adapter.updateItems()
+        binding.root.isDragged = false
+        // The list can't change while the item is still being let go of
+        itemView.post { adapter.sortByUse() }
     }
 
     companion object {
-        private const val DISABLED_ALPHA = 0.3f
+        private const val DISABLED_ALPHA = 0.6f
     }
 }

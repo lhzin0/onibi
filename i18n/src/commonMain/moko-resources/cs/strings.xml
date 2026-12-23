@@ -691,7 +691,6 @@
     <string name="light_theme">Světlý motiv</string>
     <string name="a_brighter_you">Jasnější Ty (Dynamický)</string>
     <string name="a_calmer_you">Klidnější Ty (Dynamický)</string>
-    <string name="latest_">Nejnovější: %1$s</string>
     <string name="sort_fetched_time">Seřadit podle času načtení</string>
     <string name="zoom_double_page_spreads">Přiblížit do dvojstránek</string>
     <string name="start_past_cutout">Začít za výřezem</string>
@@ -724,9 +723,7 @@
     <string name="sapphire_dusk">Safírový Soumrak</string>
     <string name="details_page">Stránka s podrobnostmi</string>
     <string name="remove_tracking">Odebrat sledování z aplikace</string>
-    <string name="use_most_chapters">Použít zdroj s nejvíce kapitolami (pomalejší)</string>
     <string name="by_default_side_nav_info">Ve výchozím nastavení se boční navigace používá pro určité telefony a malé tablety, když jsou na šířku, a vždy se zobrazuje na větších tabletech</string>
-    <string name="use_first_source">Použít první zdroj s alternativou</string>
     <string name="season_">Sezóna %1$d</string>
     <string name="migration">Migrace</string>
     <string name="include_extra_search_parameter">Zahrnout do vyhledávání další parametr vyhledávání</string>

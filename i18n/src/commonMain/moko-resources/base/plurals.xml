@@ -164,4 +164,8 @@
         <item quantity="one">Remove %1$d title from the library?</item>
         <item quantity="other">Remove %1$d titles from the library?</item>
     </plurals>
+    <plurals name="search_in_x_sources">
+        <item quantity="one">Search in %1$d source</item>
+        <item quantity="other">Search in %1$d sources</item>
+    </plurals>
 </resources>

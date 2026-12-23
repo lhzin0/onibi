@@ -453,11 +453,8 @@
     <string name="search_manually">Sök manuellt</string>
     <string name="dont_migrate">Migrera inte</string>
     <string name="migrating_to">migrerar till</string>
-    <string name="latest_">Senaste: %1$s</string>
     <string name="to_show_again_setting_sources">För att visa den här skärmen igen, gå till Inställningar -&gt; Källor.</string>
     <string name="skip_this_step_next_time">Hoppa över detta steg nästa gång</string>
-    <string name="use_first_source">Använd första källan med alternativ</string>
-    <string name="use_most_chapters">Använd källan med flest kapitel (långsammare)</string>
     <string name="include_extra_search_parameter">Inkludera extra sökparameter när du söker</string>
     <string name="search_parameter_eg">Sökparameter (t.ex. språk: engelska)</string>
     <string name="data_to_include_in_migration">Data som ska inkluderas i migrationen</string>

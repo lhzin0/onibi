@@ -373,11 +373,8 @@
     <string name="search_manually">Chirca manualmente</string>
     <string name="dont_migrate">Non tràmudes</string>
     <string name="migrating_to">tramudende cara a</string>
-    <string name="latest_">Ùrtimu: %1$s</string>
     <string name="to_show_again_setting_sources">Pro ammustrare torra cust\'ischermada bae a Impostatziones -&gt; Mitzas.</string>
     <string name="skip_this_step_next_time">Brinca custu passu, sa borta chi benit</string>
-    <string name="use_first_source">Imprea sa prima mitza cun un\'alternativa</string>
-    <string name="use_most_chapters">Imprea sa mitza cun prus capìtulos (prus lentu)</string>
     <string name="include_extra_search_parameter">Inclue paràmetros de chirca in prus cando ses chirchende</string>
     <string name="search_parameter_eg">Paràmetru de chirca (es. limba:inglesu)</string>
     <string name="data_to_include_in_migration">Datos de incluire in su tramudòngiu</string>

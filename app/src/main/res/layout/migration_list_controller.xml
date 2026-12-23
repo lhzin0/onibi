@@ -1,89 +1,118 @@
 <?xml version="1.0" encoding="utf-8"?>
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+<eu.kanade.tachiyomi.widget.GlassHostLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:app="http://schemas.android.com/apk/res-auto"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="?background"
-    android:orientation="vertical">
+    android:background="?background">
 
     <LinearLayout
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:orientation="horizontal"
-        android:paddingStart="@dimen/row_side_margin"
-        android:paddingTop="4dp"
-        android:paddingEnd="@dimen/row_side_margin">
-
-        <TextView
-            android:id="@+id/sources"
-            style="@style/TextAppearance.Tachiyomi.RowMeta"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_weight="1"
-            android:ellipsize="end"
-            android:maxLines="1"
-            tools:text="A to B" />
+        android:layout_height="match_parent"
+        android:orientation="vertical">
 
         <TextView
             android:id="@+id/progress_text"
             style="@style/TextAppearance.Tachiyomi.RowMeta"
-            android:layout_width="wrap_content"
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginStart="12dp"
-            tools:text="3 of 5" />
+            android:paddingStart="@dimen/row_side_margin"
+            android:paddingTop="4dp"
+            android:paddingEnd="@dimen/row_side_margin"
+            tools:text="3 of 5 searched" />
+
+        <com.google.android.material.progressindicator.LinearProgressIndicator
+            android:id="@+id/progress"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginHorizontal="@dimen/row_side_margin"
+            android:layout_marginTop="8dp"
+            app:trackColor="@color/panel_card_surface"
+            app:trackCornerRadius="2dp"
+            app:trackThickness="4dp" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/filters"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:paddingStart="@dimen/row_side_margin"
+            android:paddingTop="4dp"
+            android:paddingEnd="@dimen/row_side_margin"
+            app:chipSpacingHorizontal="8dp"
+            app:chipSpacingVertical="0dp"
+            app:selectionRequired="true"
+            app:singleSelection="true">
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filter_all"
+                style="@style/Widget.Tachiyomi.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:checked="true"
+                tools:text="All 5" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filter_ready"
+                style="@style/Widget.Tachiyomi.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="Ready 2" />
+
+            <com.google.android.material.chip.Chip
+                android:id="@+id/filter_missing"
+                style="@style/Widget.Tachiyomi.Chip.Filter"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                tools:text="Not found 1" />
+        </com.google.android.material.chip.ChipGroup>
+
+        <androidx.recyclerview.widget.RecyclerView
+            android:id="@+id/recycler"
+            android:layout_width="match_parent"
+            android:layout_height="0dp"
+            android:layout_weight="1"
+            android:clipToPadding="false"
+            tools:listitem="@layout/migration_process_item" />
     </LinearLayout>
 
-    <com.google.android.material.progressindicator.LinearProgressIndicator
-        android:id="@+id/progress"
-        android:layout_width="match_parent"
-        android:layout_height="wrap_content"
-        android:layout_marginHorizontal="@dimen/row_side_margin"
-        android:layout_marginTop="8dp"
-        android:layout_marginBottom="8dp"
-        app:trackColor="@color/panel_card_surface"
-        app:trackCornerRadius="2dp"
-        app:trackThickness="4dp" />
-
-    <androidx.recyclerview.widget.RecyclerView
-        android:id="@+id/recycler"
-        android:layout_width="match_parent"
-        android:layout_height="0dp"
-        android:layout_weight="1"
-        android:clipToPadding="false"
-        tools:listitem="@layout/migration_process_item" />
-
-    <LinearLayout
+    <eu.kanade.tachiyomi.widget.GlassLayout
         android:id="@+id/actions"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:baselineAligned="false"
-        android:orientation="horizontal"
-        android:paddingHorizontal="16dp"
-        android:paddingTop="12dp"
-        android:paddingBottom="12dp">
+        android:layout_gravity="bottom"
+        android:layout_marginStart="@dimen/floating_nav_side_margin"
+        android:layout_marginEnd="@dimen/floating_nav_side_margin"
+        android:layout_marginBottom="@dimen/floating_nav_bottom_margin"
+        android:clickable="true"
+        android:focusable="false"
+        android:padding="6dp">
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/copy_button"
-            style="@style/Widget.Tachiyomi.Button.PanelColumn"
-            android:enabled="false"
-            android:minHeight="50dp"
-            android:text="@string/copy_value"
-            app:cornerRadius="25dp" />
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:baselineAligned="false"
+            android:orientation="horizontal">
 
-        <Space
-            android:layout_width="10dp"
-            android:layout_height="0dp" />
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/copy_button"
+                style="@style/Widget.Tachiyomi.Button.PanelColumn"
+                android:enabled="false"
+                android:minHeight="50dp"
+                android:text="@string/copy_value"
+                app:backgroundTint="@android:color/transparent"
+                app:cornerRadius="25dp"
+                app:icon="@drawable/ic_content_copy_24dp" />
 
-        <com.google.android.material.button.MaterialButton
-            android:id="@+id/migrate_button"
-            style="@style/Widget.Tachiyomi.Button.PanelColumn"
-            android:layout_weight="2"
-            android:enabled="false"
-            android:minHeight="50dp"
-            android:textColor="@color/filled_button_text"
-            app:backgroundTint="@color/filled_button_background"
-            app:cornerRadius="25dp"
-            tools:text="Migrate 3 ready" />
-    </LinearLayout>
-</LinearLayout>
+            <com.google.android.material.button.MaterialButton
+                android:id="@+id/migrate_button"
+                style="@style/Widget.Tachiyomi.Button.PanelColumn"
+                android:layout_weight="2"
+                android:enabled="false"
+                android:minHeight="50dp"
+                android:textColor="@color/filled_button_text"
+                app:backgroundTint="@color/filled_button_background"
+                app:cornerRadius="25dp"
+                tools:text="Migrate 3 ready" />
+        </LinearLayout>
+    </eu.kanade.tachiyomi.widget.GlassLayout>
+</eu.kanade.tachiyomi.widget.GlassHostLayout>

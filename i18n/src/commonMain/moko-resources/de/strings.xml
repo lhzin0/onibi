@@ -300,11 +300,8 @@
     <string name="data_to_include_in_migration">Beim Migrieren mit einschließen</string>
     <string name="search_parameter_eg">Suchparameter (Z. B.: language:english)</string>
     <string name="include_extra_search_parameter">Extra Suchparameter in die Suche einschließen</string>
-    <string name="use_most_chapters">Quelle mit den meisten Kapiteln nutzen (langsamer)</string>
-    <string name="use_first_source">Erste Quelle als Alternative nutzen</string>
     <string name="skip_this_step_next_time">Diesen Schritt beim Nächsten mal überspringen</string>
     <string name="to_show_again_setting_sources">Um diesen Bildschirm wieder anzuzeigen: Einstellungen =&gt; Quellen.</string>
-    <string name="latest_">Neueste: %1$s</string>
     <string name="migrating_to">migriere zu</string>
     <string name="dont_migrate">Nicht migrieren</string>
     <string name="search_manually">Manuell suchen</string>

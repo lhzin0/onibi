@@ -400,11 +400,8 @@
     <string name="copy_now">立即复制</string>
     <string name="dont_migrate">不迁移</string>
     <string name="migrating_to">迁移到</string>
-    <string name="latest_">最近：%1$s</string>
     <string name="to_show_again_setting_sources">要再次显示此屏幕，请转到 设置 -&gt; 图源。</string>
     <string name="skip_this_step_next_time">下次跳过此步骤</string>
-    <string name="use_first_source">使用第一个图源作为替代</string>
-    <string name="use_most_chapters">使用章节最多的图源（缓慢）</string>
     <string name="include_extra_search_parameter">搜索时包含额外的搜索参数</string>
     <string name="search_parameter_eg">搜索参数（例如 language:english）</string>
     <string name="data_to_include_in_migration">迁移包含的数据</string>

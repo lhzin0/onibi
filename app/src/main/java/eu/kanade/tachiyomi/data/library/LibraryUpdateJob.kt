@@ -1035,9 +1035,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 internal fun Throwable.hasHttpCode(vararg codes: Int): Boolean =
     generateSequence(this) { it.cause }.any { it is HttpException && it.code in codes }
 
+/** A 401 or a 403 is most often the whole site asking for a login, or blocking everyone for a while */
 internal fun Throwable.errorKind(): LibraryUpdateErrorKind = when {
     hasHttpCode(404, 410) -> LibraryUpdateErrorKind.NOT_FOUND
-    isSourceUnreachable() -> LibraryUpdateErrorKind.SOURCE_UNREACHABLE
+    isSourceUnreachable() || hasHttpCode(401, 403) -> LibraryUpdateErrorKind.SOURCE_UNREACHABLE
     else -> LibraryUpdateErrorKind.OTHER
 }
 

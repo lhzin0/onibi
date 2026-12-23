@@ -39,5 +39,4 @@
     <dimen name="material_component_text_fields_padding_above_and_below_label">16dp</dimen>
     <dimen name="material_component_lists_single_line_with_avatar_height">56dp</dimen>
     <dimen name="material_component_lists_two_line_height">56dp</dimen>
-    <dimen name="material_component_lists_text_left_padding">72dp</dimen>
 </resources>

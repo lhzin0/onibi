@@ -229,7 +229,6 @@
     <string name="no_match_found">Супадзенняў не знойдзена</string>
     <string name="track_privately">Адсочваць прыватна</string>
     <string name="migration">Міграцыя</string>
-    <string name="latest_">Апошні: %1$s</string>
     <string name="dont_migrate">Не міграваць</string>
     <string name="search_manually">Шукаць уручную</string>
     <string name="migrate_now">Міграваць зараз</string>

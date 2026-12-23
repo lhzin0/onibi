@@ -47,7 +47,13 @@ class MigrationProcessAdapter(
     private val getCategories: GetCategories by injectLazy()
     private val getManga: GetManga by injectLazy()
 
+    /** Every title, no matter the [filter] */
     var items: List<MigrationProcessItem> = emptyList()
+        private set
+
+    /** Status of the titles to show, or null for all of them */
+    var filter: Int? = null
+        private set
     val preferences: PreferencesHelper by injectLazy()
     val uiPreferences: UiPreferences by injectLazy()
     val sourceManager: SourceManager by injectLazy()
@@ -61,13 +67,17 @@ class MigrationProcessAdapter(
         Injekt.get<TrackManager>().services.filterIsInstance<EnhancedTrackService>()
     }
 
-    // NEW: batch safety (snapshot of items used in Migrate All)
-    private var migrationBatch: List<MigrationProcessItem> = emptyList()
-
-    override fun updateDataSet(items: List<MigrationProcessItem>?) {
-        this.items = items ?: emptyList()
-        super.updateDataSet(items)
+    fun setItems(items: List<MigrationProcessItem>) {
+        this.items = items
+        show(filter)
     }
+
+    fun show(filter: Int?) {
+        this.filter = filter
+        updateDataSet(if (filter == null) items else items.filter { it.manga.migrationStatus == filter })
+    }
+
+    fun count(status: Int) = items.count { it.manga.migrationStatus == status }
 
     override fun onViewRecycled(holder: RecyclerView.ViewHolder) {
         super.onViewRecycled(holder)
@@ -76,33 +86,20 @@ class MigrationProcessAdapter(
 
     interface MigrationProcessInterface {
         fun onMenuItemClick(position: Int, item: MenuItem)
-        fun enableButtons()
+        fun searchManually(item: MigrationProcessItem)
         fun removeManga(item: MigrationProcessItem)
         fun noMigration()
         fun updateCount()
     }
 
-    fun sourceFinished() {
-        menuItemListener.updateCount()
-        if (itemCount == 0) menuItemListener.noMigration()
-        if (allMangasDone()) menuItemListener.enableButtons()
-    }
+    fun readyItems() = items.filter { it.manga.migrationStatus == MigrationStatus.MANGA_FOUND }
 
-    fun allMangasDone() = (
-        items.all {
-            it.manga.migrationStatus != MigrationStatus.RUNNUNG
-        } && items.any { it.manga.migrationStatus == MigrationStatus.MANGA_FOUND }
-        )
-
-    fun mangasSkipped() =
-        items.count { it.manga.migrationStatus == MigrationStatus.MANGA_NOT_FOUND }
-
-    // =========================
-    // FIXED MIGRATE ALL
-    // =========================
-    suspend fun performMigrations(copy: Boolean, onProgress: (current: Int, total: Int) -> Unit = { _, _ -> }) {
-        migrationBatch = currentItems.toList()
-        val total = migrationBatch.size
+    suspend fun performMigrations(
+        batch: List<MigrationProcessItem>,
+        copy: Boolean,
+        onProgress: (current: Int, total: Int) -> Unit,
+    ) {
+        val total = batch.size
         // Counts mangas actually migrated, not just processed - a manga whose search never
         // completed/matched is skipped below without migrating, but the loop still needs to
         // move on to the next one. Reporting the loop position as "current" made the dialog
@@ -110,7 +107,7 @@ class MigrationProcessAdapter(
         var migratedCount = 0
 
         withContext(Dispatchers.IO) {
-            migrationBatch.forEach { migratingManga ->
+            batch.forEach { migratingManga ->
                 val manga = migratingManga.manga
                 if (manga.searchResult.initialized) {
                     val toMangaObj = manga.searchResult.get()?.let { getManga.awaitById(it) }
@@ -133,7 +130,6 @@ class MigrationProcessAdapter(
                 }
             }
         }
-        migrationBatch = emptyList()
     }
 
     fun migrateManga(position: Int, copy: Boolean) {
@@ -160,10 +156,11 @@ class MigrationProcessAdapter(
     fun removeManga(position: Int) {
         val item = getItem(position) ?: return
         menuItemListener.removeManga(item)
-        item.manga.migrationJob.cancel()
+        item.manga.cancel()
         removeItem(position)
-        items = currentItems
-        sourceFinished()
+        items = items - item
+        menuItemListener.updateCount()
+        if (items.isEmpty()) menuItemListener.noMigration()
     }
 
     private suspend fun migrateMangaInternal(

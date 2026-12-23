@@ -626,11 +626,8 @@
     <string name="remove_x_from_service_and_add_y">%2$s बाट %1$s हटाउनुहोस् र %3$s राख्नुहोस्</string>
     <string name="select_sources">स्रोतहरू चयन गर्नुहोस्</string>
     <string name="search_parameter_eg">खोजी परिमिति (उदाहरणका लागि language:english)</string>
-    <string name="use_most_chapters">सबैभन्दा बढी अध्याय भएको स्रोत प्रयोग गर्नुहोस् (ढिलो)</string>
-    <string name="use_first_source">विकल्प भएको साथ पहिलो स्रोत प्रयोग गर्नुहोस्</string>
     <string name="skip_this_step_next_time">अर्को पटक यो स्टेप छोड्नुहोस्</string>
     <string name="to_show_again_setting_sources">यो स्क्रिन फेरि देखाउन, सेटिङहरू -&gt; स्रोतहरूमा जानुहोस्।</string>
-    <string name="latest_">नवीनतम: %1$s</string>
     <string name="dark">अँध्यारो</string>
     <string name="a_brighter_you">एक उज्ज्वल तपाईं (डायनामिक)</string>
     <string name="a_calmer_you">एक शान्त तपाईं (डायनामिक)</string>

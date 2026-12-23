@@ -2,13 +2,18 @@ package yokai.presentation.libraryUpdateError
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
@@ -25,7 +30,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TriStateCheckbox
@@ -38,6 +42,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
@@ -70,6 +75,8 @@ import yokai.presentation.YokaiScaffold
 import yokai.presentation.component.AlertDialog
 import yokai.presentation.component.EmptyScreen
 import yokai.presentation.component.LabeledCheckbox
+import yokai.presentation.component.glass
+import yokai.presentation.component.glassBackdrop
 import yokai.presentation.manga.components.MangaCoverRatio
 import yokai.util.Screen
 import yokai.presentation.manga.components.MangaCover as Cover
@@ -114,10 +121,14 @@ class LibraryUpdateErrorScreen : Screen() {
                 return@YokaiScaffold
             }
 
-            Column(modifier = Modifier.padding(top = innerPadding.calculateTopPadding())) {
+            val backdrop = rememberGraphicsLayer()
+            val hasSelection = state.selected.isNotEmpty()
+            Box(modifier = Modifier.padding(top = innerPadding.calculateTopPadding())) {
                 LazyColumn(
-                    modifier = Modifier.weight(1f),
-                    contentPadding = PaddingValues(bottom = innerPadding.calculateBottomPadding() + 16.dp),
+                    modifier = Modifier.fillMaxSize().glassBackdrop(backdrop),
+                    contentPadding = PaddingValues(
+                        bottom = innerPadding.calculateBottomPadding() + if (hasSelection) 104.dp else 16.dp,
+                    ),
                 ) {
                     state.groups.forEach { (kind, items) ->
                         val ids = items.map { it.error.mangaId }
@@ -141,9 +152,17 @@ class LibraryUpdateErrorScreen : Screen() {
                 }
 
                 AnimatedVisibility(
-                    visible = state.selected.isNotEmpty(),
-                    enter = expandVertically(),
-                    exit = shrinkVertically(),
+                    visible = hasSelection,
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .navigationBarsPadding()
+                        .padding(
+                            horizontal = dimensionResource(R.dimen.floating_nav_side_margin),
+                            vertical = dimensionResource(R.dimen.floating_nav_bottom_margin),
+                        )
+                        .glass(backdrop, RoundedCornerShape(32.dp)),
+                    enter = fadeIn() + expandVertically(),
+                    exit = fadeOut() + shrinkVertically(),
                 ) {
                     Actions(
                         onRetry = { screenModel.retrySelected(context.applicationContext) },
@@ -236,6 +255,14 @@ private fun GroupHeader(
 }
 
 @Composable
+private fun FailureReason.asString(): String = when {
+    text == null -> detail.orEmpty()
+    detail == null -> stringResource(text)
+    text == MR.strings.reason_site_down -> stringResource(text, detail)
+    else -> "${stringResource(text)} ($detail)"
+}
+
+@Composable
 private fun TitleRow(
     item: LibraryUpdateErrorItem,
     isSelected: Boolean,
@@ -274,11 +301,20 @@ private fun TitleRow(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = listOfNotNull(item.sourceName, error.message?.takeIf { it.isNotBlank() }).joinToString(" • "),
+                text = item.sourceName,
                 style = MaterialTheme.typography.bodySmall,
                 letterSpacing = 0.sp,
                 color = colorResource(R.color.panel_secondary_text),
-                maxLines = 2,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                text = failureReason(error.kind, error.message?.takeIf { it.isNotBlank() }).asString(),
+                modifier = Modifier.padding(top = 2.dp),
+                style = MaterialTheme.typography.bodySmall,
+                letterSpacing = 0.sp,
+                color = MaterialTheme.colorScheme.error,
+                maxLines = 3,
                 overflow = TextOverflow.Ellipsis,
             )
         }
@@ -297,21 +333,18 @@ private fun Actions(
     onDismiss: () -> Unit,
     onMigrate: () -> Unit,
 ) {
-    Surface(tonalElevation = 3.dp, shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .navigationBarsPadding()
-                .padding(horizontal = 16.dp, vertical = 10.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Action(MR.strings.retry_short, Icons.Outlined.Refresh, onRetry)
-            Action(MR.strings.remove, Icons.Outlined.Delete, onRemove)
-            Action(MR.strings.dismiss, Icons.Outlined.Close, onDismiss)
-            Button(onClick = onMigrate, modifier = Modifier.weight(1f).padding(start = 8.dp)) {
-                Text(text = stringResource(MR.strings.migrate))
-            }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(start = 8.dp, top = 6.dp, end = 12.dp, bottom = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Action(MR.strings.retry_short, Icons.Outlined.Refresh, onRetry)
+        Action(MR.strings.remove, Icons.Outlined.Delete, onRemove)
+        Action(MR.strings.dismiss, Icons.Outlined.Close, onDismiss)
+        Button(onClick = onMigrate, modifier = Modifier.weight(1f).height(50.dp).padding(start = 4.dp)) {
+            Text(text = stringResource(MR.strings.migrate))
         }
     }
 }

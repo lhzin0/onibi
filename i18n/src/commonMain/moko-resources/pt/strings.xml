@@ -569,11 +569,8 @@
     <string name="search_manually">Pesquisar manualmente</string>
     <string name="dont_migrate">Não migrar</string>
     <string name="migrating_to">a migrar para</string>
-    <string name="latest_">Último: %1$s</string>
     <string name="to_show_again_setting_sources">Para ver este ecrã novamente, vá em Configurações -&gt; Fontes.</string>
     <string name="skip_this_step_next_time">Pular esta etapa na próxima vez</string>
-    <string name="use_first_source">Usar primeira fonte com alternativa</string>
-    <string name="use_most_chapters">Usar fonte com mais capítulos (lento)</string>
     <string name="include_extra_search_parameter">Incluir parâmetro de pesquisa extra ao pesquisar</string>
     <string name="search_parameter_eg">Parâmetro de pesquisa (ex., language:english)</string>
     <string name="data_to_include_in_migration">Dados a incluir na migração</string>
@@ -1055,9 +1052,7 @@
     <string name="track_finish">Fim</string>
     <string name="drag_to_sort_categories">Arraste para mudar a ordem na biblioteca.</string>
     <string name="searching">A procurar…</string>
-    <string name="from_x_to_y">%1$s para %2$s</string>
     <string name="x_of_y">%1$d de %2$d</string>
-    <string name="latest_x_to_y">Cap. %1$s para cap. %2$s</string>
     <string name="settings_general_summary">Ecrã inicial, notificações e atualizações da app</string>
     <string name="settings_appearance_summary">Tema, cores e disposição</string>
     <string name="settings_library_summary">Categorias e atualização automática</string>

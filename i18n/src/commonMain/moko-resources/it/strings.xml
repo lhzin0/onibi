@@ -463,14 +463,11 @@
     <string name="search_manually">Cerca manualmente</string>
     <string name="dont_migrate">Non migrare</string>
     <string name="migrating_to">migrazione verso</string>
-    <string name="use_most_chapters">Usa la sorgente con più capitoli (più lento)</string>
     <string name="select_sources">Seleziona sorgenti</string>
     <string name="source_not_installed">Fonte non installata</string>
     <string name="source_hidden">Sorgente nascosta</string>
-    <string name="latest_">Più recente: %1$s</string>
     <string name="to_show_again_setting_sources">Per mostrare nuovamente questa schermata, vai in Impostazioni -&gt; Sorgenti.</string>
     <string name="skip_this_step_next_time">Salta questo step la prossima volta</string>
-    <string name="use_first_source">Usa la prima sorgente con alternative</string>
     <string name="include_extra_search_parameter">Includi parametri di ricerca aggiuntivi quando cerchi</string>
     <string name="search_parameter_eg">Ricerca il parametro (ad es. lingua:inglese)</string>
     <string name="data_to_include_in_migration">Dati da aggiungere alla migrazione</string>

@@ -230,7 +230,6 @@
     <string name="no_match_found">কোনো মিল পোৱা নগ\'ল</string>
     <string name="track_privately">ব্যক্তিগতভাৱে ট্ৰেক কৰক</string>
     <string name="migration">স্থানান্তৰ</string>
-    <string name="latest_">শেষতম: %1$s</string>
     <string name="dont_migrate">স্থানান্তৰ নকৰিব</string>
     <string name="search_manually">হস্তচালিতভাৱে সন্ধান কৰক</string>
     <string name="migrate_now">এতিয়া স্থানান্তৰ কৰক</string>

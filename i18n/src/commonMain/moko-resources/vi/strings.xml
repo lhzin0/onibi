@@ -488,7 +488,6 @@
     <string name="skipping_">(bỏ qua %1$d)</string>
     <string name="stop_migrating">Dừng di chuyển\?</string>
     <string name="no_alternatives_found">Không tìm thấy nguồn thay thế</string>
-    <string name="use_first_source">Sử dụng nguồn đầu tiên cùng với nguồn thay thế</string>
     <string name="no_chapters_found_for_migration">Không có chương, truyện này không thể di chuyển</string>
     <string name="migrate_">Di chuyển %1$s</string>
     <string name="copy_now">Sao chép ngay</string>
@@ -496,10 +495,8 @@
     <string name="search_manually">Tìm kiếm thủ công</string>
     <string name="dont_migrate">Không chuyển đi</string>
     <string name="migrating_to">di chuyển tới</string>
-    <string name="latest_">Mới nhất :%1$s</string>
     <string name="to_show_again_setting_sources">Để hiện lại, vào Cài đặt -&gt; Nguồn.</string>
     <string name="skip_this_step_next_time">Bỏ qua bước này vào lần sau</string>
-    <string name="use_most_chapters">Sử dụng nguồn có nhiều chương nhất( chậm hơn)</string>
     <string name="include_extra_search_parameter">Bao gồm cả params khi tìm kiếm</string>
     <string name="search_parameter_eg">Tìm kiếm theo tham số (ví dụ như language:english)</string>
     <string name="data_to_include_in_migration">Thêm dữ liệu vào để di chuyển</string>

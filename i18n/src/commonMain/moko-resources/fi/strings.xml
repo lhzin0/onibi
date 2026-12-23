@@ -419,11 +419,8 @@
     <string name="search_manually">Etsi manuaalisesti</string>
     <string name="dont_migrate">Älä siirrä</string>
     <string name="migrating_to">siirtymässä</string>
-    <string name="latest_">Viimeisin: %1$s</string>
     <string name="to_show_again_setting_sources">Jos haluat näyttää tämän näytön uudelleen, siirry kohtaan Asetukset -&gt; Lähteet.</string>
     <string name="skip_this_step_next_time">Ohita tämä vaihe seuraavalla kerralla</string>
-    <string name="use_first_source">Käytä ensimmäistä lähdettä vaihtoehtoisella</string>
-    <string name="use_most_chapters">Käytä lähdettä, jossa on eniten lukuja (hitaampi)</string>
     <string name="include_extra_search_parameter">Sisällytä ylimääräinen hakuparametri hakuun</string>
     <string name="search_parameter_eg">Hakuparametri (esim. kieli:englanti)</string>
     <string name="data_to_include_in_migration">Siirtoon sisällytettävät tiedot</string>

@@ -448,11 +448,8 @@
     <string name="search_manually">Ручний пошук</string>
     <string name="dont_migrate">Не мігрувати</string>
     <string name="migrating_to">міграція до</string>
-    <string name="latest_">Останні: %1$s</string>
     <string name="to_show_again_setting_sources">Для того, щоб побачити цей екран знову перейдіть в Налаштування -&gt; Джерела.</string>
     <string name="skip_this_step_next_time">Пропустити цей крок наступного разу</string>
-    <string name="use_first_source">Використовувати перше джерело з альтернативою</string>
-    <string name="use_most_chapters">Використовувати джерело з більшістю розділів (повільніше)</string>
     <string name="include_extra_search_parameter">Включити додатковий параметр для пошуку</string>
     <string name="migration_sources_changed">Джерела міграції змінено</string>
     <string name="use_last_saved_migration_preferences">Використовувати останні збережені передміграційні налаштування та джерела для масової міграції</string>

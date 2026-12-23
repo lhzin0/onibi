@@ -470,7 +470,6 @@
     <string name="share_first_page">Споделяне на първата страница</string>
     <string name="save_first_page">Запазване на първата страница</string>
     <string name="source_not_installed">Източникът не е инсталиран</string>
-    <string name="latest_">Последни: %1$s</string>
     <string name="move_x_to">Преместване на %1$s към…</string>
     <string name="add_x_to">Добавете %1$s към…</string>
     <string name="already_in_category">Манга вече е в категорията</string>
@@ -605,8 +604,6 @@
     <string name="data_to_include_in_migration">Данни, които да се включат в миграцията</string>
     <string name="search_parameter_eg">Параметър за търсене (напр. език:english)</string>
     <string name="include_extra_search_parameter">Включване на допълнителен параметър за търсене при търсене</string>
-    <string name="use_most_chapters">Използвайте източника с най-много глави (по-бавно)</string>
-    <string name="use_first_source">Използвайте първия източник с алтернатива</string>
     <string name="to_show_again_setting_sources">За да покажете отново този екран, отидете в Настройки -&gt; Източници.</string>
     <string name="migrating_to">мигриране към</string>
     <string name="search_manually">Ръчно търсене</string>

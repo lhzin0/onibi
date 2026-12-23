@@ -459,11 +459,8 @@
     <string name="search_manually">Elle ara</string>
     <string name="dont_migrate">Geçiş yapma</string>
     <string name="migrating_to">geçiş yapılan</string>
-    <string name="latest_">Son: %1$s</string>
     <string name="to_show_again_setting_sources">Bu ekranı tekrar göstermek için Ayarlar -&gt; Kaynaklar\'a gidin.</string>
     <string name="skip_this_step_next_time">Bir dahaki sefere bu adımı atla</string>
-    <string name="use_first_source">İlk kaynağı alternatif ile kullanın</string>
-    <string name="use_most_chapters">En çok bölüm içeren kaynağı kullanın (daha yavaş)</string>
     <string name="include_extra_search_parameter">Arama yaparken ek arama parametresi ekle</string>
     <string name="search_parameter_eg">Arama parametresi (örn. dil:İngilizce)</string>
     <string name="skip_pre_migration">Geçişi öncesini atla</string>

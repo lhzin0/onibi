@@ -268,7 +268,6 @@
     <string name="no_match_found">போட்டி எதுவும் கிடைக்கவில்லை</string>
     <string name="track_privately">தனிப்பட்ட முறையில் கண்காணிக்கவும்</string>
     <string name="migration">குடிபெயர்வு</string>
-    <string name="latest_">சமீபத்திய: %1$s</string>
     <string name="dont_migrate">குடியேற வேண்டாம்</string>
     <string name="search_manually">கைமுறையாக தேடுங்கள்</string>
     <string name="migrate_now">இப்போது குடியேறவும்</string>

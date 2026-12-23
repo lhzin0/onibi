@@ -733,7 +733,6 @@
     <string name="considering">Considerant</string>
     <string name="track_privately">Segueix de manera privada</string>
     <string name="migration">Migració</string>
-    <string name="latest_">Darrer: %1$s</string>
     <string name="dont_migrate">No migris</string>
     <string name="search_manually">Cerca manualment</string>
     <string name="migrate_now">Migra ara</string>

@@ -441,9 +441,7 @@
     <string name="use_suggested_date">Koristite predloženi datum</string>
     <string name="skip_pre_migration">Preskočite pre-migraciju</string>
     <string name="select_a_source_then_item_to_migrate">Izaberite izvor, a zatim izaberite stavku za migraciju</string>
-    <string name="use_first_source">Koristite prvi izvor sa alternativom</string>
     <string name="to_show_again_setting_sources">Da biste ponovo prikazali ovaj ekran, idite na Podešavanja -&gt;Izvor.</string>
-    <string name="latest_">Najnoviji: %1$s</string>
     <string name="migrating_to">Migriraću u</string>
     <string name="dont_migrate">Nemoj migrirati</string>
     <string name="search_manually">Traži manuelno</string>
@@ -460,7 +458,6 @@
     <string name="lime_time">Vreme kreča</string>
     <string name="flat_lime">Ravan kreč</string>
     <string name="white_theme">Čisto belo</string>
-    <string name="use_most_chapters">Koristite izvor sa najviše poglavlja (sporiji)</string>
     <string name="hide_bottom_nav">Automatski sakrijte donju navigaciju</string>
     <string name="details_page">Stranica sa detaljima</string>
     <string name="theme_buttons_based_on_cover">Tematski dugmadi prema korici</string>

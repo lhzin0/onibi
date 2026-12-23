@@ -403,11 +403,8 @@
     <string name="search_manually">ابحث يدويًّا</string>
     <string name="dont_migrate">لا ترحِّل</string>
     <string name="migrating_to">يرحَّل إلى</string>
-    <string name="latest_">الأخيرة: %1$s</string>
     <string name="to_show_again_setting_sources">إن أردت إعادة إظهار هذه الشاشة فعليك الذهاب إلى الإعدادات -&gt; المصادر.</string>
     <string name="skip_this_step_next_time">تخطَّ هذه الخطوة مرَّةً أخرى</string>
-    <string name="use_first_source">استخدم المصدر الأول الذي فيه بديل</string>
-    <string name="use_most_chapters">استخدم المصدر مع معظم الفصول (أبطأ)</string>
     <string name="include_extra_search_parameter">ضمِّن معامل بحث إضافيٍّ عند البحث</string>
     <string name="search_parameter_eg">معامل البحث (مثل اللغة:الإنجليزية)</string>
     <string name="data_to_include_in_migration">البيانات التي يجب تضمينها في الترحيل</string>

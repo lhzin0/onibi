@@ -501,11 +501,8 @@
     <string name="search_manually">Traži ručno</string>
     <string name="dont_migrate">Nemoj migrirati</string>
     <string name="migrating_to">migriranje u</string>
-    <string name="latest_">Najnovije: %1$s</string>
     <string name="to_show_again_setting_sources">Za ponovno prikazivanje ovog ekrana, idi na Postavke -&gt; Izvori.</string>
     <string name="skip_this_step_next_time">Sljedeći put preskoči ovaj korak</string>
-    <string name="use_first_source">Koristi prvi izvor s alternativom</string>
-    <string name="use_most_chapters">Koristi izvor s najviše poglavlja (sporije)</string>
     <string name="include_extra_search_parameter">Uključi dodatni parametar pretrage u pretragu</string>
     <string name="search_parameter_eg">Parametar pretrage (npr. language:english)</string>
     <string name="data_to_include_in_migration">Podaci koji se uključuju u migraciju</string>

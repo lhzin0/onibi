@@ -506,8 +506,6 @@
     <string name="yin">Yin</string>
     <string name="tako">Tako</string>
     <string name="to_show_again_setting_sources">Gå til Innstillinger → Kilder for å vise denne skjermen igjen.</string>
-    <string name="use_first_source">Bruk første kilde med alternativ</string>
-    <string name="use_most_chapters">Bruk kilde med flest kapitler (tregere)</string>
     <string name="include_extra_search_parameter">Inkluder ekstra søkeparameter ved søk</string>
     <string name="remove_tracking_from_">Fjern fra %1$s også</string>
     <string name="select_an_entry">Velg en oppføring</string>
@@ -613,7 +611,6 @@
     <string name="search_manually">Søk manuelt</string>
     <string name="dont_migrate">Ikke flytt</string>
     <string name="migrating_to">flytter til</string>
-    <string name="latest_">Siste: %1$s</string>
     <string name="skip_this_step_next_time">Hopp over dette steget neste gang</string>
     <string name="search_parameter_eg">Søkeparameter (f.eks. language:norwegian)</string>
     <string name="data_to_include_in_migration">Data å inkludere i flyttingen</string>

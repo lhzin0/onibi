@@ -515,11 +515,8 @@
     <string name="search_manually">Căutați manual</string>
     <string name="dont_migrate">Nu migrați</string>
     <string name="migrating_to">migrarea către</string>
-    <string name="latest_">Ultima: %1$s</string>
     <string name="to_show_again_setting_sources">Pentru a afișa din nou acest ecran, accesați Setări -&gt; Surse.</string>
     <string name="skip_this_step_next_time">Săriți peste acest pas data viitoare</string>
-    <string name="use_first_source">Utilizați prima sursă cu alternativă</string>
-    <string name="use_most_chapters">Folosiți sursa cu cele mai multe capitole (mai lent)</string>
     <string name="include_extra_search_parameter">Includeți un parametru de căutare suplimentar la căutare</string>
     <string name="search_parameter_eg">Parametru de căutare (de exemplu, language:english)</string>
     <string name="select_a_source_then_item_to_migrate">Selectați o sursă, apoi selectați un element de migrat</string>

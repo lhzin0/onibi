@@ -572,7 +572,6 @@
     <string name="select_an_entry">Hautatu sarrera bat</string>
     <string name="source_unsupported">Iturria ez dago onartua</string>
     <string name="no_match_found">Ez da aurkitu</string>
-    <string name="latest_">Azkena: %1$s</string>
     <string name="automatic_backups">Babeskopia automatikoak</string>
     <string name="starting_cleanup">Garbiketa hasten</string>
     <string name="username">Erabiltzaile-izena</string>
@@ -675,8 +674,6 @@
     <string name="data_to_include_in_migration">Migrazioan sartzeko datuak</string>
     <string name="search_parameter_eg">Bilaketa-parametroa (adibidez, hizkuntza: ingelesa)</string>
     <string name="include_extra_search_parameter">Sartu bilaketa-parametro gehigarria bilatzean</string>
-    <string name="use_most_chapters">Erabili kapitulu gehien daukan iturria (motelagoa)</string>
-    <string name="use_first_source">Erabili lehen iturria alternatiba batekin</string>
     <string name="reader">Irakurgailua</string>
     <string name="search_settings">Bilaketa-ezarpenak</string>
     <string name="turn_on_">Aktibatu %s</string>
