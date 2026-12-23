@@ -699,6 +699,8 @@ open class LibraryController(
                 },
             )
 
+        // The panel may come back already open, and only gets its place later
+        binding.filterSheetContainer.addOnLayoutChangeListener { _, _, _, _, _, _, _, _, _ -> updateHopperY() }
         viewScope.launchUI {
             delay(50)
             updateHopperY()
