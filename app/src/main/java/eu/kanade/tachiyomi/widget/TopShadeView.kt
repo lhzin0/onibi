@@ -68,6 +68,14 @@ class TopShadeView @JvmOverloads constructor(
 
     private var strength = 0f
 
+    /** How much of the clock or of the bar is over the page, from 0 to 1. Without either there's nothing to set apart */
+    val barsShown: Float
+        get() {
+            val appBar = appBar ?: return statusBarShown
+            val barShown = (appBar.y + appBar.height - appBar.paddingTop) / fadeLength
+            return max(barShown.coerceIn(0f, 1f), statusBarShown)
+        }
+
     private val preDrawListener = ViewTreeObserver.OnPreDrawListener {
         update()
         true
@@ -77,9 +85,8 @@ class TopShadeView @JvmOverloads constructor(
         val appBar = appBar ?: return
         val statusBarHeight = appBar.paddingTop.toFloat()
         val barBottom = appBar.y + appBar.height
-        val barShown = ((barBottom - statusBarHeight) / fadeLength).coerceIn(0f, 1f)
         val newStrength = if (appBar.isVisible) {
-            appBar.lift * appBar.alpha.coerceIn(0f, 1f) * max(barShown, statusBarShown)
+            appBar.lift * appBar.alpha.coerceIn(0f, 1f) * barsShown
         } else {
             0f
         }

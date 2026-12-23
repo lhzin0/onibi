@@ -74,13 +74,13 @@
         android:layout_height="0dp"
         android:alpha="0" />
 
-    <!-- Behind the reading button, so the chapters don't show up around it -->
+    <!-- Behind the whole reading button, so the chapters don't show up around it -->
     <View
         android:id="@+id/bottom_scrim"
         android:layout_width="match_parent"
         android:layout_height="0dp"
         android:layout_gravity="bottom"
-        android:visibility="gone" />
+        android:alpha="0" />
 
     <eu.kanade.tachiyomi.ui.base.MaterialFastScroll
         android:id="@+id/fast_scroller"

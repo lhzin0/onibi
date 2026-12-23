@@ -26,6 +26,7 @@ import android.view.MenuItem
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
 import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
@@ -550,6 +551,11 @@ class MangaDetailsController :
         }
     }
 
+    override fun onDetach(view: View) {
+        view.viewTreeObserver.removeOnPreDrawListener(topScrimUpdater)
+        super.onDetach(view)
+    }
+
     override fun onDestroyView(view: View) {
         snack?.dismiss()
         adapter = null
@@ -596,7 +602,6 @@ class MangaDetailsController :
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
                     if (!isTablet) {
-                        updateTopScrim()
                         updateToolbarTitleAlpha(isScrollingDown = dy > 0 && !binding.root.context.isTablet())
                         val atTop = !recyclerView.canScrollVertically(-1)
                         val tY = getHeader()?.binding?.backdrop?.translationY ?: 0f
@@ -658,7 +663,6 @@ class MangaDetailsController :
         binding.bottomScrim.updateLayoutParams<ViewGroup.LayoutParams> {
             height = systemInsets.bottom + fabPadding + 32.dpToPx
         }
-        updateTopScrim()
     }
 
     private fun colorToolbar(isColor: Boolean) {
@@ -668,15 +672,22 @@ class MangaDetailsController :
         if (isControllerVisible) setTitle()
     }
 
-    /** Keeps the status bar readable over what scrolls behind it */
+    // The bars come and go on their own animations too, not only as the list scrolls
+    private val topScrimUpdater = ViewTreeObserver.OnPreDrawListener {
+        updateTopScrim()
+        true
+    }
+
+    /** Keeps the status bar and the toolbar readable over what scrolls behind them, while there are any */
     private fun updateTopScrim() {
-        if (isTablet) return
+        if (view == null || isTablet) return
         val layoutManager = binding.recycler.layoutManager as? LinearLayoutManager ?: return
-        binding.topScrim.alpha = if (layoutManager.findFirstVisibleItemPosition() > 0) {
+        val scrolled = if (layoutManager.findFirstVisibleItemPosition() > 0) {
             1f
         } else {
             (binding.recycler.computeVerticalScrollOffset() / headerHeight.coerceAtLeast(1).toFloat()).coerceIn(0f, 1f)
         }
+        binding.topScrim.alpha = scrolled * (activityBinding?.topShade?.barsShown ?: 1f)
     }
 
     private fun setScrimColor(@ColorInt color: Int) {
@@ -870,6 +881,7 @@ class MangaDetailsController :
 
     override fun onAttach(view: View) {
         super.onAttach(view)
+        view.viewTreeObserver.addOnPreDrawListener(topScrimUpdater)
         if (groupedChapterCards != presenter.preferences.groupedChapterCards().get()) {
             installChapterDivider(view.context)
             adapter?.notifyDataSetChanged()
@@ -1104,7 +1116,15 @@ class MangaDetailsController :
             isInHeader -> binding.fab.hide()
             else -> binding.fab.show()
         }
-        binding.bottomScrim.isVisible = canRead && !isInHeader
+        setBottomScrimShown(canRead && !isInHeader && binding.fab.isExtended)
+    }
+
+    /** Only the whole button needs it. The small one leaves the text of the chapters free */
+    private fun setBottomScrimShown(shown: Boolean) {
+        val scrim = binding.bottomScrim
+        if (scrim.isActivated == shown) return
+        scrim.isActivated = shown
+        scrim.animate().alpha(if (shown) 1f else 0f).setDuration(200L)
     }
 
     // The header may be getting bound, which is before the list has it
@@ -1770,7 +1790,6 @@ class MangaDetailsController :
     // In case the recycler is at the bottom and collapsing the header makes it unscrollable
     override fun updateScroll() {
         updateToolbarTitleAlpha()
-        updateTopScrim()
         if (!binding.recycler.canScrollVertically(-1)) {
             getHeader()?.binding?.backdrop?.translationY = 0f
             activityBinding?.appBar?.y = 0f
