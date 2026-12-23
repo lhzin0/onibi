@@ -8,7 +8,6 @@ import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import com.google.android.material.tabs.TabLayout
 import dev.icerock.moko.resources.StringResource
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.ReaderColorFilterBinding
 import eu.kanade.tachiyomi.ui.main.SearchActivity
@@ -87,9 +86,7 @@ class TabbedReaderSettingsSheet(
 
         binding.menu.isVisible = true
         binding.tabs.tabMode = TabLayout.MODE_FIXED
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            binding.menu.tooltipText = context.getString(MR.strings.reader_settings)
-        }
+        binding.menu.tooltipText = context.getString(MR.strings.reader_settings)
         binding.menu.setImageDrawable(
             ContextCompat.getDrawable(
                 context,

@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.ui.webview
 
 import android.annotation.SuppressLint
 import android.content.res.Configuration
-import android.graphics.Color
-import android.os.Build
 import android.os.Bundle
 import android.util.TypedValue
 import androidx.core.graphics.ColorUtils
@@ -65,12 +63,7 @@ open class BaseWebViewActivity : BaseActivity<ViewBinding>() {
         attrs.recycle()
 
         window.statusBarColor = ColorUtils.setAlphaComponent(colorSurface, 255)
-        window.navigationBarColor =
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O || !lightMode) {
-                colorPrimaryVariant
-            } else {
-                Color.BLACK
-            }
+        window.navigationBarColor = colorPrimaryVariant
 
         WindowCompat.setDecorFitsSystemWindows(window, false)
     }

@@ -5,7 +5,6 @@ import android.view.View.inflate
 import androidx.core.view.isVisible
 import com.bluelinelabs.conductor.Controller
 import dev.icerock.moko.resources.StringResource
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.LibraryController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsLibraryController

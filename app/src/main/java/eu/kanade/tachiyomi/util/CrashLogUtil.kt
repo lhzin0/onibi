@@ -53,11 +53,7 @@ class CrashLogUtil(private val context: Context) {
             // Scoped to this process's own pid (--pid, API 24+) so the dump can't leak other
             // apps' log lines.
             val filterSpec = if (networkPreferences.verboseLogging().get()) "*:V" else "*:E"
-            val pidArg = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                "--pid=${android.os.Process.myPid()} "
-            } else {
-                ""
-            }
+            val pidArg = "--pid=${android.os.Process.myPid()} "
             Runtime.getRuntime().exec("logcat $pidArg$filterSpec -d -f ${file.absolutePath}").waitFor()
             saveCopyToLogsDirectory(file)
 

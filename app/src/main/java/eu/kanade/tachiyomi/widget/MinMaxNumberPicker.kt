@@ -6,11 +6,8 @@ import android.util.AttributeSet
 import android.widget.EditText
 import android.widget.NumberPicker
 import androidx.core.view.doOnLayout
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.view.findDescendant
-import yokai.i18n.MR
-import yokai.util.lang.getString
 
 class MinMaxNumberPicker @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     NumberPicker(context, attrs) {

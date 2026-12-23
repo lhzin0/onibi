@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.Icons
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Snackbar
 import androidx.compose.material3.SnackbarHost
@@ -63,7 +62,6 @@ import yokai.presentation.component.preference.PreferenceCard
 import yokai.presentation.component.preference.widget.TextPreferenceWidget
 import yokai.presentation.core.components.LinkIcon
 import yokai.presentation.core.icons.CustomIcons
-import yokai.presentation.core.icons.Discord
 import yokai.presentation.core.icons.Earth
 import yokai.presentation.core.icons.GitHub
 import yokai.presentation.settings.SettingsScaffold

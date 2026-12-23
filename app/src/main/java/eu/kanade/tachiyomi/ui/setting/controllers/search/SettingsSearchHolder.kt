@@ -2,15 +2,12 @@ package eu.kanade.tachiyomi.ui.setting.controllers.search
 
 import android.view.View
 import androidx.core.graphics.ColorUtils
-import dev.icerock.moko.resources.compose.stringResource
 import eu.davidea.viewholders.FlexibleViewHolder
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.SettingsSearchControllerCardBinding
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.util.lang.highlightText
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import yokai.i18n.MR
-import yokai.util.lang.getString
 import kotlin.reflect.full.createInstance
 
 /**

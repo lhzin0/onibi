@@ -261,9 +261,6 @@ object SettingsDataScreen : ComposableSettings() {
     private fun getDataGroup(): Preference.PreferenceGroup {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
-        // TODO
-        // val libraryPreferences = remember { Injekt.get<LibraryPreferences>() }
-
         val coverCache = remember { Injekt.get<CoverCache>() }
         val chapterCache = remember { Injekt.get<ChapterCache>() }
         var cacheReadableSizeSema by remember { mutableIntStateOf(0) }

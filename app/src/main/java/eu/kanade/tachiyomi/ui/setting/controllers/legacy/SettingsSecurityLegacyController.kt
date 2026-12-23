@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.ui.setting.controllers.legacy
 
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceScreen
-import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.PreferenceValues

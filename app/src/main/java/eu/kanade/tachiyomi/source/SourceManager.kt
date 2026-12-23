@@ -50,23 +50,11 @@ class SourceManager(
                     extensions.forEach { extension ->
                         extension.sources.forEach {
                             mutableMap[it.id] = it
-                            // delegatedSources[it.id]?.delegatedHttpSource?.delegate = it as? HttpSource
-                            // registerStubSource(it)
                         }
                     }
                     sourcesMapFlow.value = mutableMap
                 }
         }
-
-//        scope.launch {
-//            sourceRepository.subscribeAll()
-//                .collectLatest { sources ->
-//                    val mutableMap = stubSourcesMap.toMutableMap()
-//                    sources.forEach {
-//                        mutableMap[it.id] = StubSource(it)
-//                    }
-//                }
-//        }
     }
 
     fun get(sourceKey: Long): Source? {

@@ -17,7 +17,6 @@ import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import com.bluelinelabs.conductor.Controller
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.MigrationBottomSheetBinding
@@ -77,8 +76,6 @@ class MigrationBottomSheetDialog(
         super.onCreate(savedInstanceState)
 
         initPreferences()
-
-        // window?.addFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS)
 
         binding.fab.setOnClickListener {
             preferences.skipPreMigration().set(binding.skipStep.isChecked)

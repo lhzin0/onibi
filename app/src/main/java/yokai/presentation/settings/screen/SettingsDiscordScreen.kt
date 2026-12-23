@@ -7,20 +7,16 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Logout
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.filled.AccountCircle
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Card
@@ -29,10 +25,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.collectAsState
@@ -45,11 +39,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import coil3.compose.AsyncImage
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
@@ -57,7 +49,6 @@ import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.connections.ConnectionsManager
 import eu.kanade.tachiyomi.data.connections.discord.DiscordAccount
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRpcManager
-import eu.kanade.tachiyomi.data.connections.discord.DiscordTokenStore
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
 import kotlinx.collections.immutable.toImmutableMap
@@ -76,12 +67,6 @@ import yokai.presentation.settings.ComposableSettings
 import android.R as AR
 
 object SettingsDiscordScreen : ComposableSettings() {
-
-    private var showDiscordStatusDialog by mutableStateOf(false)
-
-    fun requestDiscordStatusDialog() {
-        showDiscordStatusDialog = true
-    }
 
     @Composable
     private fun PreferenceGroupCard(group: Preference.PreferenceGroup) {
@@ -134,24 +119,6 @@ object SettingsDiscordScreen : ComposableSettings() {
         Preference.PreferenceItem.CustomPreference(title = "") {
             PreferenceGroupCard(this@asCard)
         }
-
-    @Composable
-    fun DiscordStatusDialogHost() {
-        val connectionsPreferences = remember { Injekt.get<ConnectionsPreferences>() }
-        val discordRPCStatus = connectionsPreferences.discordRPCStatus()
-        val status by discordRPCStatus.collectAsState()
-
-        if (showDiscordStatusDialog) {
-            DiscordStatusDialog(
-                value = status,
-                onDismissRequest = { showDiscordStatusDialog = false },
-                onValueChange = {
-                    discordRPCStatus.set(it)
-                    showDiscordStatusDialog = false
-                },
-            )
-        }
-    }
 
     @ReadOnlyComposable
     @Composable
@@ -488,66 +455,6 @@ object SettingsDiscordScreen : ComposableSettings() {
                     }
                 }
             }
-        }
-    }
-
-    @Composable
-    private fun DiscordStatusDialog(
-        value: Int,
-        onDismissRequest: () -> Unit,
-        onValueChange: (Int) -> Unit,
-    ) {
-        val entries = persistentMapOf(
-            -1 to stringResource(MR.strings.discord_dnd),
-            0 to stringResource(MR.strings.discord_idle),
-            1 to stringResource(MR.strings.discord_online),
-        )
-
-        AlertDialog(
-            onDismissRequest = onDismissRequest,
-            title = { Text(text = stringResource(MR.strings.discord_status)) },
-            text = {
-                Column {
-                    entries.forEach { current ->
-                        DiscordStatusDialogRow(
-                            label = current.value,
-                            isSelected = value == current.key,
-                            onSelected = { onValueChange(current.key) },
-                        )
-                    }
-                }
-            },
-            confirmButton = {
-                TextButton(onClick = onDismissRequest) {
-                    Text(text = stringResource(MR.strings.cancel))
-                }
-            },
-        )
-    }
-
-    @Composable
-    private fun DiscordStatusDialogRow(
-        label: String,
-        isSelected: Boolean,
-        onSelected: () -> Unit,
-    ) {
-        Row(
-            verticalAlignment = Alignment.CenterVertically,
-            modifier = Modifier
-                .clip(MaterialTheme.shapes.small)
-                .selectable(
-                    selected = isSelected,
-                    onClick = { if (!isSelected) onSelected() },
-                )
-                .fillMaxWidth()
-                .minimumInteractiveComponentSize(),
-        ) {
-            RadioButton(selected = isSelected, onClick = null)
-            Text(
-                text = label,
-                style = MaterialTheme.typography.bodyLarge.merge(),
-                modifier = Modifier.padding(start = 24.dp),
-            )
         }
     }
 }

@@ -13,7 +13,6 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.reader.settings.ReaderBackgroundColor
-import uy.kohesive.injekt.injectLazy
 import yokai.presentation.theme.applyCustomColors
 import android.graphics.Color as AColor
 
@@ -43,11 +42,6 @@ object ThemeUtil {
                 }?.name,
             )
         }
-    }
-
-    fun isPitchBlack(context: Context): Boolean {
-        val preferences: PreferencesHelper by injectLazy()
-        return context.isInNightMode() && preferences.themeDarkAmoled().get()
     }
 
     fun readerBackgroundColor(theme: Int, default: Int = AColor.WHITE): Int {

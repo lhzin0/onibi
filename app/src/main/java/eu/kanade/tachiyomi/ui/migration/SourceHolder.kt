@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.migration
 import android.view.View
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.MigrationCardItemBinding
 import eu.kanade.tachiyomi.source.icon

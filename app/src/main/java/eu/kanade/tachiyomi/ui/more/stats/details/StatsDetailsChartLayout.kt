@@ -23,7 +23,6 @@ import com.github.mikephil.charting.formatter.ValueFormatter
 import com.github.mikephil.charting.highlight.Highlight
 import com.github.mikephil.charting.listener.OnChartValueSelectedListener
 import com.github.mikephil.charting.utils.MPPointF
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.StatsDetailsChartBinding
 import eu.kanade.tachiyomi.ui.more.stats.StatsHelper
@@ -32,7 +31,6 @@ import eu.kanade.tachiyomi.ui.more.stats.details.StatsDetailsPresenter.Stats
 import eu.kanade.tachiyomi.ui.more.stats.details.StatsDetailsPresenter.StatsSort
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.isLandscape
-import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.util.*
 import java.util.concurrent.*
@@ -152,8 +150,6 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
                 presenter?.currentStats?.find { it.label == score.toString() }?.count?.toFloat() ?: 0f,
             )
         }
-//        presenter?.currentStats?.removeAll { it.count == 0 }
-//        listener?.assignAdapter()
         if (barEntries.all { it.y == 0f }) return
         val barDataSet = BarDataSet(barEntries, "Score Distribution")
         barDataSet.colors = scoreMap.values.toList()
@@ -170,8 +166,6 @@ class StatsDetailsChartLayout @JvmOverloads constructor(
         val barDataSet = BarDataSet(barEntries, "Length Distribution")
         barDataSet.colors = presenter?.currentStats?.map { it.color }
         setupBarChart(barDataSet, presenter?.currentStats?.mapNotNull { it.label })
-//        presenter?.currentStats?.removeAll { it.count == 0 }
-//        listener?.assignAdapter()
     }
 
     private fun handleReadDurationLayout() {

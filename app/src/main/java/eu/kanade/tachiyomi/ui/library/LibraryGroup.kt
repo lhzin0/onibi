@@ -1,10 +1,8 @@
 package eu.kanade.tachiyomi.ui.library
 
 import dev.icerock.moko.resources.StringResource
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import yokai.i18n.MR
-import yokai.util.lang.getString
 
 object LibraryGroup {
 

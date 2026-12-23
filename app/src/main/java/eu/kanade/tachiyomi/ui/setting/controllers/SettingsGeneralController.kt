@@ -23,7 +23,6 @@ import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.lang.addBetaTag
-import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.systemLangContext
 import yokai.domain.base.BasePreferences
@@ -85,16 +84,14 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
             summaryRes = MR.strings.pressing_back_to_start
             defaultValue = true
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            preference {
-                key = "pref_manage_notifications"
-                titleRes = MR.strings.pref_manage_notifications
-                onClick {
-                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                    }
-                    startActivity(intent)
+        preference {
+            key = "pref_manage_notifications"
+            titleRes = MR.strings.pref_manage_notifications
+            onClick {
+                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
                 }
+                startActivity(intent)
             }
         }
 
@@ -152,67 +149,65 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
                 }
                 defaultValue = ""
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                listPreference(activity) {
-                    bindTo(preferences.appLanguage())
-                    isPersistent = false
-                    title = context.getString(MR.strings.language).let {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                            it.addBetaTag(context)
-                        } else {
-                            it
-                        }
+            listPreference(activity) {
+                bindTo(preferences.appLanguage())
+                isPersistent = false
+                title = context.getString(MR.strings.language).let {
+                    if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                        it.addBetaTag(context)
+                    } else {
+                        it
                     }
-                    dialogTitleRes = MR.strings.language
+                }
+                dialogTitleRes = MR.strings.language
 
-                    val langs = mutableListOf<Language>()
-                    val parser = context.resources.getXml(R.xml.locales_config)
-                    var eventType = parser.eventType
-                    while (eventType != XmlResourceParser.END_DOCUMENT) {
-                        if (eventType == XmlResourceParser.START_TAG && parser.name == "locale") {
-                            for (i in 0..<parser.attributeCount) {
-                                if (parser.getAttributeName(i) == "name") {
-                                    val langTag = parser.getAttributeValue(i)
-                                    val displayName = LocaleHelper.getLocalizedDisplayName(langTag)
-                                    if (displayName.isNotEmpty()) {
-                                        langs.add(Language(langTag, displayName, LocaleHelper.getDisplayName(langTag)))
-                                    }
+                val langs = mutableListOf<Language>()
+                val parser = context.resources.getXml(R.xml.locales_config)
+                var eventType = parser.eventType
+                while (eventType != XmlResourceParser.END_DOCUMENT) {
+                    if (eventType == XmlResourceParser.START_TAG && parser.name == "locale") {
+                        for (i in 0..<parser.attributeCount) {
+                            if (parser.getAttributeName(i) == "name") {
+                                val langTag = parser.getAttributeValue(i)
+                                val displayName = LocaleHelper.getLocalizedDisplayName(langTag)
+                                if (displayName.isNotEmpty()) {
+                                    langs.add(Language(langTag, displayName, LocaleHelper.getDisplayName(langTag)))
                                 }
                             }
                         }
-                        eventType = parser.next()
                     }
+                    eventType = parser.next()
+                }
 
-                    langs.sortBy { it.localizedDisplayName }
-                    langs.add(0, Language("", context.systemLangContext.getString(MR.strings.system_default), null))
+                langs.sortBy { it.localizedDisplayName }
+                langs.add(0, Language("", context.systemLangContext.getString(MR.strings.system_default), null))
 
-                    entries = langs.map { it.localizedDisplayName }
-                    entryValues = langs.map { it.tag }
-                    defaultValue = ""
+                entries = langs.map { it.localizedDisplayName }
+                entryValues = langs.map { it.tag }
+                defaultValue = ""
 
-                    val locale = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
-                    if (locale != null) {
-                        langs.find { it.tag == locale }?.let { tempValue = langs.indexOf(it) }
-                    }
+                val locale = AppCompatDelegate.getApplicationLocales().get(0)?.toLanguageTag()
+                if (locale != null) {
+                    langs.find { it.tag == locale }?.let { tempValue = langs.indexOf(it) }
+                }
 
-                    onChange {
-                        val value = it as String
-                        val appLocale: LocaleListCompat = if (value.isBlank()) {
-                            preferences.appLanguage().delete()
-                            LocaleListCompat.getEmptyLocaleList()
-                        } else {
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                                preferences.appLanguage().set(value)
-                            }
-                            LocaleListCompat.forLanguageTags(value)
+                onChange {
+                    val value = it as String
+                    val appLocale: LocaleListCompat = if (value.isBlank()) {
+                        preferences.appLanguage().delete()
+                        LocaleListCompat.getEmptyLocaleList()
+                    } else {
+                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                            preferences.appLanguage().set(value)
                         }
-                        AppCompatDelegate.setApplicationLocales(appLocale)
-                        true
+                        LocaleListCompat.forLanguageTags(value)
                     }
+                    AppCompatDelegate.setApplicationLocales(appLocale)
+                    true
                 }
-                if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
-                    infoPreference(MR.strings.language_requires_app_restart)
-                }
+            }
+            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
+                infoPreference(MR.strings.language_requires_app_restart)
             }
         }
 

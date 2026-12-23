@@ -205,10 +205,6 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         sheetBehavior?.expand()
     }
 
-    fun isOnView(view: View): Boolean {
-        return "TabbedRecycler${binding.pager.currentItem}" == view.tag
-    }
-
     fun updatedNestedRecyclers() {
         listOf(extensionFrameLayout, migrationFrameLayout).forEachIndexed { index, recyclerWithScrollerBinding ->
             recyclerWithScrollerBinding?.binding?.recycler?.isNestedScrollingEnabled =

@@ -113,7 +113,6 @@ abstract class Installer(
                 checkQueue()
             }
             queue.forEach { extensionManager.setInstallationResult(it.downloadId, false) }
-//            extensionManager.up(downloadId, InstallStep.Idle)
         }
     }
 

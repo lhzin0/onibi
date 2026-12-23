@@ -49,12 +49,6 @@ fun appModule(app: Application) = module {
             schema = Database.Schema,
             context = app,
             name = "tachiyomi.db",
-            // factory = if (BuildConfig.DEBUG && Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            //     // Support database inspector in Android Studio
-            //     FrameworkSQLiteOpenHelperFactory()
-            // } else {
-            //     RequerySQLiteOpenHelperFactory()
-            // },
             factory = RequerySQLiteOpenHelperFactory(),
             callback = object : AndroidSqliteDriver.Callback(Database.Schema) {
                 override fun onOpen(db: SupportSQLiteDatabase) {

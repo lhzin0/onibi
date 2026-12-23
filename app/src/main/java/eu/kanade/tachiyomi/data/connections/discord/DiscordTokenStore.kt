@@ -37,15 +37,6 @@ object DiscordTokenStore {
         }
     }
 
-    suspend fun retrieveSuspend(): String? {
-        try {
-            initDeferred.await()
-        } catch (_: Exception) {
-            return null
-        }
-        return retrieve()
-    }
-
     fun store(token: String, refreshToken: String? = null, expiresInSeconds: Long = 0L) {
         val editor = prefs?.edit()?.putString(TOKEN_KEY, token) ?: return
         if (!refreshToken.isNullOrEmpty()) {

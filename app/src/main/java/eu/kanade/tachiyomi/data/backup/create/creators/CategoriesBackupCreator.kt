@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
-import eu.kanade.tachiyomi.data.backup.create.BackupOptions
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get

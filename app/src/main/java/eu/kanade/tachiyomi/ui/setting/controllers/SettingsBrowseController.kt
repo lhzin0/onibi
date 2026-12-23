@@ -2,14 +2,11 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 
 import android.app.Activity
 import android.content.Intent
-import android.os.Build
 import android.provider.Settings
 import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.BuildConfig
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.changesIn
@@ -106,33 +103,29 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
                 } else {
                     null
                 }
-                val switchPref = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    switchPreference {
-                        key = "notify_ext_updated"
-                        isPersistent = false
-                        titleRes = MR.strings.notify_extension_updated
-                        isChecked = Notifications.isNotificationChannelEnabled(
-                            context,
-                            Notifications.CHANNEL_EXT_UPDATED,
-                        )
-                        updatedExtNotifPref = this
-                        onChange {
-                            false
-                        }
-                        onClick {
-                            val intent =
-                                Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
-                                    putExtra(Settings.EXTRA_APP_PACKAGE, BuildConfig.APPLICATION_ID)
-                                    putExtra(
-                                        Settings.EXTRA_CHANNEL_ID,
-                                        Notifications.CHANNEL_EXT_UPDATED,
-                                    )
-                                }
-                            startActivity(intent)
-                        }
+                val switchPref = switchPreference {
+                    key = "notify_ext_updated"
+                    isPersistent = false
+                    titleRes = MR.strings.notify_extension_updated
+                    isChecked = Notifications.isNotificationChannelEnabled(
+                        context,
+                        Notifications.CHANNEL_EXT_UPDATED,
+                    )
+                    updatedExtNotifPref = this
+                    onChange {
+                        false
                     }
-                } else {
-                    null
+                    onClick {
+                        val intent =
+                            Intent(Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS).apply {
+                                putExtra(Settings.EXTRA_APP_PACKAGE, BuildConfig.APPLICATION_ID)
+                                putExtra(
+                                    Settings.EXTRA_CHANNEL_ID,
+                                    Notifications.CHANNEL_EXT_UPDATED,
+                                )
+                            }
+                        startActivity(intent)
+                    }
                 }
                 preferences.automaticExtUpdates().changesIn(viewScope) { value ->
                     arrayOf(intPref, infoPref, switchPref).forEach { it?.isVisible = value }

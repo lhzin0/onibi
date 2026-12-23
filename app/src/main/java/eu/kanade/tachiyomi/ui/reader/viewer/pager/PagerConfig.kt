@@ -219,7 +219,6 @@ class PagerConfig(
 
     companion object {
         const val CUTOUT_PAD = 0
-        const val CUTOUT_START_EXTENDED = 1
         const val CUTOUT_IGNORE = 2
     }
 }

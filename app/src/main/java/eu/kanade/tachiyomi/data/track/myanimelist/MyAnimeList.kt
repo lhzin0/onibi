@@ -185,7 +185,5 @@ class MyAnimeList(private val context: Context, id: Long) : TrackService(id) {
         private const val SEARCH_LIST_PREFIX = "my:"
 
         const val BASE_URL = "https://myanimelist.net"
-        const val USER_SESSION_COOKIE = "MALSESSIONID"
-        const val LOGGED_IN_COOKIE = "is_logged_in"
     }
 }

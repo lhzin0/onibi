@@ -5,10 +5,6 @@ import android.app.NotificationChannel
 import android.app.NotificationChannelGroup
 import android.app.NotificationManager
 import android.content.Context
-import android.os.Build
-import androidx.core.app.NotificationManagerCompat
-import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.notificationManager
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -111,8 +107,6 @@ object Notifications {
      * @param context The application context.
      */
     fun createChannels(context: Context) {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-
         // Delete old notification channels
         deprecatedChannels.forEach(context.notificationManager::deleteNotificationChannel)
 
@@ -253,16 +247,8 @@ object Notifications {
     }
 
     fun isNotificationChannelEnabled(context: Context, channelId: String?): Boolean {
-        return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (!channelId.isNullOrBlank()) {
-                val manager =
-                    context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-                val channel = manager.getNotificationChannel(channelId)
-                return channel.importance != NotificationManager.IMPORTANCE_NONE
-            }
-            false
-        } else {
-            NotificationManagerCompat.from(context).areNotificationsEnabled()
-        }
+        if (channelId.isNullOrBlank()) return false
+        val channel = context.notificationManager.getNotificationChannel(channelId)
+        return channel.importance != NotificationManager.IMPORTANCE_NONE
     }
 }

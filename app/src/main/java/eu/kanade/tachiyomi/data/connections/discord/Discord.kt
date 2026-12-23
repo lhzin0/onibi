@@ -120,11 +120,6 @@ class Discord(id: Long) : ConnectionsService(id) {
         }
     }
 
-    fun restartRichPresence() {
-        connectionsPreferences.enableDiscordRPC().set(false)
-        connectionsPreferences.enableDiscordRPC().set(true)
-    }
-
     private fun saveAccounts(accounts: List<DiscordAccount>) {
         try {
             val accountsJson = json.encodeToString(accounts)

@@ -56,7 +56,6 @@ import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
-import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -257,7 +256,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private var pendingVerticalSeekbarHeightUpdate = false
 
     val isSplitScreen: Boolean
-        get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.N && isInMultiWindowMode
+        get() = isInMultiWindowMode
 
     private var didTransitionFromChapter = false
     private var visibleChapterRange = longArrayOf()
@@ -2324,7 +2323,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 }
 
             window.attributes = attributes
-        } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+        } else {
             val currentOrientation = resources.configuration.orientation
             DeviceUtil.setLegacyCutoutMode(
                 window,

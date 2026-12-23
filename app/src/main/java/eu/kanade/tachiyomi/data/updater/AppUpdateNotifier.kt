@@ -246,33 +246,6 @@ internal class AppUpdateNotifier(private val context: Context) {
         notificationBuilder.show(Notifications.ID_UPDATER_FAILED)
     }
 
-    fun onInstallError(uri: Uri) {
-        with(notificationBuilder) {
-            setContentTitle(context.getString(MR.strings.app_name))
-            setContentText(context.getString(MR.strings.could_not_install_update))
-            setSmallIcon(AR.drawable.stat_sys_warning)
-            setOnlyAlertOnce(false)
-            setAutoCancel(false)
-            setProgress(0, 0, false)
-            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
-            clearActions()
-            // Retry action
-            addAction(
-                R.drawable.ic_refresh_24dp,
-                context.getString(MR.strings.retry),
-                NotificationHandler.installApkPendingActivity(context, uri),
-            )
-            // Cancel action
-            addAction(
-                R.drawable.ic_close_24dp,
-                context.getString(MR.strings.cancel),
-                NotificationReceiver.dismissNotificationPendingBroadcast(context, Notifications.ID_UPDATER),
-            )
-            addReleasePageAction()
-        }
-        notificationBuilder.show(Notifications.ID_UPDATER)
-    }
-
     fun cancel() {
         NotificationReceiver.dismissNotification(context, Notifications.ID_UPDATER)
     }

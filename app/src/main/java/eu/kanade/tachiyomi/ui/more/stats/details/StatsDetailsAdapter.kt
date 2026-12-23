@@ -11,7 +11,6 @@ import androidx.core.text.bold
 import androidx.core.view.isVisible
 import androidx.core.view.setPadding
 import androidx.recyclerview.widget.RecyclerView
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.ListStatsDetailsBinding
 import eu.kanade.tachiyomi.ui.more.stats.StatsHelper.getReadDuration

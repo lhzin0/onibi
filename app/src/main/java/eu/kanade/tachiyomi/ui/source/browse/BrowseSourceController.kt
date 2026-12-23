@@ -562,15 +562,6 @@ open class BrowseSourceController(bundle: Bundle) :
     }
 
     /**
-     * Attempts to restart the request with a new genre-filtered query.
-     * If the genre name can't be found the filters,
-     * the standard searchWithQuery search method is used instead.
-     *
-     * @param genreName the name of the genre
-     */
-    fun searchWithGenre(genreName: String, useContains: Boolean = false) = searchGenres(listOf(genreName), useContains)
-
-    /**
      * Attempts to restart the request with a new genre-filtered query, matching as many of the
      * given genre names as can be found in the source's filters at once.
      * If none of the genre names can be found in the filters, the standard searchWithQuery

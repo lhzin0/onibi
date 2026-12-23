@@ -14,8 +14,6 @@ object PreferenceKeys {
 
     const val backToStart = "back_to_start"
 
-    const val deniedA11FilePermission = "denied_a11_file_permission"
-
     const val enableTransitions = "pref_enable_transitions_key"
 
     const val pagerCutoutBehavior = "pager_cutout_behavior"
@@ -108,10 +106,6 @@ object PreferenceKeys {
     const val enabledLanguages = "source_languages"
 
     const val sourcesSort = "sources_sort"
-
-    const val backupDirectory = "backup_directory"
-
-    const val downloadsDirectory = "download_directory"
 
     const val downloadOnlyOverWifi = "pref_download_only_over_wifi_key"
 
@@ -218,8 +212,6 @@ object PreferenceKeys {
 
     const val dohProvider = "doh_provider"
 
-    const val useShizuku = "use_shizuku"
-
     const val enabledContentWarnings = "enabled_content_warnings"
 
     const val themeMangaDetails = "theme_manga_details"
@@ -251,8 +243,6 @@ object PreferenceKeys {
     const val defaultChapterFilterByBookmarked = "default_chapter_filter_by_bookmarked"
 
     const val defaultChapterSortBySourceOrNumber = "default_chapter_sort_by_source_or_number" // and upload date
-
-    const val defaultChapterSortByAscendingOrDescending = "default_chapter_sort_by_ascending_or_descending"
 
     const val coverRatios = "cover_ratio"
 

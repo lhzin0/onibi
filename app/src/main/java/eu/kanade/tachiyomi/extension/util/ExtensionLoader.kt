@@ -209,12 +209,8 @@ internal object ExtensionLoader {
         return try {
             if (!extension.isShared) {
                 val file = ExtensionLoader.privateExtensionFile(context, extension.pkgName)
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    val attr = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
-                    attr.creationTime().toMillis()
-                } else {
-                    file.lastModified()
-                }
+                val attr = Files.readAttributes(file.toPath(), BasicFileAttributes::class.java)
+                attr.creationTime().toMillis()
             } else {
                 context.packageManager.getPackageInfo(extension.pkgName, 0).firstInstallTime
             }

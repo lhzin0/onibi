@@ -5,11 +5,9 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import androidx.core.view.updateLayoutParams
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.SortTextViewBinding
 import eu.kanade.tachiyomi.util.view.setVectorCompat
-import yokai.i18n.MR
 import yokai.util.lang.getString
 
 class SortTextView constructor(context: Context, attrs: AttributeSet?) :
@@ -28,9 +26,6 @@ class SortTextView constructor(context: Context, attrs: AttributeSet?) :
             field = value
             updateDrawable()
         }
-
-    val isSorting: Boolean
-        get() = state != State.NONE
 
     private val binding = SortTextViewBinding.inflate(
         LayoutInflater.from(context),

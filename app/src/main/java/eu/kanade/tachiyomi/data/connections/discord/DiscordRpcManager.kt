@@ -80,14 +80,7 @@ object DiscordRpcManager {
     private val _connectionStatus = MutableStateFlow(Status.Disconnected)
     val connectionStatus: StateFlow<Status> = _connectionStatus
 
-    private val _settingsChanged = MutableStateFlow(0)
-    val settingsChanged: StateFlow<Int> = _settingsChanged
-
     private val mainHandler = Handler(Looper.getMainLooper())
-
-    fun notifySettingsChanged() {
-        _settingsChanged.value++
-    }
 
     enum class Status { Disconnected, Authorizing, Connected }
 
@@ -639,10 +632,6 @@ object DiscordRpcManager {
             }
         }
         return success
-    }
-
-    suspend fun refreshAndReconnect(): Boolean = kotlinx.coroutines.withContext(Dispatchers.IO) {
-        refreshAndReconnectSync()
     }
 
     fun reconnectWithToken(token: String) {

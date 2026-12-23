@@ -72,7 +72,6 @@ object SettingsSearchHelper {
 
                     is SettingsComposeController -> {
                         // TODO: Impossible to achieve, require search to be composable
-                        // ctrl.getComposableSettings().getPreferences()
                     }
                 }
             }

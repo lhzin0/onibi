@@ -538,7 +538,10 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             useSearchToolbarForMenu(true)
             lastY
         } else {
-            useSearchToolbarForMenu((mainToolbar?.alpha ?: 0f) <= 0f)
+            val isToolbarGone = (mainToolbar?.alpha ?: 0f) <= 0f
+            useSearchToolbarForMenu(isToolbarGone)
+            // What's too short to scroll the toolbar away would leave it half faded. The clock is hidden by then
+            if (!isToolbarGone && !scrollView.canScrollVertically(1)) mainToolbar?.animate()?.alpha(1f)
             y
         }
     }

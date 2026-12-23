@@ -63,17 +63,6 @@ class LibraryUpdateErrorScreenModel(
         }
     }
 
-    fun invertSelection() {
-        mutableState.update { state ->
-            val newItems = state.items.map {
-                val newSelected = !it.selected
-                if (newSelected) selectedErrorIds.add(it.error.errorId) else selectedErrorIds.remove(it.error.errorId)
-                it.copy(selected = newSelected)
-            }
-            state.copy(items = newItems)
-        }
-    }
-
     fun deleteSelected() {
         val ids = selectedErrorIds.toList()
         if (ids.isEmpty()) return

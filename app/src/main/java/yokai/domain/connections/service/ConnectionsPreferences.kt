@@ -42,14 +42,10 @@ class ConnectionsPreferences(
 
     fun discordProgressMode() = preferenceStore.getInt("pref_discord_progress_mode", DiscordProgressMode.PAGES)
 
-    fun discordShowButtons() = preferenceStore.getBoolean("pref_discord_show_buttons", true)
-
     fun discordButtons() = preferenceStore.getStringSet(
         "pref_discord_buttons",
         setOf(DiscordButton.MANGA, DiscordButton.DOWNLOAD),
     )
-
-    fun discordShowMangaButton() = preferenceStore.getBoolean("pref_discord_show_manga_button", true)
 
     fun discordAccounts() = preferenceStore.getString(Preference.privateKey("discord_accounts"), "")
 

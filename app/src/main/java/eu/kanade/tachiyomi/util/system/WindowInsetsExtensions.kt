@@ -9,11 +9,6 @@ import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.displayCutout
 import androidx.core.view.WindowInsetsCompat.Type.mandatorySystemGestures
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
-import androidx.core.view.WindowInsetsCompat.Type.tappableElement
-
-fun WindowInsetsCompat.getBottomGestureInsets(): Int {
-    return getInsetsIgnoringVisibility(mandatorySystemGestures() or systemBars()).bottom
-}
 
 /** returns if device using gesture nav and supports true edge to edge */
 fun WindowInsetsCompat.isBottomTappable() =

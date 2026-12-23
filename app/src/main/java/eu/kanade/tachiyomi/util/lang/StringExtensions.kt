@@ -19,7 +19,6 @@ import androidx.core.text.parseAsHtml
 import androidx.core.text.scale
 import androidx.core.text.superscript
 import dev.icerock.moko.resources.StringResource
-import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import net.greypanther.natsort.CaseInsensitiveSimpleNaturalComparator

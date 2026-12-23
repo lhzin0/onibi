@@ -64,7 +64,6 @@ import com.google.android.material.button.MaterialButton
 import com.google.android.material.chip.Chip
 import com.google.android.material.snackbar.BaseTransientBottomBar
 import com.google.android.material.snackbar.Snackbar
-import com.materialkolor.PaletteStyle
 import com.materialkolor.dynamicColorScheme
 import com.materialkolor.dynamiccolor.ColorSpec
 import com.materialkolor.hct.Hct
@@ -74,7 +73,6 @@ import eu.davidea.flexibleadapter.SelectableAdapter
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.getBestColor
 import eu.kanade.tachiyomi.data.connections.discord.DiscordRPCService
-import eu.kanade.tachiyomi.data.connections.discord.DiscordScreen
 import eu.kanade.tachiyomi.data.connections.discord.ReaderData
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.database.models.Chapter
@@ -713,11 +711,7 @@ class MangaDetailsController :
                     val copy = (drawable as? BitmapDrawable)?.let {
                         BitmapDrawable(
                             view.context.resources,
-                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                                it.bitmap.copy(Bitmap.Config.HARDWARE, false)
-                            } else {
-                                it.bitmap.copy(it.bitmap.config!!, false)
-                            },
+                            it.bitmap.copy(Bitmap.Config.HARDWARE, false),
                         )
                     } ?: drawable
 
@@ -1045,10 +1039,6 @@ class MangaDetailsController :
                     .show()
             }
         }
-    }
-
-    fun setRefresh(enabled: Boolean) {
-        binding.swipeRefresh.isRefreshing = enabled
     }
 
     fun updateChapterDownload(download: Download) {

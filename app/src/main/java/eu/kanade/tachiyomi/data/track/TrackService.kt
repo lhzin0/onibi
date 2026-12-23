@@ -154,8 +154,6 @@ abstract class TrackService(val id: Long) {
 
     fun getPassword() = trackPreferences.trackPassword(this).get()
 
-    fun getDisplayUsername() = trackPreferences.trackDisplayUsername(this).get()
-
     fun saveDisplayUsername(displayName: String) {
         trackPreferences.trackDisplayUsername(this).set(displayName)
     }

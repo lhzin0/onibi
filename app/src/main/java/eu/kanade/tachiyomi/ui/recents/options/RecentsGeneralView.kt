@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.ui.recents.options
 
 import android.content.Context
 import android.util.AttributeSet
-import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.RecentsGeneralViewBinding
 import eu.kanade.tachiyomi.util.bindToPreference
 import eu.kanade.tachiyomi.util.lang.withSubtitle

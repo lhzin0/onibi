@@ -18,8 +18,6 @@ class CoverViewTarget(
 ) : ImageViewTarget(view) {
 
     override fun onError(error: Image?) {
-        // val drawable = error?.asDrawable(view.context.resources)
-
         progress?.isVisible = false
         view.scaleType = ImageView.ScaleType.CENTER
         val vector = VectorDrawableCompat.create(
@@ -32,8 +30,6 @@ class CoverViewTarget(
     }
 
     override fun onStart(placeholder: Image?) {
-        // val drawable = placeholder?.asDrawable(view.context.resources)
-
         progress?.isVisible = true
         view.scaleType = scaleType
         super.onStart(placeholder)

@@ -62,12 +62,10 @@ fun YokaiScaffold(
 
     SideEffect {
         val activity = view.context as Activity
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
-                activity.window.statusBarColor = Color.Transparent.toArgb()
-            }
-            WindowInsetsControllerCompat(activity.window, view).isAppearanceLightStatusBars = useDarkIcons
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.VANILLA_ICE_CREAM) {
+            activity.window.statusBarColor = Color.Transparent.toArgb()
         }
+        WindowInsetsControllerCompat(activity.window, view).isAppearanceLightStatusBars = useDarkIcons
     }
 
     Scaffold(

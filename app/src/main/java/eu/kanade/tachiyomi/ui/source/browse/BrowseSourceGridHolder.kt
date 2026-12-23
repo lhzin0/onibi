@@ -66,7 +66,6 @@ class BrowseSourceGridHolder(
             }
         }
         view.revealCoverOnHold({ isCoverHidden(cover.sourceId) }, ::onLongClick) { isRevealed = it }
-//        setCards(showOutline, binding.card, binding.unreadDownloadBadge.badgeView)
     }
 
     /**

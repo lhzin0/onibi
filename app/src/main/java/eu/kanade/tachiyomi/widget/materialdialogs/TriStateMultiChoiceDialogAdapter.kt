@@ -105,11 +105,6 @@ internal class TriStateMultiChoiceDialogAdapter(
 
         holder.controlView.state = states.getOrNull(currentSelection[position]) ?: TriStateCheckBox.State.UNCHECKED
         holder.controlView.text = items[position]
-//        holder.itemView.background = dialog.getItemSelector()
-
-//        if (dialog.bodyFont != null) {
-//            holder.titleView.typeface = dialog.bodyFont
-//        }
     }
 
     override fun onBindViewHolder(
