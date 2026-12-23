@@ -98,9 +98,11 @@ class GlassLayer(private val view: View, private val updateShape: (GlassLayer) -
     /**
      * Whether [view] is drawn along with [host]. Not the same as [View.isShown], which is also false
      * while the activity is animated as it opens or closes, through a copy of its hidden content.
+     * A view that's gone is still drawn for as long as it has an animation, and one that shows [host]
+     * while being recorded as part of it never stops drawing itself.
      */
     private fun isVisibleIn(host: View) =
-        generateSequence(view) { it.parent as? View }.takeWhile { it !== host }.all { it.isVisible }
+        generateSequence(view) { it.parent as? View }.takeWhile { it !== host }.all { it.isVisible || it.animation != null }
 
     fun draw(canvas: Canvas) {
         if (!area.isEmpty) surface.draw(canvas, path, host, host?.glassSolidity ?: 0f)
