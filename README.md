@@ -69,7 +69,10 @@
 | Recents in three tabs: all, history and updates | Two pages side by side on large screens | Restore that names what is missing and can leave out what you do not use |
 | Search in all your sources at once | Chapter list and an end-of-chapter page inside the reader | Notes for each title, saved in the backups |
 | Move titles from one source to another, one by one or in bulk | Downloads that resume, and the next chapters ahead of time | Reading statistics with a weekly summary |
+| Titles that stop updating stay in a list, ready to migrate or remove | Sort and filter chapters with a tap | Categories locked with your fingerprint |
 | Local files, with ComicInfo support | "Continue reading" widget on the home screen | Progress sent to MyAnimeList, AniList and MangaUpdates |
+
+<img src=".github/readme-images/panels.webp" alt="Sort and filter of chapters, display options of the library and the list of titles with problems" width="100%">
 
 Onibi has no content of its own. It opens files on your device and works with extensions from repositories that you choose to add.
 

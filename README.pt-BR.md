@@ -69,7 +69,10 @@
 | Recentes em três abas: tudo, histórico e atualizações | Duas páginas lado a lado em telas grandes | Restauração que mostra o que falta e pode deixar de fora o que você não usa |
 | Busca em todas as suas fontes de uma vez | Lista de capítulos e página de fim de capítulo dentro do leitor | Notas em cada título, salvas nos backups |
 | Migração de títulos entre fontes, um a um ou em lote | Downloads que continuam de onde pararam, e os próximos capítulos adiantados | Estatísticas de leitura com resumo da semana |
+| Títulos que pararam de atualizar ficam numa lista, prontos para migrar ou excluir | Capítulos ordenados e filtrados com um toque | Categorias trancadas com a digital |
 | Arquivos locais, com suporte a ComicInfo | Widget "Continuar lendo" na tela inicial | Progresso enviado ao MyAnimeList, ao AniList e ao MangaUpdates |
+
+<img src=".github/readme-images/panels.webp" alt="Classificar e filtrar capítulos, opções de exibição da biblioteca e a lista de títulos com problema" width="100%">
 
 O Onibi não tem conteúdo próprio. Ele abre arquivos do seu aparelho e funciona com extensões de repositórios que você escolhe adicionar.
 
