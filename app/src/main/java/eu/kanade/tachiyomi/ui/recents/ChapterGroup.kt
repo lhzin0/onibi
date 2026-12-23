@@ -18,6 +18,9 @@ internal fun mergeChapters(
     new: List<ChapterHistory>,
 ): List<ChapterHistory> = (current + new).filter { it.id != first.id }.distinctBy { it.id }
 
+/** What a group is about: the chapters left to read, or all of them once there are none */
+internal fun List<Chapter>.unreadOrAll() = filterNot { it.read }.ifEmpty { this }
+
 /** The first and last of [chapters], or null when their numbers wouldn't tell them apart */
 internal fun chapterRange(chapters: List<Chapter>): Pair<Float, Float>? {
     if (chapters.any { !it.isRecognizedNumber }) return null

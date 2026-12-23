@@ -94,12 +94,7 @@ class ChapterUtil {
             }
         }
 
-        fun readColor(context: Context, chapter: Chapter): Int {
-            return when {
-                chapter.read -> readColor(context)
-                else -> unreadColor(context)
-            }
-        }
+        fun readColor(context: Context, isRead: Boolean): Int = if (isRead) readColor(context) else unreadColor(context)
 
         fun bookmarkColor(context: Context, chapter: Chapter): Int {
             return when {

@@ -40,7 +40,7 @@ class SearchActivity : MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        binding.toolbar.navigationIcon = backDrawable
+        binding.toolbar.setLabeledNavigationIcon(backDrawable)
         binding.toolbar.setNavigationOnClickListener { popToRoot() }
         binding.searchToolbar.setNavigationOnClickListener {
             val rootSearchController = router.backstack.lastOrNull()?.controller
@@ -91,10 +91,9 @@ class SearchActivity : MainActivity() {
         super.setFloatingToolbar(show, solidBG, changeBG, showSearchAnyway)
         val useLargeTB = binding.appBar.useLargeToolbar
         if (!useLargeTB) {
-            binding.searchToolbar.navigationIcon = backDrawable
+            binding.searchToolbar.setLabeledNavigationIcon(backDrawable)
         } else if (showSearchAnyway) {
-            binding.searchToolbar.navigationIcon =
-                if (!show) searchDrawable else backDrawable
+            binding.searchToolbar.setLabeledNavigationIcon(if (!show) searchDrawable else backDrawable)
         }
     }
 

@@ -924,7 +924,7 @@ class RecentsController(bundle: Bundle? = null) :
         val searchItem = activityBinding?.searchToolbar?.searchItem
         val searchView = activityBinding?.searchToolbar?.searchView
         activityBinding?.searchToolbar?.setQueryHint(
-            view?.context?.getString(MR.strings.search_recents),
+            getSearchTitle(),
             !isSearching(),
         )
         if (isSearching()) {

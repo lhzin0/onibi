@@ -11,6 +11,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Rect
+import android.graphics.drawable.Drawable
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
@@ -183,6 +184,16 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     protected val searchDrawable by lazy { contextCompatDrawable(R.drawable.ic_search_24dp) }
     protected val backDrawable by lazy { contextCompatDrawable(R.drawable.ic_arrow_back_24dp) }
+
+    /** Screen readers have no other way to tell which of the two it is */
+    protected fun Toolbar.setLabeledNavigationIcon(icon: Drawable?) {
+        navigationIcon = icon
+        navigationContentDescription = when (icon) {
+            null -> null
+            searchDrawable -> context.getString(MR.strings.search)
+            else -> context.getString(MR.strings.back)
+        }
+    }
     private var gestureDetector: GestureDetector? = null
 
     private var snackBar: Snackbar? = null
@@ -803,7 +814,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         updateIncognitoBadge()
 
         val navIcon = if (router.backstackSize > 1) backDrawable else null
-        binding.toolbar.navigationIcon = navIcon
+        binding.toolbar.setLabeledNavigationIcon(navIcon)
         (router.backstack.lastOrNull()?.controller as? BaseLegacyController<*>)?.setTitle()
         (router.backstack.lastOrNull()?.controller as? SettingsLegacyController)?.setTitle()
 
@@ -935,9 +946,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
         val onRoot = !this::router.isInitialized || router.backstackSize == 1
         if (!useLargeTB) {
-            binding.searchToolbar.navigationIcon = if (onRoot) searchDrawable else backDrawable
+            binding.searchToolbar.setLabeledNavigationIcon(if (onRoot) searchDrawable else backDrawable)
         } else if (showSearchAnyway) {
-            binding.searchToolbar.navigationIcon = if (!show || onRoot) searchDrawable else backDrawable
+            binding.searchToolbar.setLabeledNavigationIcon(if (!show || onRoot) searchDrawable else backDrawable)
         }
         binding.searchToolbar.title = searchTitle
     }
@@ -1675,8 +1686,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         setFloatingToolbar(canShowFloatingToolbar(to))
         val onRoot = router.backstackSize == 1
         val navIcon = if (onRoot) searchDrawable else backDrawable
-        binding.toolbar.navigationIcon = if (onRoot) null else backDrawable
-        binding.searchToolbar.navigationIcon = if (binding.appBar.useLargeToolbar) searchDrawable else navIcon
+        binding.toolbar.setLabeledNavigationIcon(if (onRoot) null else backDrawable)
+        binding.searchToolbar.setLabeledNavigationIcon(if (binding.appBar.useLargeToolbar) searchDrawable else navIcon)
         binding.searchToolbar.subtitle = null
 
         nav.visibility = if (!hideBottomNav) View.VISIBLE else nav.visibility

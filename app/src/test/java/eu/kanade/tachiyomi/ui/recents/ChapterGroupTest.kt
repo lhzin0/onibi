@@ -44,6 +44,15 @@ class ChapterGroupTest {
     }
 
     @Test
+    fun `groups are about what's left to read`() {
+        val chapters = listOf(chapter(1), chapter(2), chapter(3))
+        chapters[0].read = true
+        assertEquals(listOf(2L, 3L), chapters.unreadOrAll().map { it.id })
+        chapters.forEach { it.read = true }
+        assertEquals(chapters, chapters.unreadOrAll())
+    }
+
+    @Test
     fun `both kinds of the first tab share its position`() {
         assertEquals(listOf(0, 1, 2), RecentsViewType.tabs(isGrouped = true).map { it.tab })
         assertEquals(RecentsViewType.UngroupedAll, RecentsViewType.ofTab(0, isGrouped = false))

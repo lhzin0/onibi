@@ -8,7 +8,6 @@ import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
@@ -143,30 +142,26 @@ class RecentMangaHolder(
             height = 76.dpToPx
             width = 54.dpToPx
         }
-        val freeformCovers = !isSmallUpdates && !adapter.uniformCovers
-        with(binding.coverThumbnail) {
-            adjustViewBounds = freeformCovers
-            scaleType = if (!freeformCovers) ImageView.ScaleType.CENTER_CROP else ImageView.ScaleType.FIT_CENTER
-        }
+        // The card always wraps the cover, so its corners are round in any proportion
+        val coverSize =
+            if (adapter.uniformCovers) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
         listOf(binding.coverThumbnail, binding.card).forEach {
             it.updateLayoutParams<ViewGroup.LayoutParams> {
-                width = if (!freeformCovers) {
-                    ViewGroup.LayoutParams.MATCH_PARENT
-                } else {
-                    ViewGroup.LayoutParams.WRAP_CONTENT
-                }
+                width = coverSize
+                height = coverSize
             }
         }
 
         binding.removeHistory.isVisible =
             item.mch.history.id != null && adapter.showRemoveHistory && !item.isToResume
         val context = itemView.context
+        binding.cardLayout.contentDescription = item.mch.manga.title
         val group = item.groupChapters
         val isRead = group.all { it.read }
         val chapterName = when {
             !item.isGroup -> item.chapter.preferredChapterName(context, item.mch.manga, adapter.preferences)
             isRead -> context.getString(MR.plurals.chapters_plural, group.size, group.size)
-            else -> context.getString(MR.plurals.x_new_chapters, group.size, group.size)
+            else -> group.count { !it.read }.let { context.getString(MR.plurals.x_new_chapters, it, it) }
         }
 
         listOf(binding.title, binding.subtitle).forEach {
@@ -178,10 +173,10 @@ class RecentMangaHolder(
                     contentDescription = chapterName
                     if (isRead) chapterName else chapterName.withUnreadDot(context)
                 } else {
-                    setTextColor(ChapterUtil.readColor(context, item))
                     contentDescription = null
                     item.mch.manga.title
                 }
+                setTextColor(ChapterUtil.readColor(context, isRead))
             }
         }
         if (binding.frontView.translationX == 0f) {
@@ -310,7 +305,7 @@ class RecentMangaHolder(
             item.mch.chapter.id == null -> context.timeSpanFromNow(MR.strings.added_, item.mch.manga.date_added)
 
             item.isGroup || isUpdates -> listOfNotNull(
-                context.chapterRangeText(item.groupChapters),
+                context.chapterRangeText(item.groupChapters.unreadOrAll()),
                 updatedText(chapter),
             ).joinToString(" · ").replaceFirstChar(Char::uppercase)
 

@@ -5,7 +5,6 @@ import android.content.Context
 import android.content.res.Configuration
 import android.util.AttributeSet
 import android.view.View
-import android.view.ViewGroup
 import android.view.ViewPropertyAnimator
 import android.widget.FrameLayout
 import android.widget.ImageView
@@ -21,8 +20,6 @@ import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.RecyclerView
-import androidx.transition.AutoTransition
-import androidx.transition.TransitionManager
 import com.bluelinelabs.conductor.Controller
 import com.google.android.material.appbar.AppBarLayout
 import com.google.android.material.card.MaterialCardView
@@ -165,11 +162,14 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     /** Offers the search next to the tabs, for when its own bar is scrolled away */
     private fun updateTabsSearch() {
         val tabsSearch = tabsSearch ?: return
-        val hidden = -translationY - (height - paddingTop - TAB_BAR_HEIGHT.dpToPx - (cardFrame?.height ?: 0))
-        val isNeeded = keepsTabs && cardFrame?.isVisible == true && hidden > (cardFrame?.height ?: 0) / 2f
+        val isNeeded = keepsTabs && cardFrame?.isVisible == true && cardView?.alpha == 0f
         if (tabsSearch.isVisible == isNeeded) return
-        TransitionManager.beginDelayedTransition(tabsSearch.parent as ViewGroup, AutoTransition().setDuration(150L))
+        // Animating the bounds instead would leave the tabs with their old size when it's interrupted
         tabsSearch.isVisible = isNeeded
+        if (isNeeded) {
+            tabsSearch.alpha = 0f
+            tabsSearch.animate().alpha(1f).setDuration(150L)
+        }
     }
 
     enum class ToolbarState {
@@ -282,7 +282,16 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             )
         }
         super.setTranslationY(newY)
+        fadeSearchBar()
         updateTabsSearch()
+    }
+
+    /** The search bar goes under the status bar as it scrolls away, and can stay there. It can't show through it */
+    private fun fadeSearchBar() {
+        val cardFrame = cardFrame ?: return
+        val hidden = paddingTop - cardFrame.top - translationY
+        cardView?.alpha =
+            if (cardFrame.height == 0) 1f else MathUtils.clamp(1f - 2.5f * hidden / cardFrame.height, 0f, 1f)
     }
 
     fun getEstimatedLayout(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean, ignoreSearch: Boolean = false): Int {
@@ -434,11 +443,9 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
                 ).roundToInt(),
         )
         val mainToolbar = mainToolbar ?: return
-        mainToolbar.alpha = MathUtils.clamp(
-            (mainToolbar.bottom + mainToolbar.translationY + y - paddingTop) / mainToolbar.height,
-            0f,
-            1f,
-        )
+        // A bit of it is left below the status bar once the search bar is at the top, which can't be seen through it
+        val shownPart = (mainToolbar.bottom + mainToolbar.translationY + y - paddingTop) / mainToolbar.height
+        mainToolbar.alpha = MathUtils.clamp((shownPart - 0.2f) / 0.8f, 0f, 1f)
         val mainActivity = mainActivity ?: return
         val useSearchToolbar = mainToolbar.alpha <= 0.025f
         val idle = RecyclerView.SCROLL_STATE_IDLE
