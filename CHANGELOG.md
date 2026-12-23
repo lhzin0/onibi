@@ -37,4 +37,5 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 ### Other
 - Removed crash reports and usage statistics (Firebase): the app no longer sends anything about you or your device by itself
 - Updates are now looked for in the repository of Onibi
+- Tracking works with AniList and MyAnimeList in this version. Links to other services stay saved, but are not updated
 - Removed libraries that nothing used

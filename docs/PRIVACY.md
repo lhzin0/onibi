@@ -18,7 +18,7 @@ Like any site you visit, each of these services sees your IP address and what yo
 |---|---|---|
 | Sources and their extensions | When you browse, search, read, download or update the library | What the site needs to answer you. An extension is a program made by other people, and may connect to other addresses |
 | Extension repositories | When the app lists extensions or looks for their updates, only from the addresses that you added | The request for the list and the files |
-| Trackers (AniList, MyAnimeList, Kitsu and others) | Only after you log in to one, or search in it | Your login, and the progress, score and dates of the entries that you linked |
+| Trackers (AniList and MyAnimeList) | Only after you log in to one, or search in it | Your login, and the progress, score and dates of the entries that you linked |
 | GitHub | When the app looks for a new version, at most once a day by itself | The request for the last version |
 | DNS over HTTPS provider | Only if you choose one in the advanced settings | The names of the sites that the app opens |
 

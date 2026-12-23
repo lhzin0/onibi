@@ -142,6 +142,7 @@ object SettingsTrackingScreen : ComposableSettings() {
                 add(oauth(trackManager.bangumi) { BangumiApi.authUrl() })
                 add(oauth(trackManager.mangaBaka) { MangaBakaApi.authUrl() })
                 add(oauth(trackManager.hikka) { HikkaApi.authUrl() })
+                removeAll { it is Preference.PreferenceItem.TrackerPreference && it.tracker !in trackManager.services }
                 add(Preference.PreferenceItem.InfoPreference(context.getString(MR.strings.tracking_info)))
             }.toImmutableList()
         }
@@ -173,7 +174,7 @@ object SettingsTrackingScreen : ComposableSettings() {
             }.toImmutableList()
         }
 
-        return listOf(
+        return listOfNotNull(
             Preference.PreferenceItem.SwitchPreference(
                 pref = preferences.autoUpdateTrack(),
                 title = stringResource(MR.strings.update_tracking_after_reading),
@@ -189,7 +190,7 @@ object SettingsTrackingScreen : ComposableSettings() {
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.enhanced_services),
                 preferenceItems = enhanced,
-            ),
+            ).takeIf { trackManager.services.any { it is EnhancedTrackService } },
         )
     }
 

@@ -41,7 +41,8 @@ class TrackManager(context: Context) {
     val hikka = Hikka(context, HIKKA)
     val mangaBaka = MangaBaka(context, MANGABAKA)
 
-    val services = listOf(myAnimeList, aniList, kitsu, shikimori, bangumi, komga, mangaUpdates, kavita, suwayomi, hikka, mangaBaka)
+    /** The ones offered to the user. The others are ready, and only have to be added here (and in AndroidManifest, if they log in by the browser) */
+    val services: List<TrackService> = listOf(myAnimeList, aniList)
 
     fun getService(id: Long) = services.find { it.id == id }
 

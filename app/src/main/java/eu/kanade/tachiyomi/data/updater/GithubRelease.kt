@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.updater
 
 import android.os.Build
+import androidx.annotation.VisibleForTesting
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -26,18 +27,19 @@ data class GithubRelease(
      * @return download link of latest release.
      */
     val downloadLink: String
-        get() {
-            val apkVariant = when (Build.SUPPORTED_ABIS[0]) {
-                "arm64-v8a" -> "-arm64-v8a"
-                "armeabi-v7a" -> "-armeabi-v7a"
-                "x86" -> "-x86"
-                "x86_64" -> "-x86_64"
-                else -> ""
-            }
+        get() = downloadLinkFor(Build.SUPPORTED_ABIS[0])
 
-            return assets.find { it.downloadLink.contains("onibi$apkVariant-") }?.downloadLink
-                ?: assets[0].downloadLink
+    /** The names of the files come from build_push.yml */
+    @VisibleForTesting
+    fun downloadLinkFor(abi: String): String {
+        val apkVariant = when (abi) {
+            "arm64-v8a", "armeabi-v7a", "x86", "x86_64" -> "-$abi"
+            else -> ""
         }
+
+        return assets.find { it.downloadLink.contains("onibi$apkVariant-") }?.downloadLink
+            ?: assets[0].downloadLink
+    }
 
     /**
      * Assets class containing download url.

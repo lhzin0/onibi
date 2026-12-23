@@ -95,6 +95,8 @@ Chapters can be folders of images or `.zip`, `.cbz`, `.rar`, `.cbr`, `.7z`, `.cb
 <a id="tracking"></a>
 ## Tracking
 
+This version works with AniList and MyAnimeList. Links to other services that come in a backup are kept, but not updated.
+
 Log in to a service in **Settings > Tracking**. Then open an entry, tap the tracking button and link it to the same title in the service. From then on, your progress is sent as you read.
 
 If the login page returns to another app, that app uses the same return address: choose Onibi when Android asks.

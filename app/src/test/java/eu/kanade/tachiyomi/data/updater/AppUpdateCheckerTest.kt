@@ -30,7 +30,9 @@ class AppUpdateCheckerTest {
 
     @Test
     fun `No release published yet is not an error`() = runTest {
+        var url = ""
         val client = OkHttpClient.Builder().addInterceptor {
+            url = it.request().url.toString()
             Response.Builder().request(it.request()).protocol(Protocol.HTTP_1_1).code(404).message("Not Found").build()
         }.build()
         val network = mockk<NetworkHelper> { every { this@mockk.client } returns client }
@@ -39,6 +41,23 @@ class AppUpdateCheckerTest {
         val result = AppUpdateChecker(mockk(), network, preferences).checkForUpdate(mockk(), isUserPrompt = true)
 
         assertEquals(AppUpdateResult.NoNewUpdate, result)
+        assertEquals("https://api.github.com/repos/lhzin0/onibi/releases/latest", url)
+    }
+
+    @Test
+    fun `Finds the file of each device in a release with the names of build_push`() {
+        fun file(variant: String) = "https://github.com/lhzin0/onibi/releases/download/v1.0.1/onibi$variant-v1.0.1.apk"
+        val abis = listOf("arm64-v8a", "armeabi-v7a", "x86", "x86_64")
+        val assets = (listOf("") + abis.map { "-$it" }).joinToString { """{"name": "x", "browser_download_url": "${file(it)}"}""" }
+
+        val release = Json { ignoreUnknownKeys = true }.decodeFromString<GithubRelease>(
+            """{"tag_name": "v1.0.1", "body": "", "html_url": "https://github.com/lhzin0/onibi/releases/tag/v1.0.1",
+                "prerelease": false, "draft": false, "assets": [$assets]}""",
+        )
+
+        assertTrue(isNewVersion(release.version, "1.0.0"))
+        abis.forEach { assertEquals(file("-$it"), release.downloadLinkFor(it)) }
+        assertEquals(file(""), release.downloadLinkFor("riscv64"))
     }
 
     @Test

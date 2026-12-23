@@ -18,7 +18,7 @@ Como em qualquer site que você visita, cada um destes serviços vê seu endere�
 |---|---|---|
 | Fontes e suas extensões | Quando você navega, pesquisa, lê, baixa ou atualiza a biblioteca | O que o site precisa para responder. Uma extensão é um programa feito por outras pessoas e pode se conectar a outros endereços |
 | Repositórios de extensões | Quando o aplicativo lista extensões ou procura atualizações delas, só nos endereços que você adicionou | O pedido da lista e dos arquivos |
-| Rastreadores (AniList, MyAnimeList, Kitsu e outros) | Só depois que você entra em um ou pesquisa nele | Seu login, e o progresso, a nota e as datas dos títulos que você ligou |
+| Rastreadores (AniList e MyAnimeList) | Só depois que você entra em um ou pesquisa nele | Seu login, e o progresso, a nota e as datas dos títulos que você ligou |
 | GitHub | Quando o aplicativo procura versão nova, no máximo uma vez por dia sozinho | O pedido da última versão |
 | Provedor de DNS sobre HTTPS | Só se você escolher um nas configurações avançadas | Os nomes dos sites que o aplicativo abre |
 

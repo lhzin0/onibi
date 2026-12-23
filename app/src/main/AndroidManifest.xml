@@ -358,6 +358,7 @@
                 <data
                     android:host="myanimelist-auth"
                     android:scheme="rokku" />
+                <data android:scheme="onibi" />
             </intent-filter>
         </activity>
         <activity
@@ -373,10 +374,13 @@
                 <data
                     android:host="anilist-auth"
                     android:scheme="rokku" />
+                <data android:scheme="onibi" />
             </intent-filter>
         </activity>
+        <!-- Off while their services are out of TrackManager.services -->
         <activity
             android:name=".ui.setting.track.ShikimoriLoginActivity"
+            android:enabled="false"
             android:label="Shikimori"
             android:exported="true">
             <intent-filter>
@@ -392,6 +396,7 @@
         </activity>
         <activity
             android:name=".ui.setting.track.BangumiLoginActivity"
+            android:enabled="false"
             android:label="Bangumi"
             android:exported="true">
             <intent-filter>
@@ -407,6 +412,7 @@
         </activity>
         <activity
             android:name=".ui.setting.track.MangaBakaLoginActivity"
+            android:enabled="false"
             android:label="MangaBaka"
             android:exported="true">
             <intent-filter>
@@ -422,6 +428,7 @@
         </activity>
         <activity
             android:name=".ui.setting.track.HikkaLoginActivity"
+            android:enabled="false"
             android:label="Hikka"
             android:exported="true">
             <intent-filter>

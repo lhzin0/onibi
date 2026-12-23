@@ -95,6 +95,8 @@ Os capítulos podem ser pastas de imagens ou arquivos `.zip`, `.cbz`, `.rar`, `.
 <a id="tracking"></a>
 ## Rastreamento
 
+Esta versão funciona com AniList e MyAnimeList. Os vínculos com outros serviços que vierem em um backup são guardados, mas não são atualizados.
+
 Entre em um serviço em **Configurações > Rastreamento**. Depois abra um título, toque no botão de rastreamento e ligue-o ao mesmo título no serviço. A partir daí, seu progresso é enviado enquanto você lê.
 
 Se a página de login voltar para outro aplicativo, é porque ele usa o mesmo endereço de retorno: escolha o Onibi quando o Android perguntar.

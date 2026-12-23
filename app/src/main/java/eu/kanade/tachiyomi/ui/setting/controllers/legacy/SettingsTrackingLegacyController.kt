@@ -124,6 +124,7 @@ class SettingsTrackingLegacyController :
         }
         preferenceCategory {
             titleRes = MR.strings.enhanced_services
+            isVisible = trackManager.services.any { it is EnhancedTrackService }
             val sourceManager = Injekt.get<SourceManager>()
             val enhancedTrackers = trackManager.services
                 .filter { service ->
@@ -143,6 +144,7 @@ class SettingsTrackingLegacyController :
             TrackerPreference(context).apply {
                 key = trackPreferences.trackUsername(service).key()
                 title = context.getString(service.nameRes())
+                isVisible = service in trackManager.services
                 iconRes = service.getLogo()
                 iconColor = service.getLogoColor()
                 onClick {
