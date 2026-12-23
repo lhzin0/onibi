@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.manga.track
 
 import android.annotation.SuppressLint
+import android.content.res.ColorStateList
 import android.view.View
 import androidx.appcompat.widget.PopupMenu
 import androidx.core.graphics.ColorUtils
@@ -18,7 +19,7 @@ import yokai.util.lang.getString
 import java.text.DateFormat
 import android.R as AR
 
-class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
+class TrackHolder(view: View, private val adapter: TrackAdapter) : BaseViewHolder(view) {
 
     private val preferences: PreferencesHelper by injectLazy()
     private val binding = TrackItemBinding.bind(view)
@@ -79,7 +80,6 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         val serviceName = binding.trackLogo.context.getString(item.service.nameRes())
         binding.trackLogo.contentDescription = serviceName
         binding.serviceName.text = serviceName
-        binding.trackTitle.isVisible = track != null
         binding.trackMenu.isVisible = track != null
         binding.subTrackingLayout.isVisible = track != null
         isPrivate = track?.private.takeIf { item.service.supportsPrivateTracking }
@@ -88,8 +88,15 @@ class TrackHolder(view: View, adapter: TrackAdapter) : BaseViewHolder(view) {
         binding.addTrackingPrivate.setImageResource(
             if (item.wantPrivate) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
         )
+        adapter.accentColor?.let {
+            binding.addTracking.setTextColor(it)
+            binding.addTracking.iconTint = ColorStateList.valueOf(it)
+            binding.addTracking.backgroundTintList = ColorStateList.valueOf(ColorUtils.setAlphaComponent(it, 41))
+        }
+        binding.trackTitle.text = track?.title ?: itemView.context.getString(
+            if (item.wantPrivate) MR.strings.track_will_be_private else MR.strings.track_not_added,
+        )
         if (track != null) {
-            binding.trackTitle.text = track.title
             with(binding.trackChapters) {
                 text = when {
                     track.total_chapters > 0L && track.last_chapter_read.toLong() == track.total_chapters -> context.getString(

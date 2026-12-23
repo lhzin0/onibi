@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.data.library.CustomMangaManager
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
+import eu.kanade.tachiyomi.data.track.TrackFinder
 import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -1324,11 +1325,30 @@ class MangaDetailsPresenter(
         }
     }
 
-    fun trackSearch(query: String, service: TrackService) {
+    private suspend fun mainTitlesOf(title: String): List<String> = try {
+        Injekt.get<TrackManager>().mangaUpdates.mainTitlesOf(title)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Logger.w(e) { "Unable to look for the original title" }
+        emptyList()
+    }
+
+    /** @param isGuess whether nobody typed the [query], so other ways to find the entry are welcome */
+    fun trackSearch(query: String, service: TrackService, isGuess: Boolean) {
         if (view?.isNotOnline() == false) {
             presenterScope.launch(Dispatchers.IO) {
                 val results = try {
-                    service.search(query)
+                    if (isGuess) {
+                        TrackFinder(service, ::mainTitlesOf).find(
+                            title = query,
+                            linkedTitles = trackList.mapNotNull { it.track?.title },
+                            otherTitles = TrackFinder.titlesIn(manga.description),
+                            people = TrackFinder.peopleIn(manga.author, manga.artist),
+                        )
+                    } else {
+                        TrackFinder.Result(service.search(query), null)
+                    }
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { view?.trackSearchError(e) }
                     return@launch

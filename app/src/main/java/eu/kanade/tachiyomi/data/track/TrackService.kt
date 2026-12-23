@@ -96,6 +96,9 @@ abstract class TrackService(val id: Long) {
 
     abstract suspend fun search(query: String): List<TrackSearch>
 
+    /** What's by [name], for the services that can tell */
+    open suspend fun searchByAuthor(name: String): List<TrackSearch> = emptyList()
+
     abstract suspend fun refresh(track: Track): Track
 
     abstract suspend fun login(username: String, password: String): Boolean

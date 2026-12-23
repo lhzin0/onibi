@@ -5,13 +5,11 @@ import androidx.core.view.isVisible
 import coil3.dispose
 import coil3.load
 import coil3.request.allowHardware
-import com.google.android.material.shape.CornerFamily
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.items.AbstractItem
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.databinding.TrackSearchItemBinding
-import eu.kanade.tachiyomi.util.system.dpToPx
 import java.util.Locale
 
 class TrackSearchItem(val trackSearch: TrackSearch) : AbstractItem<TrackSearchItem.ViewHolder>() {
@@ -33,13 +31,6 @@ class TrackSearchItem(val trackSearch: TrackSearch) : AbstractItem<TrackSearchIt
 
         val binding = TrackSearchItemBinding.bind(view)
 
-        init {
-            binding.trackSearchCover.shapeAppearanceModel =
-                binding.trackSearchCover.shapeAppearanceModel.toBuilder()
-                    .setAllCorners(CornerFamily.ROUNDED, 5f.dpToPx)
-                    .build()
-        }
-
         override fun bindView(item: TrackSearchItem, payloads: List<Any>) {
             val track = item.trackSearch
             binding.checkbox.isVisible = item.isSelected
@@ -53,42 +44,24 @@ class TrackSearchItem(val trackSearch: TrackSearch) : AbstractItem<TrackSearchIt
                 }
             }
 
-            if (track.publishing_status.isBlank()) {
-                binding.trackSearchStatus.isVisible = false
-                binding.trackSearchStatusResult.isVisible = false
-            } else {
-                binding.trackSearchStatusResult.text = track.publishing_status.replaceFirstChar {
-                    it.titlecase(Locale.getDefault())
+            binding.trackSearchInfo.text = listOf(
+                track.publishing_type,
+                track.start_date.take(YEAR_LENGTH),
+                track.publishing_status,
+                if (track.score > 0f) track.score.toString().removeSuffix(".0") else "",
+            )
+                .filter { it.isNotBlank() }
+                .joinToString(" · ") { info ->
+                    info.replace('_', ' ').lowercase().replaceFirstChar { it.titlecase(Locale.getDefault()) }
                 }
-            }
-
-            if (track.publishing_type.isBlank()) {
-                binding.trackSearchType.isVisible = false
-                binding.trackSearchTypeResult.isVisible = false
-            } else {
-                binding.trackSearchTypeResult.text = track.publishing_type.replaceFirstChar {
-                    it.titlecase(Locale.getDefault())
-                }
-            }
-
-            if (track.start_date.isBlank()) {
-                binding.trackSearchStart.isVisible = false
-                binding.trackSearchStartResult.isVisible = false
-            } else {
-                binding.trackSearchStartResult.text = track.start_date
-            }
-
-            if (track.score <= 0f) {
-                binding.trackSearchScore.isVisible = false
-                binding.trackSearchScoreResult.isVisible = false
-            } else {
-                binding.trackSearchScore.isVisible = true
-                binding.trackSearchScoreResult.isVisible = true
-                binding.trackSearchScoreResult.text = track.score.toString()
-            }
+            binding.trackSearchInfo.isVisible = binding.trackSearchInfo.text.isNotEmpty()
         }
 
         override fun unbindView(item: TrackSearchItem) {
         }
+    }
+
+    private companion object {
+        const val YEAR_LENGTH = 4
     }
 }

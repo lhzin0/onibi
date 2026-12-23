@@ -7,7 +7,8 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.util.view.inflate
 
-class TrackAdapter(controller: OnClickListener) : RecyclerView.Adapter<TrackHolder>() {
+/** @param accentColor of the page, when it has one of its own */
+class TrackAdapter(controller: OnClickListener, val accentColor: Int?) : RecyclerView.Adapter<TrackHolder>() {
 
     var items = emptyList<TrackItem>()
         set(value) {

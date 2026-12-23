@@ -4,6 +4,7 @@ import android.content.Context
 import android.graphics.Color
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Track
+import eu.kanade.tachiyomi.data.track.TrackFinder
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MUListItem
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.MURating
@@ -11,6 +12,7 @@ import eu.kanade.tachiyomi.data.track.mangaupdates.dto.copyTo
 import eu.kanade.tachiyomi.data.track.mangaupdates.dto.toTrackSearch
 import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.data.track.updateNewTrackInfo
+import eu.kanade.tachiyomi.util.lang.htmlDecode
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
 import yokai.i18n.MR
@@ -124,6 +126,14 @@ class MangaUpdates(private val context: Context, id: Long) : TrackService(id) {
                 it.toTrackSearch(id)
             }
     }
+
+    /**
+     * The main title of what goes by exactly [name], which may be a translated one. Needs no login.
+     * Its search also brings whatever is close, so that has to be left out.
+     */
+    suspend fun mainTitlesOf(name: String): List<String> = api.searchItems(name)
+        .filter { TrackFinder.isSameTitle(it.hitTitle?.htmlDecode().orEmpty(), name) }
+        .mapNotNull { it.record.title?.htmlDecode() }
 
     override suspend fun refresh(track: Track): Track {
         val (series, rating) = api.getSeriesListItem(track)

@@ -82,7 +82,7 @@ import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
-import eu.kanade.tachiyomi.data.track.model.TrackSearch
+import eu.kanade.tachiyomi.data.track.TrackFinder
 import eu.kanade.tachiyomi.databinding.MangaDetailsControllerBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.network.HttpException
@@ -2162,7 +2162,7 @@ class MangaDetailsController :
         trackingBottomSheet?.onNextTrackersUpdate(trackings)
     }
 
-    fun onTrackSearchResults(results: List<TrackSearch>) {
+    fun onTrackSearchResults(results: TrackFinder.Result) {
         trackingBottomSheet?.onSearchResults(results)
     }
 

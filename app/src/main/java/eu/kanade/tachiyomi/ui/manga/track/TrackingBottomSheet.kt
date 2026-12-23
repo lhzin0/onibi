@@ -1,7 +1,10 @@
 package eu.kanade.tachiyomi.ui.manga.track
 
 import android.animation.LayoutTransition
+import android.app.SearchManager
+import android.content.ActivityNotFoundException
 import android.content.Context
+import android.content.Intent
 import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Spannable
@@ -20,7 +23,6 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.widget.PopupMenu
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.net.toUri
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isVisible
@@ -35,8 +37,8 @@ import com.mikepenz.fastadapter.adapters.ItemAdapter
 import com.mikepenz.fastadapter.listeners.addClickListener
 import eu.kanade.tachiyomi.data.database.models.customListsSet
 import eu.kanade.tachiyomi.data.track.EnhancedTrackService
+import eu.kanade.tachiyomi.data.track.TrackFinder
 import eu.kanade.tachiyomi.data.track.TrackService
-import eu.kanade.tachiyomi.data.track.model.TrackSearch
 import eu.kanade.tachiyomi.databinding.TrackChaptersDialogBinding
 import eu.kanade.tachiyomi.databinding.TrackScoreDialogBinding
 import eu.kanade.tachiyomi.databinding.TrackingBottomSheetBinding
@@ -65,6 +67,7 @@ import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.setTitleText
 import eu.kanade.tachiyomi.widget.E2EBottomSheetDialog
+import eu.kanade.tachiyomi.widget.EmptyView
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.text.DateFormat
@@ -144,12 +147,8 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
         }
 
         binding.displayBottomSheet.checkHeightThen {
-            val fullHeight = availableHeight
-            binding.trackRecycler.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                matchConstraintMaxHeight = fullHeight - (insets?.top ?: 0) - 30.dpToPx
-            }
-            binding.trackSearchConstraintLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                matchConstraintMaxHeight = fullHeight - (insets?.top ?: 0) - 30.dpToPx
+            binding.trackSearchLayout.updateLayoutParams<ViewGroup.LayoutParams> {
+                height = availableHeight - (insets?.top ?: 0) - 16.dpToPx
             }
         }
 
@@ -172,11 +171,10 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
      */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        adapter = TrackAdapter(this)
+        adapter = TrackAdapter(this, controller.accentColor())
         binding.trackRecycler.layoutManager = LinearLayoutManager(context)
         binding.trackRecycler.adapter = adapter
         binding.trackRecycler.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
-        binding.textInputLayout.setOnApplyWindowInsetsListener(RecyclerWindowInsetsListener)
 
         binding.trackSearchRecycler.layoutManager = LinearLayoutManager(activity)
         binding.trackSearchRecycler.adapter = searchAdapter
@@ -286,10 +284,11 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
         val title = presenter.manga.title
         sheetBehavior.expand()
         sheetBehavior.isDraggable = false
-        search(title)
+        search(title, isGuess = true)
+        binding.searchTitle.text = activity.getString(item.service.nameRes())
         binding.trackSearch.setText(title, TextView.BufferType.EDITABLE)
-        binding.trackRecycler.isVisible = false
-        binding.trackSearchConstraintLayout.isVisible = true
+        binding.trackListLayout.isVisible = false
+        binding.trackSearchLayout.isVisible = true
     }
 
     private fun hideSearchView() {
@@ -297,36 +296,30 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
         searchItemAdapter.clear()
         searchAdapter.notifyAdapterDataSetChanged()
         sheetBehavior.isDraggable = true
-        binding.trackRecycler.isVisible = true
-        binding.trackSearchConstraintLayout.isVisible = false
+        binding.trackListLayout.isVisible = true
+        binding.trackSearchLayout.isVisible = false
         searchingItem = null
         searchPrivately = false
         backCallback.isEnabled = false
     }
 
-    private fun search(query: String) {
+    private fun search(query: String, isGuess: Boolean = false) {
         startTransition()
-        binding.searchProgress.visibility = View.VISIBLE
-        binding.trackSearchRecycler.visibility = View.GONE
-        setMiddleTrackView(binding.searchProgress.id)
+        binding.searchProgress.isVisible = true
+        binding.trackSearchRecycler.isVisible = false
+        binding.textInputLayout.helperText = null
         binding.searchEmptyView.hide()
         val searchingItem = searchingItem ?: return
-        presenter.trackSearch(query, searchingItem.service)
+        presenter.trackSearch(query, searchingItem.service, isGuess)
     }
 
-    private fun setMiddleTrackView(id: Int) {
-        binding.titleLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            bottomToTop = id
-        }
-        binding.textInputLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            topToBottom = id
-        }
-    }
-
-    fun onSearchResults(results: List<TrackSearch>) {
+    fun onSearchResults(found: TrackFinder.Result) {
+        val results = found.entries
         startTransition()
-        binding.searchProgress.visibility = View.GONE
-        binding.trackSearchRecycler.visibility = View.VISIBLE
+        binding.searchProgress.isVisible = false
+        binding.trackSearchRecycler.isVisible = results.isNotEmpty()
+        binding.textInputLayout.helperText =
+            found.clue?.let { activity.getString(MR.strings.track_found_by_, it) }
         searchItemAdapter.set(
             results.map {
                 TrackSearchItem(it).apply {
@@ -335,25 +328,35 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
             },
         )
         if (results.isEmpty()) {
-            setMiddleTrackView(binding.searchEmptyView.id)
+            val service = searchingItem?.service ?: return
             binding.searchEmptyView.show(
                 Icons.Filled.SearchOff,
-                MR.strings.no_results_found,
+                activity.getString(MR.strings.track_name_unknown_, activity.getString(service.nameRes())),
+                listOf(EmptyView.Action(MR.strings.search_the_web, ::searchTheWeb)),
             )
         } else {
-            setMiddleTrackView(binding.trackSearchRecycler.id)
             binding.searchEmptyView.hide()
-            if (results.size == 1 && searchingItem?.track == null) {
+            // Only the title is enough to tell that it's the one
+            if (results.size == 1 && found.clue == null && searchingItem?.track == null) {
                 trackItem(0)
             }
         }
-        binding.trackSearchRecycler.isVisible = !binding.searchEmptyView.isVisible
+    }
+
+    /** Looks for the name that trackers know this entry by */
+    private fun searchTheWeb() {
+        val manga = presenter.manga
+        val query = listOfNotNull(binding.trackSearch.text, manga.author, "AniList").joinToString(" ")
+        try {
+            activity.startActivity(Intent(Intent.ACTION_WEB_SEARCH).putExtra(SearchManager.QUERY, query))
+        } catch (e: ActivityNotFoundException) {
+            activity.toast(e.message)
+        }
     }
 
     fun onSearchResultsError(error: Throwable) {
         Logger.e(error)
         startTransition()
-        setMiddleTrackView(binding.searchEmptyView.id)
         binding.searchProgress.isVisible = false
         binding.trackSearchRecycler.isVisible = false
         searchItemAdapter.clear()

@@ -225,6 +225,8 @@ class Anilist(private val context: Context, id: Long) : TrackService(id) {
 
     override suspend fun search(query: String) = api.search(query)
 
+    override suspend fun searchByAuthor(name: String) = api.searchByAuthor(name)
+
     override suspend fun refresh(track: Track): Track {
         val remoteTrack = api.getLibManga(track, getUsername().toInt())
         track.copyPersonalFrom(remoteTrack)

@@ -4,6 +4,7 @@ import androidx.core.net.toUri
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.customListsSet
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALAddMangaResult
+import eu.kanade.tachiyomi.data.track.anilist.dto.ALAuthorResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALCurrentUserResult
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALOAuth
 import eu.kanade.tachiyomi.data.track.anilist.dto.ALSearchResult
@@ -125,6 +126,26 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                 .awaitSuccess()
                 .parseAs<ALSearchResult>()
                 .data.page.media
+                .map { it.toALManga().toTrack() }
+        }
+    }
+
+    suspend fun searchByAuthor(name: String): List<TrackSearch> {
+        return withIOContext {
+            val payload = buildJsonObject {
+                put("query", authorQuery())
+                putJsonObject("variables") {
+                    put("query", name)
+                }
+            }
+            authClient.newCall(POST(API_URL, body = payload.toString().toRequestBody(jsonMime)))
+                .awaitSuccess()
+                .parseAs<ALAuthorResult>()
+                .data.page.staff
+                .filter { it.name.isLike(name) }
+                .flatMap { it.staffMedia.nodes }
+                .filter { it.format != "NOVEL" }
+                .distinctBy { it.id }
                 .map { it.toALManga().toTrack() }
         }
     }
@@ -328,6 +349,42 @@ class AnilistApi(val client: OkHttpClient, interceptor: AnilistInterceptor) {
                             |day
                         |}
                         |averageScore
+                    |}
+                |}
+            |}
+            |
+            """.trimMargin()
+
+        fun authorQuery() =
+            """
+            |query Author(${'$'}query: String) {
+                |Page (perPage: 5) {
+                    |staff(search: ${'$'}query) {
+                        |name {
+                            |full
+                            |alternative
+                        |}
+                        |staffMedia(type: MANGA, sort: POPULARITY_DESC, perPage: 25) {
+                            |nodes {
+                                |id
+                                |title {
+                                    |userPreferred
+                                |}
+                                |coverImage {
+                                    |large
+                                |}
+                                |format
+                                |status
+                                |chapters
+                                |description
+                                |startDate {
+                                    |year
+                                    |month
+                                    |day
+                                |}
+                                |averageScore
+                            |}
+                        |}
                     |}
                 |}
             |}
