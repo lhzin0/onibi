@@ -2,16 +2,17 @@ package eu.kanade.tachiyomi.widget
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Outline
 import android.graphics.RectF
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
-import android.view.ViewOutlineProvider
 import androidx.coordinatorlayout.widget.CoordinatorLayout
 import androidx.core.graphics.withSave
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
+import com.google.android.material.bottomsheet.BottomSheetBehavior
+import com.google.android.material.math.MathUtils.lerp
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlin.math.max
@@ -36,6 +37,7 @@ class FloatingPanelLayout @JvmOverloads constructor(
 
     private val gap = resources.getDimensionPixelSize(R.dimen.floating_panel_gap)
     private val cornerRadius = resources.getDimension(R.dimen.floating_panel_corner)
+    private val capsuleRadius = 40f.dpToPx
 
     /** Space taken below the panel by the bottom bar, or the system bars without one */
     var bottomSpace = gap
@@ -47,16 +49,34 @@ class FloatingPanelLayout @JvmOverloads constructor(
     private var joinedBar: FloatingBottomNavigationView? = null
     private val location = IntArray(2)
 
+    /** Follows the bar as it leaves */
+    private var barOffset = 0f
+
+    /** From 0, closed, to 1 once the sheet is hidden */
+    private var hiddenSheet = 0f
+    private var heightAbove = 0
+
+    /** Where the sheet's own content ends, as the surface may go on below */
+    private var contentBottom = 0f
+
     /** Whether a frame went by since this was added to the screen */
     private var isSettled = false
 
     init {
-        outlineProvider = object : ViewOutlineProvider() {
-            override fun getOutline(view: View, outline: Outline) {
-                outline.setRoundRect(0, 0, view.width, view.height, cornerRadius)
-            }
-        }
-        clipToOutline = true
+        outlineProvider = glass.outlineProvider
+    }
+
+    override fun onAttachedToWindow() {
+        super.onAttachedToWindow()
+        // The surface goes out of the panel, behind the bar's items or on its way out of the screen
+        (parent as? ViewGroup)?.clipChildren = false
+    }
+
+    override fun onLayout(changed: Boolean, l: Int, t: Int, r: Int, b: Int) {
+        val isFirstTime = !isLaidOut
+        super.onLayout(changed, l, t, r, b)
+        // The sheet makes up for the moves it finds as the system bars come and go, and those are the panel's own
+        if (isFirstTime) getChildAt(0)?.let { ViewCompat.setWindowInsetsAnimationCallback(it, null) }
     }
 
     private fun join(bar: FloatingBottomNavigationView?) {
@@ -64,11 +84,7 @@ class FloatingPanelLayout @JvmOverloads constructor(
         joinedBar?.leavePanel(this)
         joinedBar = bar
         if (bar == null) return
-        // The surface is taller than the panel
-        clipToOutline = false
-        outlineProvider = glass.outlineProvider
         elevation = bar.elevation
-        (parent as? ViewGroup)?.clipChildren = false
     }
 
     override fun onDetachedFromWindow() {
@@ -93,9 +109,12 @@ class FloatingPanelLayout @JvmOverloads constructor(
         area.bottom = min(area.bottom, height.toFloat())
         if (!sheet.isVisible || area.top >= area.bottom) area.setEmpty()
 
+        // As the sheet hides it goes down whole, unless there's a bar for it to go into
+        val sunk = max(sheet.top + sheet.peekHeight - height, 0)
         val bar = joinedBar
         if (bar == null) {
-            glass.setShape(area, cornerRadius)
+            if (!area.isEmpty) area.bottom += sunk
+            glass.setShape(area, cornerFor(area.height(), capsuleRadius, cornerRadius))
             return
         }
         if (area.isEmpty) {
@@ -105,13 +124,25 @@ class FloatingPanelLayout @JvmOverloads constructor(
         }
         area.left = 0f
         area.right = width.toFloat()
-        area.bottom = height + bar.capsuleHeight * (1f - bar.hiddenFraction)
-        glass.setShape(area, min(bar.capsuleHeight, area.height()) / 2f)
+        val hidden = bar.hiddenFraction
+        contentBottom = height + sunk * hidden
+        area.bottom = contentBottom + bar.capsuleHeight * (1f - hidden)
+        val barRadius = bar.capsuleHeight / 2f
+        glass.setShape(area, cornerFor(area.height(), lerp(barRadius, capsuleRadius, hidden), barRadius))
 
         getLocationInWindow(location)
         val surfaceBottom = location[1] + area.bottom
         bar.getLocationInWindow(location)
         bar.joinPanel(this, if (wasSettled) shownAlpha() else 0f, surfaceBottom - location[1])
+    }
+
+    private val View.peekHeight
+        get() = ((layoutParams as LayoutParams).behavior as? BottomSheetBehavior<*>)?.peekHeight ?: 0
+
+    /** A capsule while there's room for no more than a row, like the other bars, and a card as it grows */
+    private fun cornerFor(surfaceHeight: Float, capsuleRadius: Float, cardRadius: Float): Float {
+        val growth = ((surfaceHeight - capsuleRadius * 2f) / (capsuleRadius * 2f)).coerceIn(0f, 1f)
+        return min(surfaceHeight / 2f, lerp(capsuleRadius, cardRadius, growth))
     }
 
     /** How much of this can be seen, as screens fade in and out */
@@ -121,13 +152,10 @@ class FloatingPanelLayout @JvmOverloads constructor(
 
     override fun dispatchDraw(canvas: Canvas) {
         glass.draw(canvas)
-        if (joinedBar == null) {
-            super.dispatchDraw(canvas)
-            return
-        }
         canvas.withSave {
-            clipRect(0, 0, width, height)
             glass.clip(this)
+            // What's below is for the bar's items
+            if (joinedBar != null) clipRect(0f, 0f, width.toFloat(), contentBottom)
             super.dispatchDraw(this)
         }
     }
@@ -150,23 +178,28 @@ class FloatingPanelLayout @JvmOverloads constructor(
             }
         }
         // Stay clear of the system bars once the bottom bar is gone
-        val travel = joinedBar?.capsuleHeight ?: max(barHeight - bottomInset, 0).toFloat()
-        translationY = min(bottomBar?.translationY ?: 0f, travel)
+        barOffset = joinedBar?.run { capsuleHeight * slideFraction }
+            ?: min(bottomBar?.translationY ?: 0f, max(barHeight - bottomInset, 0).toFloat())
+        updateOffset()
     }
 
-    /** Fades and scales the panel in as [slideOffset] goes from hidden (-1) to collapsed (0) */
-    fun setReveal(slideOffset: Float) {
+    /**
+     * Brings the panel in as [slideOffset] goes from hidden (-1) to collapsed (0).
+     *
+     * @param heightAbove of a bar that sits on the panel, and has to leave the screen along with it
+     */
+    fun setReveal(slideOffset: Float, heightAbove: Int = 0) {
         if (slideOffset.isNaN()) return
-        val reveal = (1f + slideOffset).coerceIn(0f, 1f)
-        if (joinedBar != null) {
-            // The surface grows out of the bar, so only what's on it fades
-            getChildAt(0)?.alpha = min(1f, reveal * 1.5f)
-            return
-        }
-        pivotX = width / 2f
-        pivotY = height.toFloat()
-        alpha = min(1f, reveal * 1.5f)
-        scaleX = 0.94f + 0.06f * reveal
-        scaleY = scaleX
+        hiddenSheet = (-slideOffset).coerceIn(0f, 1f)
+        this.heightAbove = heightAbove
+        // The surface grows out of the bar, so only what's on it fades
+        getChildAt(0)?.alpha = if (joinedBar == null) 1f else min(1f, (1f - hiddenSheet) * 1.5f)
+        updateOffset()
+    }
+
+    /** The sheet only goes down by its own height, which leaves it above the bottom of the screen */
+    private fun updateOffset() {
+        val spaceBelow = joinedBar?.run { (height - capsuleHeight) * slideFraction } ?: (bottomSpace + heightAbove).toFloat()
+        translationY = barOffset + hiddenSheet * spaceBelow
     }
 }

@@ -447,12 +447,10 @@ open class LibraryController(
             val bottomBar = if (isSubClass) null else activityBinding?.bottomNav
             // Flow same snap rules as bottom nav
             val closerToHopperBottom = hopperOffset > maxHopperOffset / 2
-            val halfWayBottom = bottomBar?.height?.toFloat()?.div(2) ?: 0f
-            val closerToBottom = (bottomBar?.translationY ?: 0f) > halfWayBottom
             val atTop = !binding.libraryGridRecycler.recycler.canScrollVertically(-1)
             val closerToEdge =
                 if (preferences.hideBottomNavOnScroll().get() && bottomBar != null) {
-                    closerToBottom && !atTop
+                    bottomBar.isSlidOut && !atTop
                 } else {
                     closerToHopperBottom
                 }
@@ -691,6 +689,7 @@ open class LibraryController(
                         topMargin = systemInsets.top + 4.dpToPx
                     }
                     updateFilterSheetY()
+                    binding.filterBottomSheet.filterBottomSheet.updateRootPadding()
                 },
                 onLeavingController = {
                     binding.headerCard.isVisible = false

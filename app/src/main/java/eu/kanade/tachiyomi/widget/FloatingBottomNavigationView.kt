@@ -15,13 +15,16 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewOutlineProvider
 import android.view.ViewTreeObserver
+import android.view.animation.PathInterpolator
 import androidx.core.graphics.withSave
 import androidx.core.view.isVisible
 import androidx.core.view.updatePadding
 import com.google.android.material.bottomnavigation.BottomNavigationView
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.ui.main.ScrollDirection
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlin.math.max
+import kotlin.math.min
 import android.R as AR
 
 /**
@@ -81,12 +84,64 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
     val capsuleHeight get() = capsule.height()
 
     /** From 0, in its place, to 1 once it can't be seen */
-    val hiddenFraction
-        get() = when {
-            !isVisible -> 1f
-            height == 0 -> 0f
-            else -> max(modalOffset, translationY / height).coerceIn(0f, 1f)
+    val hiddenFraction get() = if (isVisible) max(modalOffset, slideFraction) else 1f
+
+    /** How far the bar went on its way out as a page is scrolled, from 0 to 1 */
+    val slideFraction get() = if (height == 0) 0f else (translationY / height).coerceIn(0f, 1f)
+
+    private val scrollDirection = ScrollDirection(SLIDE_AFTER_DISTANCE.dpToPx)
+    private var slideAnimator: ValueAnimator? = null
+    private var isSliding = false
+
+    /** Whether the bar is out of the screen, or on its way out */
+    var isSlidOut = false
+        private set
+
+    /**
+     * Hides the whole bar once a page is scrolled down, and brings it back as it's scrolled up.
+     *
+     * @param dy how far the content went, positive when going down the page
+     * @param onSlide called for each frame of the animation
+     */
+    fun onScrolled(dy: Int, onSlide: () -> Unit) {
+        when (scrollDirection.add(dy)) {
+            1 -> slide(true, onSlide)
+            -1 -> slide(false, onSlide)
         }
+    }
+
+    fun slideIn(onSlide: () -> Unit) {
+        scrollDirection.reset()
+        slide(false, onSlide)
+    }
+
+    private fun slide(out: Boolean, onSlide: () -> Unit) {
+        if (out == isSlidOut) return
+        isSlidOut = out
+        slideAnimator?.cancel()
+        slideAnimator = ValueAnimator.ofFloat(translationY, if (out) height.toFloat() else 0f).apply {
+            duration = if (out) SLIDE_OUT_DURATION else SLIDE_IN_DURATION
+            interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+            addUpdateListener {
+                isSliding = true
+                translationY = it.animatedValue as Float
+                isSliding = false
+                onSlide()
+            }
+            start()
+        }
+    }
+
+    override fun setTranslationY(translationY: Float) {
+        // Another page took over
+        if (!isSliding) {
+            slideAnimator?.cancel()
+            scrollDirection.reset()
+            isSlidOut = translationY > 0f
+        }
+        super.setTranslationY(translationY)
+        if (joinedPanels.isNotEmpty()) invalidate()
+    }
 
     private class JoinedPanel(val shownAlpha: Float, val bottom: Float)
 
@@ -236,7 +291,11 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
             // Items slide out below the surface they're on
             joinedPanels.values.filter { it.shownAlpha == 1f }.maxOfOrNull { it.bottom }
                 ?.let { clipRect(0f, -height.toFloat(), width.toFloat(), it) }
-            translate(0f, drawnOffset)
+            // On a panel, the items stay in their place and leave before it comes down over them
+            val joined = 1f - ownGlassAlpha
+            translate(0f, drawnOffset - joined * translationY)
+            val itemsAlpha = 1f - joined * min(slideFraction * 3f, 1f)
+            if (itemsAlpha < 1f) saveLayerAlpha(capsule, (itemsAlpha * 255).toInt())
             drawCapsule(this)
         }
     }
@@ -257,5 +316,11 @@ class FloatingBottomNavigationView @JvmOverloads constructor(
         // Let content next to the capsule be touched
         if (event.actionMasked == MotionEvent.ACTION_DOWN && !capsule.contains(event.x, event.y)) return false
         return super.dispatchTouchEvent(event)
+    }
+
+    private companion object {
+        const val SLIDE_AFTER_DISTANCE = 12
+        const val SLIDE_OUT_DURATION = 200L
+        const val SLIDE_IN_DURATION = 250L
     }
 }

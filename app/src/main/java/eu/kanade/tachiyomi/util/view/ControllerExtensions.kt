@@ -20,7 +20,6 @@ import androidx.annotation.MainThread
 import androidx.appcompat.widget.SearchView
 import androidx.core.content.getSystemService
 import androidx.core.graphics.ColorUtils
-import androidx.core.math.MathUtils
 import androidx.core.net.toUri
 import androidx.core.view.ScrollingView
 import androidx.core.view.WindowInsetsCompat
@@ -70,7 +69,6 @@ import eu.kanade.tachiyomi.widget.StatefulNestedScrollView
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
-import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.pow
 import kotlin.random.Random
@@ -479,20 +477,10 @@ fun Controller.scrollViewWith(
         ) {
             if (!recycler.canScrollVertically(-1)) {
                 (activity as? MainActivity)?.statusBar?.show()
-                val shortAnimationDuration = resources?.getInteger(
-                    AR.integer.config_shortAnimTime,
-                ) ?: 0
                 activityBinding?.appBar?.y = 0f
                 activityBinding?.appBar?.updateAppBarAfterY(recycler)
                 if (router.backstackSize == 1 && isInView) {
-                    activityBinding!!.bottomNav?.let {
-                        val animator = it.animate()?.translationY(0f)
-                            ?.setDuration(shortAnimationDuration.toLong())
-                        animator?.setUpdateListener {
-                            updateViewsNearBottom()
-                        }
-                        animator?.start()
-                    }
+                    activityBinding!!.bottomNav?.slideIn(updateViewsNearBottom)
                 }
                 lastY = 0f
                 if (isToolbarColor) colorToolbar(false)
@@ -503,13 +491,7 @@ fun Controller.scrollViewWith(
                 activityBinding?.bottomNav?.let { bottomNav ->
                     if (bottomNav.isVisible && isInView) {
                         if (preferences.hideBottomNavOnScroll().get()) {
-                            bottomNav.translationY += dy
-                            bottomNav.translationY = MathUtils.clamp(
-                                bottomNav.translationY,
-                                0f,
-                                bottomNav.height.toFloat(),
-                            )
-                            updateViewsNearBottom()
+                            bottomNav.onScrolled(dy, updateViewsNearBottom)
                         } else if (bottomNav.translationY != 0f) {
                             bottomNav.translationY = 0f
                             activityBinding!!.bottomView?.translationY = 0f
@@ -540,42 +522,12 @@ fun Controller.scrollViewWith(
             activity != null && activityBinding.appBar.height > 0 &&
             recycler.translationY == 0f
         ) {
-            val halfWay = activityBinding.appBar.height.toFloat() / 2
-            val shortAnimationDuration = resources?.getInteger(
-                AR.integer.config_shortAnimTime,
-            ) ?: 0
-            val closerToTop = abs(activityBinding.appBar.y) > halfWay
-            val halfWayBottom = (activityBinding.bottomNav?.height?.toFloat() ?: 0f) / 2
-            val closerToBottom = (activityBinding.bottomNav?.translationY ?: 0f) > halfWayBottom
-            val atTop = !recycler.canScrollVertically(-1)
-            val closerToEdge =
-                if (activityBinding.bottomNav?.isVisible == true &&
-                    preferences.hideBottomNavOnScroll().get()
-                ) {
-                    closerToBottom
-                } else {
-                    closerToTop
-                }
             lastY = activityBinding.appBar.snapAppBarY(this@scrollViewWith, recycler) {
                 val appBar = this.activityBinding?.appBar ?: return@snapAppBarY
                 swipeCircle?.translationY = max(
                     appBar.y,
                     -appBar.height + appBar.paddingTop.toFloat(),
                 )
-            }
-            if (activityBinding.bottomNav?.isVisible == true &&
-                isInView && preferences.hideBottomNavOnScroll().get()
-            ) {
-                activityBinding.bottomNav.let {
-                    val lastBottomY =
-                        if (closerToEdge && !atTop) it.height.toFloat() else 0f
-                    val animator = it.animate()?.translationY(lastBottomY)
-                        ?.setDuration(shortAnimationDuration.toLong())
-                    animator?.setUpdateListener {
-                        updateViewsNearBottom()
-                    }
-                    animator?.start()
-                }
             }
             val notAtTop = !atTopOfRecyclerView()
             if (notAtTop != isToolbarColor) colorToolbar(notAtTop)

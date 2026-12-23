@@ -98,13 +98,14 @@
             layout="@layout/reader_bar" />
     </eu.kanade.tachiyomi.widget.FloatingPanelLayout>
 
-    <!-- Floats above the panel, or docked to a side when vertical -->
+    <!-- Floats above the panel, or docked to a side when vertical. The negative margin lets it out of the screen along with it -->
     <FrameLayout
         android:id="@+id/nav_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="6dp"
         android:layout_marginEnd="6dp"
+        android:layout_marginBottom="-96dp"
         android:clipChildren="false"
         android:clipToPadding="false"
         android:paddingBottom="8dp"

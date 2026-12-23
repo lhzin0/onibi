@@ -81,7 +81,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     bar.root.isVisible = true
                     // The icons stay in their place as the list opens, and leave along with the panel
                     bar.root.translationY = max(-progress, 0f) * (sheetBehavior?.peekHeight ?: 0)
-                    activity.binding.readerPanel.setReveal(progress)
+                    setReveal(activity, progress)
                     setOpenFraction(activity, progress)
                     if (lastScale != 1f && scaleY != 1f) {
                         val scaleProgress = ((1f - progress) * (1f - lastScale)) + lastScale
@@ -98,9 +98,9 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     val canShowNav = (viewModel.getCurrentChapter()?.pages?.size ?: 1) > 1
                     when (state) {
                         BottomSheetBehavior.STATE_COLLAPSED, BottomSheetBehavior.STATE_EXPANDED ->
-                            activity.binding.readerPanel.setReveal(0f)
+                            setReveal(activity, 0f)
 
-                        BottomSheetBehavior.STATE_HIDDEN -> activity.binding.readerPanel.setReveal(-1f)
+                        BottomSheetBehavior.STATE_HIDDEN -> setReveal(activity, -1f)
                     }
                     bar.root.isInvisible = state == BottomSheetBehavior.STATE_HIDDEN
                     bar.chaptersButton.isSelected = state == BottomSheetBehavior.STATE_EXPANDED
@@ -243,14 +243,21 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         refreshList()
     }
 
+    private fun setReveal(activity: ReaderActivity, fraction: Float) = activity.binding.run {
+        readerPanel.setReveal(fraction, if (readerNav.pageSeekbar.isVertical) 0 else navLayout.height)
+    }
+
     /**
      * Follows the panel as it goes from hidden (-1) to closed (0) and to open (1). The seekbar leaves
      * first, into the panel, and the list then rises into the room made for it.
      */
     private fun setOpenFraction(activity: ReaderActivity, fraction: Float) {
         if (fraction.isNaN()) return
-        val shown = 1f - (abs(fraction) / SEEKBAR_LEAVES_BY).coerceIn(0f, 1f)
-        activity.binding.readerNav.root.run {
+        val nav = activity.binding.readerNav
+        // Goes down along with the panel as it hides, unless it's on a side of the screen
+        val sunk = if (nav.pageSeekbar.isVertical) 0f else max(-fraction, 0f)
+        val shown = 1f - (abs(fraction + sunk) / SEEKBAR_LEAVES_BY).coerceIn(0f, 1f)
+        nav.root.run {
             alpha = shown
             scaleX = 0.92f + 0.08f * shown
             scaleY = scaleX
