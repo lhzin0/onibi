@@ -357,8 +357,7 @@
 
                 <data
                     android:host="myanimelist-auth"
-                    android:scheme="rokku" />
-                <data android:scheme="onibi" />
+                    android:scheme="onibi" />
             </intent-filter>
         </activity>
         <activity
