@@ -331,6 +331,13 @@
     <string name="added_">Added %1$s</string>
     <string name="fetched_">Fetched %1$s</string>
     <string name="updates_last_update_info">Library checked %s</string>
+    <string name="check">Check</string>
+    <string name="try_again">Try again</string>
+    <string name="checking">Checking…</string>
+    <string name="checking_n_of_n">Checking %1$d of %2$d</string>
+    <string name="no_new_chapters_now">No new chapters · just now</string>
+    <string name="no_internet">No internet</string>
+    <string name="couldnt_check_library">Couldn\'t check the library</string>
     <string name="recents_all">All</string>
     <string name="recents_filters">Recents filters</string>
     <string name="group_by_type">Group by type</string>

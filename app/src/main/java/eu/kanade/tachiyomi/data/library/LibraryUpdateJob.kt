@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.util.storage.getUriCompat
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
 import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.isConnectedToWifi
+import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.logBackgroundJob
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
@@ -72,7 +73,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asSharedFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -224,6 +227,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 }
             } finally {
                 instance = null
+                if (checkMutableFlow.value is LibraryCheck.Running) checkMutableFlow.value = null
                 sendUpdate(null)
                 notifier.cancelProgressNotification()
             }
@@ -374,6 +378,14 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private suspend fun finishUpdates(wasStopped: Boolean = false) {
         if (!wasStopped && !isStopped) {
             extraDeferredJobs.awaitAll()
+            checkMutableFlow.value = LibraryCheck.resultOf(
+                total = mangaToUpdate.size,
+                tried = count.get(),
+                failed = failedUpdates.size,
+                newChapters = newUpdates.values.sumOf { it.size },
+                isOnline = context.isOnline(),
+                time = Date().time,
+            )
         }
         if (newUpdates.isNotEmpty()) {
             notifier.showResultNotification(newUpdates)
@@ -449,6 +461,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             var hasDownloads = false
             ensureActive()
             notifier.showProgressNotification(manga.manga, progress, mangaToUpdate.size)
+            checkMutableFlow.value = LibraryCheck.Running(progress, mangaToUpdate.size)
             val fetchDetailsToo = preferences.refreshCoversToo().get()
             val mangaUpdate = source.getMangaUpdate(
                 manga = manga.manga.copy(),
@@ -747,6 +760,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         )
         val updateFlow = updateMutableFlow.asSharedFlow()
 
+        private val checkMutableFlow = MutableStateFlow<LibraryCheck?>(null)
+
+        /** Null while there's nothing to tell, such as before the first check and after one that was stopped */
+        val checkFlow = checkMutableFlow.asStateFlow()
+
         private var runExtensionUpdatesAfter = false
 
         fun runExtensionUpdatesAfterJob() {
@@ -897,6 +915,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 .addTag(WORK_NAME_MANUAL)
                 .setInputData(inputData)
                 .build()
+            // The work may take a moment to start
+            if (target == Target.CHAPTERS) checkMutableFlow.value = LibraryCheck.Running(0, 0)
             WorkManager.getInstance(context)
                 .enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
 

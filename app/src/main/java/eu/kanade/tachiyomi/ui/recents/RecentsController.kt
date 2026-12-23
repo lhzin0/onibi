@@ -40,6 +40,7 @@ import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.data.library.LibraryCheck
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.notification.NotificationReceiver
 import eu.kanade.tachiyomi.data.notification.Notifications
@@ -397,12 +398,12 @@ class RecentsController(bundle: Bundle? = null) :
         )
         viewScope.launch {
             LibraryUpdateJob.isRunningFlow(view.context).collect {
-                binding.swipeRefresh.isRefreshing = it
+                setRefreshing(it)
             }
         }
         binding.swipeRefresh.setOnRefreshListener {
             if (!LibraryUpdateJob.isRunning(view.context)) {
-                binding.swipeRefresh.isRefreshing = true
+                setRefreshing(true)
                 snack?.dismiss()
                 snack = view.snack(MR.strings.updating_library) {
                     anchorView =
@@ -480,8 +481,13 @@ class RecentsController(bundle: Bundle? = null) :
         setPadding(binding.downloadBottomSheet.dlBottomSheet.sheetBehavior?.isHideable == true)
     }
 
+    private var isRefreshing = false
+
     fun setRefreshing(refresh: Boolean) {
-        binding.swipeRefresh.isRefreshing = refresh
+        isRefreshing = refresh
+        // The first row of the updates already tells how it's going, and this would cover it
+        binding.swipeRefresh.isRefreshing = refresh &&
+            !(presenter.viewType.isUpdates && adapter.itemCount > 0 && adapter.getItem(0) is DateItem)
     }
 
     override fun onItemMove(fromPosition: Int, toPosition: Int) { }
@@ -590,6 +596,7 @@ class RecentsController(bundle: Bundle? = null) :
         adapter.removeAllScrollableHeaders()
         adapter.updateDataSet(recents)
         adapter.onLoadMoreComplete(null)
+        setRefreshing(isRefreshing)
         if (isControllerVisible) {
             activityBinding?.appBar?.lockYPos = false
         }
@@ -775,6 +782,15 @@ class RecentsController(bundle: Bundle? = null) :
                 else -> return
             },
         )
+    }
+
+    override fun onCheckLibraryClicked() {
+        val context = activity ?: return
+        if (adapter.libraryCheck is LibraryCheck.Running) {
+            LibraryUpdateJob.stop(context)
+        } else {
+            LibraryUpdateJob.startNow(context)
+        }
     }
 
     private fun openChapter(view: View?, manga: Manga, chapter: Chapter) {

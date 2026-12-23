@@ -7,13 +7,17 @@ import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterHistory
+import eu.kanade.tachiyomi.data.library.LibraryCheck
+import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterAdapter
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
+import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.recents.RecentsPreferences
 import yokai.domain.ui.UiPreferences
@@ -37,6 +41,10 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
     var showOutline = uiPreferences.outlineOnCovers().get()
     var sortByFetched = preferences.sortFetchedTime().get()
     var lastUpdatedTime = preferences.libraryUpdateLastTimestamp().get()
+
+    /** Null when there's nothing to tell besides [lastUpdatedTime] */
+    var libraryCheck: LibraryCheck? = null
+        private set
     private var collapseGroupedUpdates = preferences.collapseGroupedUpdates().get()
     private var collapseGroupedHistory = preferences.collapseGroupedHistory().get()
     val collapseGrouped: Boolean
@@ -92,10 +100,32 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         }
         preferences.libraryUpdateLastTimestamp().changesIn(delegate.scope()) {
             lastUpdatedTime = it
-            if (viewType.isUpdates) {
-                notifyItemChanged(0)
-            }
+            showLibraryCheck()
         }
+        LibraryUpdateJob.checkFlow
+            .onEach {
+                val doneAgo = (it as? LibraryCheck.Done)?.let { check -> System.currentTimeMillis() - check.time } ?: 0L
+                libraryCheck = it.takeIf { doneAgo < DONE_SHOWN_FOR }
+                showLibraryCheck()
+                if (libraryCheck is LibraryCheck.Done) hideDoneCheck(DONE_SHOWN_FOR - doneAgo)
+            }
+            .launchIn(delegate.scope())
+    }
+
+    /** The result says "just now", so it gives way to the time of the check */
+    private fun hideDoneCheck(delayMillis: Long) {
+        val check = libraryCheck
+        delegate.scope().launch {
+            delay(delayMillis)
+            if (libraryCheck !== check) return@launch
+            libraryCheck = null
+            showLibraryCheck()
+        }
+    }
+
+    /** Without notifying of a change, which would fade the row on every step */
+    private fun showLibraryCheck() {
+        (recyclerView?.findViewHolderForAdapterPosition(0) as? DateItem.Holder)?.bindCheck()
     }
 
     fun getItemByChapterId(id: Long): RecentMangaItem? {
@@ -127,6 +157,7 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         fun markGroupAsRead(position: Int)
         fun downloadGroup(position: Int)
         fun onHeaderClicked(recentsType: Int)
+        fun onCheckLibraryClicked()
         fun alwaysExpanded(): Boolean
         fun scope(): CoroutineScope
         fun getViewType(): RecentsViewType
@@ -154,5 +185,7 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         // clear of that range and of RecyclerView.NO_ID (-1).
         const val HEADER_ID_BASE = -1000L
         const val DATE_ID_BASE = -3000L
+
+        const val DONE_SHOWN_FOR = 60_000L
     }
 }

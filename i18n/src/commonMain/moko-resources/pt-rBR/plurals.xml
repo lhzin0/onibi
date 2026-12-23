@@ -20,6 +20,10 @@
         <item quantity="many">Para %d títulos</item>
         <item quantity="other">Para %d títulos</item>
     </plurals>
+    <plurals name="x_new_chapters_now">
+        <item quantity="one">%d capítulo novo · agora</item>
+        <item quantity="other">%d capítulos novos · agora</item>
+    </plurals>
     <plurals name="x_new_chapters">
         <item quantity="one">%1$d capítulo novo</item>
         <item quantity="many">%1$d capítulos novos</item>

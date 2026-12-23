@@ -25,6 +25,10 @@
         <item quantity="other">For %d titles</item>
     </plurals>
 
+    <plurals name="x_new_chapters_now">
+        <item quantity="one">%d new chapter · just now</item>
+        <item quantity="other">%d new chapters · just now</item>
+    </plurals>
     <plurals name="x_new_chapters">
         <item quantity="one">%1$d new chapter</item>
         <item quantity="other">%1$d new chapters</item>
