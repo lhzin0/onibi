@@ -86,6 +86,7 @@ class TabbedReaderSettingsSheet(
         }
 
         binding.menu.isVisible = true
+        binding.tabs.tabMode = TabLayout.MODE_FIXED
         if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
             binding.menu.tooltipText = context.getString(MR.strings.reader_settings)
         }

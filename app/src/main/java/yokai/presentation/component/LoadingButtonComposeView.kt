@@ -35,6 +35,7 @@ class LoadingButtonComposeView @JvmOverloads constructor(
             arr.getResourceId(R.styleable.LoadingButtonComposeView_android_text, -1).takeIf { it >= 0 }?.let { resId ->
                 text = context.getString(resId)
             }
+            arr.recycle()
         }
     }
 

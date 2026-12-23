@@ -38,6 +38,7 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -87,11 +88,12 @@ fun AppearancePreview(
 }
 
 private fun PreviewColors.withAccentOf(cover: SampleCover): PreviewColors {
-    // Bright enough to be seen over the page
-    val accent = lerp(cover.light, text, 0.15f)
+    // Has to be seen over the page
+    val isLight = background.luminance() > 0.5f
+    val accent = if (isLight) lerp(cover.light, cover.dark, 0.7f) else lerp(cover.light, text, 0.15f)
     return copy(
         accent = accent,
-        onAccent = Color(0xFF2A1A05),
+        onAccent = if (isLight) Color.White else Color(0xFF2A1A05),
         selection = accent.copy(alpha = 0.3f).compositeOver(background),
     )
 }
