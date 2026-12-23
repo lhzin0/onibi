@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.ui.base.controller.FadeChangeHandler
 import eu.kanade.tachiyomi.ui.base.controller.OneWayFadeChangeHandler
 import eu.kanade.tachiyomi.ui.main.FloatingSearchInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.main.TabbedInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
@@ -818,6 +819,7 @@ val Controller.fullAppBarHeight: Int?
         (this as? FloatingSearchInterface)?.showFloatingBar() == true,
         this is TabbedInterface,
         this !is SmallToolbarInterface,
+        besideActions = this is RootSearchInterface,
     )
 
 val Controller.isControllerVisible: Boolean

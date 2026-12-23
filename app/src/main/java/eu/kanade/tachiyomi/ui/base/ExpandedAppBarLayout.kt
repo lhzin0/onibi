@@ -208,14 +208,25 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
     private fun placeBigTitle(besideActions: Boolean) {
         val bigTitleView = bigTitleView ?: return
         val bigView = bigView ?: return
-        val titleTop = if (besideActions) ((attrToolbarHeight - bigTitleView.lineHeight) / 2).coerceAtLeast(0) else 0
-        val top = if (besideActions) titleTop - attrToolbarHeight else 0
+        isTitleBesideActions = besideActions
+        val top = bigViewMargin(besideActions)
         if (bigView.marginTop == top) return
         bigView.updateLayoutParams<MarginLayoutParams> { topMargin = top }
-        bigView.updatePadding(bottom = (if (besideActions) 16 else 12).dpToPx)
-        bigTitleView.updateLayoutParams<MarginLayoutParams> { topMargin = if (besideActions) 0 else 12.dpToPx }
+        bigView.updatePadding(bottom = bigViewPadding(besideActions))
+        bigTitleView.updateLayoutParams<MarginLayoutParams> { topMargin = bigTitleMargin(besideActions) }
         bigTitleView.updatePaddingRelative(end = (if (besideActions) 104 else 12).dpToPx)
     }
+
+    private var isTitleBesideActions = false
+
+    private fun bigViewMargin(besideActions: Boolean): Int {
+        if (!besideActions) return 0
+        return ((attrToolbarHeight - (bigTitleView?.lineHeight ?: 0)) / 2).coerceAtLeast(0) - attrToolbarHeight
+    }
+
+    private fun bigViewPadding(besideActions: Boolean) = (if (besideActions) 16 else 12).dpToPx
+
+    private fun bigTitleMargin(besideActions: Boolean) = if (besideActions) 0 else 12.dpToPx
 
     /** Animates the search toolbar's card shadow in/out depending on if it's floating alone. */
     private fun animateCardShadow(showShadow: Boolean) {
@@ -294,14 +305,21 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             if (cardFrame.height == 0) 1f else MathUtils.clamp(1f - 2.5f * hidden / cardFrame.height, 0f, 1f)
     }
 
-    fun getEstimatedLayout(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean, ignoreSearch: Boolean = false): Int {
+    /** @param besideActions where the title goes on the page to measure for, which may not be the one shown yet */
+    fun getEstimatedLayout(
+        includeSearchToolbar: Boolean,
+        includeTabs: Boolean,
+        includeLargeToolbar: Boolean,
+        ignoreSearch: Boolean = false,
+        besideActions: Boolean = isTitleBesideActions,
+    ): Int {
         val hasLargeToolbar = includeLargeToolbar && useLargeToolbar && (!compactSearchMode || ignoreSearch)
         val appBarHeight = attrToolbarHeight * (if (includeSearchToolbar && hasLargeToolbar) 2 else 1)
         val widthMeasureSpec = MeasureSpec.makeMeasureSpec(resources.displayMetrics.widthPixels, MeasureSpec.AT_MOST)
         val heightMeasureSpec = MeasureSpec.makeMeasureSpec(0, MeasureSpec.UNSPECIFIED)
         bigTitleView?.measure(widthMeasureSpec, heightMeasureSpec)
         val textHeight = max(bigTitleView?.height ?: 0, bigTitleView?.measuredHeight ?: 0) +
-            (bigTitleView?.marginTop?.plus(bigView?.paddingBottom ?: 0) ?: 0) + (bigView?.marginTop ?: 0)
+            bigTitleMargin(besideActions) + bigViewPadding(besideActions) + bigViewMargin(besideActions)
         return appBarHeight + (if (hasLargeToolbar) textHeight else 0) +
             if (includeTabs) 48.dpToPx else 0
     }

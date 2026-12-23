@@ -292,11 +292,21 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         reEnableBackPressedCallBack()
     }
 
-    fun bigToolbarHeight(includeSearchToolbar: Boolean, includeTabs: Boolean, includeLargeToolbar: Boolean): Int {
+    fun bigToolbarHeight(
+        includeSearchToolbar: Boolean,
+        includeTabs: Boolean,
+        includeLargeToolbar: Boolean,
+        besideActions: Boolean,
+    ): Int {
         return if (!includeLargeToolbar || !binding.appBar.useLargeToolbar) {
             toolbarHeight + if (includeTabs) TAB_BAR_HEIGHT.dpToPx else 0
         } else {
-            binding.appBar.getEstimatedLayout(includeSearchToolbar, includeTabs, includeLargeToolbar)
+            binding.appBar.getEstimatedLayout(
+                includeSearchToolbar,
+                includeTabs,
+                includeLargeToolbar,
+                besideActions = besideActions,
+            )
         }
     }
 
