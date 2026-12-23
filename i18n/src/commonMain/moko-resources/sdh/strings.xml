@@ -22,7 +22,6 @@
     <string name="compact_grid">تۆڕی پەستێنراو</string>
     <string name="updates">نوێکارییەکان</string>
     <string name="history">تۆماری ڕابردوو</string>
-    <string name="label_recent_updates">نوێکارییەکان</string>
     <string name="local_source">مانگای ناوخۆیی</string>
     <string name="global_search">گەڕانی گشتگیر</string>
     <string name="label_global_search">گەڕانی گشتگیر</string>
@@ -165,7 +164,6 @@
     <string name="select_inverse">هەڵبژاردنی پێچەوانە</string>
     <string name="share">هاوبەشیکردن</string>
     <string name="sort">ڕیزکردن</string>
-    <string name="start">دەست پێکردن</string>
     <string name="tap_to_see_details">وردەکاری هەموو ئیرۆرەکان ببینە</string>
     <string name="undo">پەشیمان بوونەوە</string>
     <string name="unpin">لابردنی جێگیری</string>

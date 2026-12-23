@@ -30,7 +30,6 @@
     <string name="pref_update_only_started">Qism boshlanmagan</string>
     <string name="updates">Yangilanishlar</string>
     <string name="history">Tarix</string>
-    <string name="label_recent_updates">Yangilanishlar</string>
     <string name="local_source">Foydalanuvchi manbaasi</string>
     <string name="global_search">Global qidirish</string>
     <string name="label_global_search">Global qidirish</string>
@@ -215,7 +214,6 @@
     <string name="select_inverse">Teskari tanlov</string>
     <string name="share">Ulashish</string>
     <string name="sort">Saralash</string>
-    <string name="start">Boshlash</string>
     <string name="tap_to_see_details">Tafsilotlarni ko\'rish uchun bosing</string>
     <string name="undo">Bekor qilish</string>
     <string name="unpin">Bo\'shatish</string>

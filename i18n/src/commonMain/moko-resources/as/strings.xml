@@ -37,7 +37,6 @@
     <string name="chapter_not_found">অধ্যায় পোৱা নগ\'ল</string>
     <string name="local_invalid_format">অবৈধ অধ্যায় বিন্যাস</string>
     <string name="order_by">অনুসৰি সজাওক</string>
-    <string name="no_chapters_error">কোনো অধ্যায় পোৱা নগ\'ল</string>
     <string name="no_pages_found">কোনো পৃষ্ঠা পোৱা নগ\'ল</string>
     <string name="by_chapter_number">অধ্যায় নম্বৰ অনুসৰি</string>
     <string name="by_update_date">আপলোড তাৰিখ অনুসৰি</string>
@@ -87,7 +86,6 @@
     <string name="hide_missing_chapter_indicators">নোহোৱা অধ্যায়ৰ সূচক লুকুৱাওক</string>
     <string name="updates">আপডেটসমূহ</string>
     <string name="history">ইতিহাস</string>
-    <string name="label_recent_updates">আপডেটসমূহ</string>
     <string name="updates_last_update_info">পুথিভঁৰাল শেষ আপডেট: %s</string>
     <string name="clear_history_completed">ইতিহাস মচা হৈছে</string>
     <string name="clear_history_confirmation">আপুনি নিশ্চিত নেকি? সকলো ইতিহাস হেৰাই যাব।</string>
@@ -231,7 +229,6 @@
     <string name="source_unsupported">উৎস সমৰ্থিত নহয়</string>
     <string name="no_match_found">কোনো মিল পোৱা নগ\'ল</string>
     <string name="track_privately">ব্যক্তিগতভাৱে ট্ৰেক কৰক</string>
-    <string name="track_publicly">সাৰ্বজনীনভাৱে ট্ৰেক কৰক</string>
     <string name="migration">স্থানান্তৰ</string>
     <string name="latest_">শেষতম: %1$s</string>
     <string name="dont_migrate">স্থানান্তৰ নকৰিব</string>
@@ -324,7 +321,6 @@
     <string name="version">সংস্কৰণ</string>
     <string name="send_crash_report">ক্ৰেশ ৰিপৰ্ট পঠিয়াওক</string>
     <string name="helps_fix_bugs">যিকোনো বাগ ঠিক কৰাত সহায় কৰে। কোনো সংবেদনশীল তথ্য পঠিওৱা নহ\'ব</string>
-    <string name="whats_new">নতুন কি</string>
     <string name="help_translate">অনুবাদত সহায় কৰক</string>
     <string name="website">ৱেবছাইট</string>
     <string name="open_source_licenses">মুক্ত উৎস লাইচেন্স</string>
@@ -448,10 +444,8 @@
     <string name="select_inverse">বিপৰীত বাছনি কৰক</string>
     <string name="share">শ্বেয়াৰ কৰক</string>
     <string name="sort">সজাওক</string>
-    <string name="start">আৰম্ভ কৰক</string>
     <string name="stop">বন্ধ কৰক</string>
     <string name="tap_to_see_details">বিৱৰণ চাবলৈ টাপ কৰক</string>
-    <string name="tap_to_learn_more">অধিক জানিবলৈ টাপ কৰক</string>
     <string name="undo">পূৰ্ববত কৰক</string>
     <string name="unknown_error">অজ্ঞাত ত্ৰুটি</string>
     <string name="unpin">আনপিন কৰক</string>

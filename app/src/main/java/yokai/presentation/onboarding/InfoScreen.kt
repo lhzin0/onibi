@@ -1,8 +1,9 @@
 package yokai.presentation.onboarding
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -11,6 +12,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.RocketLaunch
@@ -24,13 +26,18 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import yokai.presentation.theme.Size
 import yokai.util.secondaryItemAlpha
 
@@ -84,28 +91,19 @@ fun InfoScreen(
 ) {
     Scaffold(
         bottomBar = {
-            val strokeWidth = Dp.Hairline
-            val borderColor = MaterialTheme.colorScheme.outline
             Column(
                 modifier =
                 Modifier
                     .background(MaterialTheme.colorScheme.background)
-                    .drawBehind {
-                        drawLine(
-                            borderColor,
-                            Offset(0f, 0f),
-                            Offset(size.width, 0f),
-                            strokeWidth.value,
-                        )
-                    }
                     .windowInsetsPadding(NavigationBarDefaults.windowInsets)
                     .padding(
                         horizontal = Size.medium,
                         vertical = Size.small,
                     ),
+                verticalArrangement = Arrangement.spacedBy(Size.small),
             ) {
                 Button(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier.fillMaxWidth().height(52.dp),
                     enabled = canAccept,
                     colors = ButtonDefaults.buttonColors(containerColor = tint),
                     onClick = onAcceptClick,
@@ -114,12 +112,7 @@ fun InfoScreen(
                 }
                 if (rejectText != null && onRejectClick != null) {
                     OutlinedButton(
-                        modifier = Modifier.fillMaxWidth(),
-                        border =
-                        BorderStroke(
-                            width = Size.extraExtraTiny,
-                            color = tint,
-                        ),
+                        modifier = Modifier.fillMaxWidth().height(52.dp),
                         onClick = onRejectClick,
                     ) {
                         Text(text = rejectText)
@@ -150,19 +143,34 @@ fun InfoScreen(
 
             Text(
                 text = headingText,
-                style = MaterialTheme.typography.headlineLarge,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.Bold,
             )
             Text(
                 text = subtitleText,
                 modifier = Modifier
                     .secondaryItemAlpha()
                     .padding(vertical = Size.small),
-                style = MaterialTheme.typography.titleSmall,
+                style = MaterialTheme.typography.bodyMedium,
+                letterSpacing = 0.sp,
             )
 
             content()
         }
     }
+}
+
+/** Same as the cards of the settings */
+@Composable
+fun InfoCard(content: @Composable BoxScope.() -> Unit) {
+    Box(
+        modifier = Modifier
+            .padding(vertical = Size.small)
+            .clip(RoundedCornerShape(dimensionResource(R.dimen.settings_card_corner)))
+            .fillMaxWidth()
+            .background(Color(LocalContext.current.getResourceColor(R.attr.colorSettingsCard))),
+        content = content,
+    )
 }
 
 @Preview

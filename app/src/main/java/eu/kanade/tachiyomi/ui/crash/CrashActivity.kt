@@ -7,9 +7,6 @@ import android.os.Build
 import android.os.Bundle
 import androidx.activity.compose.setContent
 import androidx.appcompat.app.AppCompatActivity
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.compose.material.icons.Icons
@@ -22,7 +19,6 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
 import dev.icerock.moko.resources.compose.stringResource
@@ -34,6 +30,7 @@ import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
+import yokai.presentation.onboarding.InfoCard
 import yokai.presentation.onboarding.InfoScreen
 import yokai.presentation.theme.Size
 import yokai.presentation.theme.YokaiTheme
@@ -72,18 +69,12 @@ class CrashActivity : AppCompatActivity() {
                         startActivity(Intent(this@CrashActivity, MainActivity::class.java))
                     },
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .padding(vertical = Size.small)
-                            .clip(MaterialTheme.shapes.small)
-                            .fillMaxSize()
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    ) {
+                    InfoCard {
                         SelectionContainer {
                             Text(
                                 text = exception.toString(),
                                 fontSize = MaterialTheme.typography.bodySmall.fontSize,
-                                modifier = Modifier.padding(all = Size.small),
+                                modifier = Modifier.padding(all = Size.medium),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }

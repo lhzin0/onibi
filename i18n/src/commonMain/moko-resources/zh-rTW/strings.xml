@@ -31,7 +31,6 @@
     <string name="add">新增</string>
     <string name="edit_categories">管理分類</string>
     <string name="move_to_categories">移至分類</string>
-    <string name="start">開始</string>
     <string name="stop">停止</string>
     <string name="pause">暫停</string>
     <string name="clear">清除</string>
@@ -70,14 +69,12 @@
     <string name="daily">每日</string>
     <string name="every_2_days">每 2 日</string>
     <string name="weekly">每週</string>
-    <string name="categories_to_include_in_global_update">自動更新的分類</string>
     <string name="all">全部</string>
     <string name="library_update_restriction">裝置限制</string>
     <string name="wifi">僅限 Wi-Fi</string>
     <string name="charging">充電時</string>
     <string name="app_theme">佈景主題</string>
     <string name="dark">深色</string>
-    <string name="amoled_black">全黑</string>
     <string name="language">語言</string>
     <string name="system_default">系統預設</string>
     <string name="default_category">預設類別</string>
@@ -91,7 +88,6 @@
     <string name="fullscreen">全螢幕</string>
     <string name="double_tap_anim_speed">輕觸兩下動畫速度</string>
     <string name="show_page_number">顯示頁碼</string>
-    <string name="true_32bit_color">32 位元色彩</string>
     <string name="use_custom_brightness">自訂亮度</string>
     <string name="use_custom_color_filter">色彩濾鏡</string>
     <string name="keep_screen_on">保持螢幕恆亮</string>
@@ -100,22 +96,16 @@
     <string name="fast">快速</string>
     <string name="rotation">螢幕方向</string>
     <string name="free">自動</string>
-    <string name="lock">鎖定</string>
     <string name="red_initial">R</string>
     <string name="green_initial">G</string>
     <string name="blue_initial">B</string>
     <string name="alpha_initial">A</string>
-    <string name="download_location">下載位置</string>
     <string name="only_download_over_wifi">僅透過 Wi-Fi 下載</string>
     <string name="remove_when_marked_as_read">刪除標示為已讀的章節</string>
-    <string name="custom_location">自訂位置</string>
     <string name="download_new_chapters">自動下載新章節</string>
-    <string name="categories_to_include_in_download">欲啟用自動下載的分類</string>
     <string name="services">服務</string>
-    <string name="backup">備份</string>
     <string name="create_backup">建立備份</string>
     <string name="restore_backup">還原備份</string>
-    <string name="backup_location">備份位置</string>
     <string name="backup_frequency">備份頻率</string>
     <string name="backup_created">已建立備份</string>
     <string name="restore_completed">還原成功</string>
@@ -143,7 +133,6 @@
     <string name="searching_for_updates">正在檢查更新…</string>
     <string name="download_complete">下載完成</string>
     <string name="download_error">下載失敗</string>
-    <string name="update_available">可用的更新</string>
     <string name="no_wifi_connection">沒有可用的 Wi-Fi 連線</string>
     <string name="no_network_connection">尚未連接至網路</string>
     <string name="download_paused">下載已暫停</string>
@@ -215,7 +204,6 @@
     <string name="must_be_in_library_to_edit">想要編輯的漫畫系列必須收藏在「我的收藏」中</string>
     <string name="select_backup_file">選擇備份檔案</string>
     <string name="cover_of_image">漫畫封面</string>
-    <string name="search_filters">篩選器</string>
     <string name="custom_range">下載自訂範圍</string>
     <string name="all_chapters">下載全部</string>
     <string name="all_unread_chapters">下載未讀</string>
@@ -225,7 +213,6 @@
     <string name="updates_covers_genres_desc">更新漫畫封面、類型、簡介及狀態</string>
     <string name="migrate">遷移</string>
     <string name="failed_to_update_cover">封面更新失敗</string>
-    <string name="library_update_restriction_summary">僅在符合條件時更新</string>
     <string name="category_with_name_exists">已有名稱相同的分類！</string>
     <string name="page_">第 %1$d 頁</string>
     <string name="next_chapter_not_found">找不到下一章</string>
@@ -279,7 +266,6 @@
     <string name="check_site_in_web">在 WebView 中檢查網站</string>
     <string name="obsolete">過舊</string>
     <string name="obsolete_extension_message">這個擴充套件已無法使用。</string>
-    <string name="reduces_banding_impacts_performance">減緩色調分離，但可能拖累效能</string>
     <string name="skip_filtered_chapters">略過已篩選的章節</string>
     <string name="continuous_vertical">垂直連貫</string>
     <string name="paged">單頁式</string>
@@ -338,23 +324,17 @@
     <string name="manhwa">韓漫</string>
     <string name="started_reading_date">開始閱讀日期</string>
     <string name="finished_reading_date">閱讀完畢日期</string>
-    <string name="myanimelist_relogin">請重新登入 MAL</string>
     <string name="search_settings">搜尋設定</string>
     <string name="locale">在地化</string>
     <string name="automatic_backups">自動備份</string>
     <string name="invalid_backup_file">無效的備份檔</string>
-    <string name="invalid_backup_file_type">無效的備份檔格式：%1$s
-\n副檔名應為 .proto.gz 或 .json。</string>
-    <string name="backup_has_no_manga">此備份不含任何漫畫項目。</string>
     <string name="restore_missing_sources">遺失來源：</string>
     <string name="restore_missing_trackers">尚未登入至歷程平台：</string>
     <string name="restoring_backup_canceled">已取消還原</string>
     <string name="restore_duration">%02d 分 %02d 秒</string>
-    <string name="no_chapters_error">沒有章節</string>
     <string name="badges">標籤</string>
     <string name="last_used">最近使用</string>
     <string name="nsfw_short">18+</string>
-    <string name="unofficial">非官方</string>
     <string name="may_contain_nsfw">可能包含未滿十八歲之人不宜觀賞的內容</string>
     <string name="next_page">下一頁</string>
     <string name="previous_page">上一頁</string>
@@ -371,7 +351,6 @@
     <string name="source_migration_guide">來源遷移說明</string>
     <string name="nsfw_sources">未滿十八歲之人不宜瀏覽的來源</string>
     <string name="does_not_prevent_unofficial_nsfw">即使啟用監護限制，還是可能有漏網之魚。使用者仍可藉由非官方或未正確標幟的擴充套件在本應用程式中瀏覽未滿十八歲之人不宜觀賞的內容。</string>
-    <string name="whats_new">更新日誌</string>
     <string name="file_picker_error">找不到檔案選擇器</string>
     <string name="open_log">檢視記錄檔</string>
     <string name="backup_and_restore">備份與還原</string>
@@ -415,12 +394,7 @@
     <string name="select_sources">選擇來源</string>
     <string name="set_as_default">設定為預設</string>
     <string name="custom_manga_info">自訂漫畫資訊</string>
-    <string name="oldest_first">最舊到最新</string>
-    <string name="newest_first">最新到最舊</string>
-    <string name="sort_by_chapter_number">依編號排序</string>
-    <string name="sort_by_source_s_order">依來源排序</string>
     <string name="hide_chapter_titles">隱藏標題</string>
-    <string name="show_read_chapters">顯示已讀章節</string>
     <string name="show_unread_chapters">顯示未讀章節</string>
     <string name="show_downloaded_chapters">顯示已下載</string>
     <string name="show_bookmarked_chapters">顯示已加入書籤</string>
@@ -546,7 +520,6 @@
 \n
 \n你仍欲繼續嗎？</string>
     <string name="tap_to_see_details">輕觸以檢視詳細資訊</string>
-    <string name="tap_to_learn_more">瞭解詳情</string>
     <string name="cover_only_grid">純封面格狀</string>
     <string name="notification_update_error">%1$d 項更新失敗</string>
     <string name="notification_update_skipped">已略過 %1$d 項更新</string>
@@ -590,7 +563,6 @@
     <string name="uniform_grid_covers">統一格狀封面</string>
     <string name="can_be_found_in_library_filters">也可以在展開書櫃篩選器找到</string>
     <string name="use_staggered_grid">使用交錯格狀</string>
-    <string name="pref_update_only_completely_read_summary">只在所有章節都已讀完後，才進行系列更新</string>
     <string name="chapter_x_of_y">%1$d/%2$d</string>
     <string name="release_page">發佈頁面</string>
     <string name="your_library">你的書櫃</string>
@@ -601,14 +573,12 @@
     <string name="backup_info">強烈建議啟用自動備份，並在他處保留副本。</string>
     <string name="pref_manage_notifications">管理通知設定</string>
     <string name="battery_not_low">電量充足時</string>
-    <string name="faq_and_guides">常見問題與指南</string>
     <string name="secure_screen_summary">在切換應用程式時隱藏預覽，並禁止擷取螢幕畫面。</string>
     <string name="pref_hide_threshold">捲動時隱藏選單的靈敏度</string>
     <string name="pref_highest">最高</string>
     <string name="pref_high">高</string>
     <string name="pref_low">低</string>
     <string name="pref_lowest">最低</string>
-    <string name="download_notifier_split_failed">無法分割下載的圖片</string>
     <string name="split_tall_images">分割過高的圖片</string>
     <string name="split_tall_images_summary">用以改善閱讀器效能</string>
     <string name="download_notifier_split_page_not_found">分割時找不到第 %d 頁</string>
@@ -712,8 +682,6 @@
     <string name="set_first_page_as_cover">將第一頁設置為封面</string>
     <string name="_must_be_enabled_first">%1$s必須先啟用</string>
     <string name="could_not_install_extension">無法安裝擴充套件</string>
-    <string name="switch_to_single">切換到單頁</string>
-    <string name="switch_to_double">切換到雙頁</string>
     <string name="automatic_can_still_switch">使用自動頁面佈局時，您仍然可以在閱讀時在佈局之間切換，而不會覆蓋此設置</string>
     <string name="some_extensions_may_prompt">一些擴充套件可能仍然需要先安裝。</string>
     <string name="extensions_updated">擴充套件已更新</string>
@@ -739,13 +707,11 @@
     <string name="dont_migrate">不要遷移</string>
     <string name="no_chapters_found_for_migration">無可用章節，該漫畫系列無法進行資料遷移</string>
     <string name="a_brighter_you">更明亮的你（動態）</string>
-    <string name="classic_blue">經典藍</string>
     <string name="spring_blossom">春暖花開</string>
     <string name="teal_ocean">青色海洋</string>
     <string name="a_calmer_you">更平靜的你（動態）</string>
     <string name="default_behavior">默認行為</string>
     <string name="no_alternatives_found">沒有找到替代品</string>
-    <string name="hot_pink">熱情的粉色</string>
     <string name="flat_lime">淡灰</string>
     <string name="update_tracking_after_reading">在閱讀後更新追蹤</string>
     <string name="reset_tags">重置標籤</string>
@@ -800,7 +766,6 @@
     <string name="use_last_saved_migration_preferences">使用上次保存的遷移前偏好設定和來源進行大量遷移</string>
     <string name="you_can_migrate_in_library">你也可以透過選擇「我的收藏」中的漫畫來進行資料遷移</string>
     <string name="whats_new_this_release">本次版本更新內容</string>
-    <string name="helpful_translation_links">有用的翻譯連結</string>
     <string name="username_must_not_be_blank">使用者名稱和密碼不能空白</string>
     <string name="remove_downloads">移除下載</string>
     <string name="manage_whats_downloading">管理正在下載的項目</string>
@@ -820,7 +785,6 @@
     <string name="vertically">縱向</string>
     <string name="both_axes">兩個軸</string>
     <string name="cutout_ignore">忽略切割區域</string>
-    <string name="cutout_behavior_only_applies">切割區域行為僅適用於特定縮放類型的直向模式</string>
     <string name="volume_">卷%1$d</string>
     <string name="season_">季%1$d</string>
     <string name="pressing_back_to_start">按下返回鈕返回起始頁面</string>
@@ -866,10 +830,8 @@
     <string name="show_">顯示%1$s</string>
     <string name="must_view_details_before_migration">必須查看此項目的詳細資訊頁面才能遷移</string>
     <string name="by_default_side_nav_info">預設情況下，在橫向模式下使用側邊導航欄，而在較大的平板電腦上則始終顯示</string>
-    <string name="follow_system_theme">跟隨系統主題</string>
     <string name="hides_on_scroll">滾動時隱藏</string>
     <string name="back_to_start">返回起始頁面</string>
-    <string name="not_logged_into_">未登入 %1$s</string>
     <string name="check_for_beta_releases">檢查 Beta 版本</string>
     <string name="try_new_features">嘗試尚未正式發布的新功能，Beta 版本可能不穩定，僅供使用者提供開發者回饋意見。</string>
     <string name="warning_unenroll_from_beta">回到之前的正式版本可能會造成問題，需要清除應用程式資料。</string>
@@ -935,7 +897,6 @@
     <string name="sort_and_filter">排序和篩選</string>
     <string name="tag">標籤</string>
     <string name="use_default">使用默認</string>
-    <string name="view_all">查看全部</string>
     <string name="by_series">依系列</string>
     <string name="by_week">依週別</string>
     <string name="by_day">依天</string>
@@ -971,7 +932,6 @@
     <string name="refresh">刷新</string>
     <string name="ext_installer_packageinstaller">預設</string>
     <string name="not_selected">未選中</string>
-    <string name="label_recent_updates">更新</string>
     <string name="onboarding_storage_info">選擇供 %1$s 存放下載的章節、備份檔等內容的資料夾 \n \n建議使用專屬的資料夾 \n \n選擇的資料夾：%2$s</string>
     <string name="onboarding_storage_action_select">選擇資料夾</string>
     <string name="onboarding_storage_help_action">儲存空間指南</string>
@@ -1007,7 +967,6 @@
     <string name="pref_double_tap_zoom">輕觸兩下以縮放</string>
     <string name="considering">考慮中</string>
     <string name="track_privately">私人追蹤</string>
-    <string name="track_publicly">公開追蹤</string>
     <string name="legacy_theme">傳統</string>
     <string name="palette_style_monochrome">單色</string>
     <string name="render_description_images">在漫畫描述中顯示圖片</string>

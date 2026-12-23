@@ -56,7 +56,6 @@
     <string name="chapter_not_found">அத்தியாயம் காணப்படவில்லை</string>
     <string name="local_invalid_format">தவறான அத்தியாயம் வடிவம்</string>
     <string name="order_by">வழங்கியவர்</string>
-    <string name="no_chapters_error">அத்தியாயங்கள் எதுவும் கிடைக்கவில்லை</string>
     <string name="no_pages_found">பக்கங்கள் எதுவும் கிடைக்கவில்லை</string>
     <string name="remove_all_downloads">அனைத்து பதிவிறக்கங்களையும் அகற்றலாமா?</string>
     <string name="no_chapters_to_delete">நீக்குவதற்கு அத்தியாயங்கள் இல்லை</string>
@@ -124,7 +123,6 @@
     <string name="hide_missing_chapter_indicators">காணாமல் போன அத்தியாயம் குறிகாட்டிகளை மறைக்கவும்</string>
     <string name="updates">புதுப்பிப்புகள்</string>
     <string name="history">வரலாறு</string>
-    <string name="label_recent_updates">புதுப்பிப்புகள்</string>
     <string name="updates_last_update_info">கடைசியாக புதுப்பிக்கப்பட்டது: %s</string>
     <string name="clear_history_completed">வரலாறு நீக்கப்பட்டது</string>
     <string name="clear_history_confirmation">நீங்கள் உறுதியாக இருக்கிறீர்களா? எல்லா வரலாற்றும் இழக்கப்படும்.</string>
@@ -269,7 +267,6 @@
     <string name="source_unsupported">சான்று ஆதரிக்கப்படவில்லை</string>
     <string name="no_match_found">போட்டி எதுவும் கிடைக்கவில்லை</string>
     <string name="track_privately">தனிப்பட்ட முறையில் கண்காணிக்கவும்</string>
-    <string name="track_publicly">பகிரங்கமாக கண்காணிக்கவும்</string>
     <string name="migration">குடிபெயர்வு</string>
     <string name="latest_">சமீபத்திய: %1$s</string>
     <string name="dont_migrate">குடியேற வேண்டாம்</string>
@@ -362,7 +359,6 @@
     <string name="version">பதிப்பு</string>
     <string name="send_crash_report">செயலிழப்பு அறிக்கைகளை அனுப்பவும்</string>
     <string name="helps_fix_bugs">எந்த பிழைகளையும் சரிசெய்ய உதவுகிறது. முக்கியமான தரவு எதுவும் அனுப்பப்படாது</string>
-    <string name="whats_new">புதியது என்ன</string>
     <string name="help_translate">மொழிபெயர்க்க உதவுங்கள்</string>
     <string name="website">வலைத்தளம்</string>
     <string name="open_source_licenses">திறந்த மூல உரிமங்கள்</string>
@@ -487,10 +483,8 @@
     <string name="select_inverse">தலைகீழ் தேர்ந்தெடுக்கவும்</string>
     <string name="share">பங்கு</string>
     <string name="sort">வரிசைப்படுத்து</string>
-    <string name="start">தொடங்கு</string>
     <string name="stop">நிறுத்து</string>
     <string name="tap_to_see_details">விவரங்களைக் காண தட்டவும்</string>
-    <string name="tap_to_learn_more">மேலும் அறிய தட்டவும்</string>
     <string name="undo">செயல்தவிர்</string>
     <string name="unknown_error">தெரியாத பிழை</string>
     <string name="unpin">மூள்நீக்கு</string>

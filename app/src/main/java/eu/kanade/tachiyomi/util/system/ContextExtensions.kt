@@ -35,7 +35,6 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import co.touchlab.kermit.Logger
-import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.App
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -195,15 +194,6 @@ fun Context.extensionIntentForText(text: String): Intent? {
 
 fun Context.isLandscape(): Boolean {
     return resources.configuration?.orientation == Configuration.ORIENTATION_LANDSCAPE
-}
-
-/**
- * Gets document size of provided [Uri]
- *
- * @return document size of [uri] or null if size can't be obtained
- */
-fun Context.getUriSize(uri: Uri): Long? {
-    return UniFile.fromUri(this, uri)!!.length().takeIf { it >= 0 }
 }
 
 /**
@@ -393,21 +383,12 @@ fun Context.isInNightMode(): Boolean {
     return currentNightMode == Configuration.UI_MODE_NIGHT_YES
 }
 
-fun Context.appDelegateNightMode(): Int {
-    return if (isInNightMode()) {
-        AppCompatDelegate.MODE_NIGHT_YES
-    } else {
-        AppCompatDelegate.MODE_NIGHT_NO
-    }
-}
-
 fun Context.isOnline(): Boolean {
     val networkCapabilities = connectivityManager.activeNetwork ?: return false
     val actNw = connectivityManager.getNetworkCapabilities(networkCapabilities) ?: return false
     val maxTransport = when {
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1 -> NetworkCapabilities.TRANSPORT_LOWPAN
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.O -> NetworkCapabilities.TRANSPORT_WIFI_AWARE
-        else -> NetworkCapabilities.TRANSPORT_VPN
+        else -> NetworkCapabilities.TRANSPORT_WIFI_AWARE
     }
     return (NetworkCapabilities.TRANSPORT_CELLULAR..maxTransport).any(actNw::hasTransport)
 }
@@ -480,11 +461,7 @@ val Context.systemLangContext: Context
         val systemLocale = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             getSystemService<LocaleManager>()?.systemLocales?.get(0)
         } else {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) {
-                Resources.getSystem().configuration.locales.get(0)
-            } else {
-                return this
-            } ?: Locale.getDefault()
+            Resources.getSystem().configuration.locales.get(0) ?: Locale.getDefault()
         }
         configuration.setLocale(systemLocale)
         return createConfigurationContext(configuration)

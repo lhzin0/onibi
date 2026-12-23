@@ -37,7 +37,6 @@
     <string name="chapter_not_found">Раздзел не знойдзены</string>
     <string name="local_invalid_format">Недапушчальны фармат раздзела</string>
     <string name="order_by">Сартаваць па</string>
-    <string name="no_chapters_error">Раздзелы не знойдзены</string>
     <string name="no_pages_found">Старонкі не знойдзены</string>
     <string name="by_chapter_number">Па нумары раздзела</string>
     <string name="by_update_date">Па даце запампоўкі</string>
@@ -87,7 +86,6 @@
     <string name="hide_missing_chapter_indicators">Схаваць індыкатары адсутных раздзелаў</string>
     <string name="updates">Новае</string>
     <string name="history">Гісторыя</string>
-    <string name="label_recent_updates">Новае</string>
     <string name="updates_last_update_info">Апошняе абноўленне: %s</string>
     <string name="clear_history_completed">Гісторыя выдалена</string>
     <string name="clear_history_confirmation">Вы ўпэўнены? Уся гісторыя будзе выдалена.</string>
@@ -230,7 +228,6 @@
     <string name="source_unsupported">Крыніца не падтрымліваецца</string>
     <string name="no_match_found">Супадзенняў не знойдзена</string>
     <string name="track_privately">Адсочваць прыватна</string>
-    <string name="track_publicly">Адсочваць публічна</string>
     <string name="migration">Міграцыя</string>
     <string name="latest_">Апошні: %1$s</string>
     <string name="dont_migrate">Не міграваць</string>
@@ -321,7 +318,6 @@
     <string name="version">Версія</string>
     <string name="send_crash_report">Адпраўляць справаздачы пра збоі</string>
     <string name="helps_fix_bugs">Дапамагае выпраўляць памылкі. Ніякія асабістыя даныя не будуць адпраўлены</string>
-    <string name="whats_new">Што новага</string>
     <string name="help_translate">Дапамагчы з перакладам</string>
     <string name="website">Сайт</string>
     <string name="open_source_licenses">Ліцэнзіі адкрытага кода</string>
@@ -444,10 +440,8 @@
     <string name="select_inverse">Інвертаваць выбар</string>
     <string name="share">Падзяліцца</string>
     <string name="sort">Сартаваць</string>
-    <string name="start">Пачаць</string>
     <string name="stop">Спыніць</string>
     <string name="tap_to_see_details">Націсніце для падрабязнасцей</string>
-    <string name="tap_to_learn_more">Націсніце, каб даведацца больш</string>
     <string name="undo">Адмяніць</string>
     <string name="unknown_error">Невядомая памылка</string>
     <string name="unpin">Адмацаваць</string>

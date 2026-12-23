@@ -170,7 +170,6 @@ import yokai.presentation.settings.screen.about.awaitNewUpdateDialog
 import yokai.presentation.theme.YokaiTheme
 import yokai.util.lang.getString
 import kotlin.collections.set
-import kotlin.coroutines.resume
 import kotlin.math.abs
 import kotlin.math.min
 import kotlin.math.roundToLong
@@ -551,11 +550,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
             val didMigration = Migrator.awaitAndRelease()
 
-            if (didMigration) {
-                if (!BuildConfig.DEBUG) {
-                    content.post {
-                        whatsNewSheet().show()
-                    }
+            // There's nothing new to someone who has just installed the app
+            if (didMigration && !BuildConfig.DEBUG && basePreferences.hasShownOnboarding().get()) {
+                content.post {
+                    whatsNewSheet().show()
                 }
             }
         }
@@ -1186,13 +1184,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         lifecycleScope.launch { dialogHostState.awaitNewUpdateDialog(data) }
     }
 
-    fun showComposeDialog(content: @Composable (dismiss: () -> Unit) -> Unit) {
-        attachDialogHost()
-        lifecycleScope.launch {
-            dialogHostState.dialog<Unit> { cont -> content { cont.resume(Unit) } }
-        }
-    }
-
     private fun checkForAppUpdates() {
         if (isUpdaterEnabled && router.backstack.lastOrNull()?.controller !is AboutController) {
             lifecycleScope.launchIO {
@@ -1465,10 +1456,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private fun goToStartingTab() {
         nav.selectedItemId = startingTab()
-    }
-
-    fun goToTab(@IdRes id: Int) {
-        nav.selectedItemId = id
     }
 
     private fun setRoot(controller: Controller, id: Int) {

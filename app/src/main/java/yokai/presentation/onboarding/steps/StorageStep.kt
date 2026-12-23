@@ -6,9 +6,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Button
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -19,7 +19,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.toast
 import kotlinx.coroutines.flow.collectLatest
 import uy.kohesive.injekt.injectLazy
@@ -28,7 +27,7 @@ import yokai.i18n.MR
 import yokai.presentation.component.preference.storageLocationText
 import yokai.presentation.settings.screen.data.storageLocationPicker
 import yokai.presentation.theme.Size
-import yokai.util.lang.getString
+import yokai.util.secondaryItemAlpha
 
 internal class StorageStep : OnboardingStep {
 
@@ -56,6 +55,7 @@ internal class StorageStep : OnboardingStep {
                     stringResource(MR.strings.app_name),
                     storageLocationText(storagePref.baseStorageDirectory()),
                 ),
+                style = MaterialTheme.typography.bodyMedium,
             )
 
             Button(
@@ -71,13 +71,12 @@ internal class StorageStep : OnboardingStep {
                 Text(stringResource(MR.strings.onboarding_storage_action_select))
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = Size.small),
-                color = MaterialTheme.colorScheme.onPrimaryContainer,
+            Text(
+                text = stringResource(MR.strings.onboarding_storage_help_info),
+                style = MaterialTheme.typography.bodyMedium,
+                modifier = Modifier.secondaryItemAlpha().padding(top = Size.small),
             )
-
-            Text(stringResource(MR.strings.onboarding_storage_help_info))
-            Button(
+            TextButton(
                 modifier = Modifier.fillMaxWidth(),
                 onClick = {
                     handler.openUri(

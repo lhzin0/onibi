@@ -22,7 +22,6 @@
     <string name="pref_update_only_non_completed">ቀጣይ ማንጋን ብቻ ያዘምኑ</string>
     <string name="updates">ዝመናዎች</string>
     <string name="history">ታሪክ</string>
-    <string name="label_recent_updates">ዝመናዎች</string>
     <string name="global_search">ዓለም አቀፍ ፍለጋ</string>
     <string name="label_global_search">ዓለም አቀፍ ፍለጋ</string>
     <string name="sources">ምንጮች</string>
@@ -193,7 +192,6 @@
     <string name="select_inverse">ተገላቢጦሽ ምረጥ</string>
     <string name="share">ሼር</string>
     <string name="sort">ደርድር</string>
-    <string name="start">ይጀምሩ</string>
     <string name="undo">ቀልብስ</string>
     <string name="unpin">ይንቀሉ</string>
     <string name="view_chapters">ምዕራፎችን ይመልከቱ</string>

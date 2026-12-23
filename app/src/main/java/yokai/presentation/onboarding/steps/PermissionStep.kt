@@ -34,6 +34,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
 import yokai.i18n.MR
 import yokai.presentation.component.Gap
+import yokai.presentation.settings.appearance.SettingTitle
 import yokai.presentation.theme.Size
 
 internal class PermissionStep : OnboardingStep {
@@ -51,15 +52,7 @@ internal class PermissionStep : OnboardingStep {
 
         LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
             installGranted =
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    context.packageManager.canRequestPackageInstalls()
-                } else {
-                    @Suppress("DEPRECATION")
-                    Settings.Secure.getInt(
-                        context.contentResolver,
-                        Settings.Secure.INSTALL_NON_MARKET_APPS,
-                    ) != 0
-                } || context.isShizukuInstalled
+                context.packageManager.canRequestPackageInstalls() || context.isShizukuInstalled
             notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
                     PackageManager.PERMISSION_GRANTED
@@ -81,12 +74,8 @@ internal class PermissionStep : OnboardingStep {
                 granted = installGranted,
                 onButtonClick = {
                     val intent =
-                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                            Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
-                                data = Uri.parse("package:${context.packageName}")
-                            }
-                        } else {
-                            Intent(Settings.ACTION_SECURITY_SETTINGS)
+                        Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES).apply {
+                            data = Uri.parse("package:${context.packageName}")
                         }
                     context.startActivity(intent)
                 },
@@ -137,7 +126,8 @@ internal class PermissionStep : OnboardingStep {
     ) {
         Text(
             text = text,
-            style = MaterialTheme.typography.titleLarge,
+            style = MaterialTheme.typography.titleSmall,
+            color = MaterialTheme.colorScheme.primary,
             modifier = modifier.padding(horizontal = Size.medium),
         )
     }
@@ -152,7 +142,7 @@ internal class PermissionStep : OnboardingStep {
     ) {
         ListItem(
             modifier = modifier,
-            headlineContent = { Text(text = title) },
+            headlineContent = { SettingTitle(title) },
             supportingContent = { Text(text = subtitle) },
             trailingContent = {
                 OutlinedButton(

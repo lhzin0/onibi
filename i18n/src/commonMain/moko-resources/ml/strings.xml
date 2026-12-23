@@ -50,7 +50,6 @@
     <string name="compact_grid">കോംപാക്റ്റ് ഗ്രിഡ്</string>
     <string name="updates">അപ്ഡേറ്റുകൾ</string>
     <string name="history">ചരിത്രം</string>
-    <string name="label_recent_updates">അപ്ഡേറ്റുകൾ</string>
     <string name="local_source">ലോക്കൽ സോഴ്സ്</string>
     <string name="global_search">ആഗോള തിരയൽ</string>
     <string name="label_global_search">ആഗോള തിരയൽ</string>
@@ -153,7 +152,6 @@
     <string name="select_inverse">വിപരീതം തിരഞ്ഞെടുക്കുക</string>
     <string name="share">പങ്കിടുക</string>
     <string name="sort">സോർട്</string>
-    <string name="start">ആരംഭിക്കുക</string>
     <string name="stop">നിർത്തുക</string>
     <string name="tap_to_see_details">വിശദാംശങ്ങൾ കാണാൻ തട്ടുക</string>
     <string name="undo">അൻഡൂ</string>

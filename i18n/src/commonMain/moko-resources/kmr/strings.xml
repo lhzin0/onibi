@@ -49,7 +49,6 @@
     <string name="pref_update_only_in_release_period">Dema weşana nû pêşbînî bike</string>
     <string name="updates">Beşên Nû</string>
     <string name="history">Dîrok</string>
-    <string name="label_recent_updates">Beşên Nû</string>
     <string name="local_source">Çavkanîya heremî</string>
     <string name="global_search">Gera giştî</string>
     <string name="label_global_search">Gera giştî</string>
@@ -156,7 +155,6 @@
     <string name="select_inverse">Bijartinê berevajî bike</string>
     <string name="share">Parve bike</string>
     <string name="sort">Rêz bike</string>
-    <string name="start">Destpê bike</string>
     <string name="tap_to_see_details">Ji bo hûrgulîyan bitikîne</string>
     <string name="undo">Vegerîne</string>
     <string name="unpin">Bicebînê rake</string>

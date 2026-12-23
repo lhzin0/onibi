@@ -2,10 +2,6 @@ package yokai.presentation.onboarding
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.RocketLaunch
 import androidx.compose.material3.MaterialTheme
@@ -15,19 +11,14 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
 import dev.icerock.moko.resources.compose.stringResource
-import eu.kanade.tachiyomi.R
 import soup.compose.material.motion.animation.materialSharedAxisX
 import soup.compose.material.motion.animation.rememberSlideDistance
 import yokai.i18n.MR
 import yokai.presentation.onboarding.steps.PermissionStep
 import yokai.presentation.onboarding.steps.StorageStep
 import yokai.presentation.onboarding.steps.ThemeStep
-import yokai.presentation.theme.Size
-import yokai.util.lang.getString
 
 @Composable
 fun OnboardingScreen(
@@ -68,13 +59,7 @@ fun OnboardingScreen(
             }
         },
     ) {
-        Box(
-            modifier = Modifier
-                .padding(vertical = Size.small)
-                .clip(MaterialTheme.shapes.small)
-                .fillMaxSize()
-                .background(MaterialTheme.colorScheme.surfaceVariant),
-        ) {
+        InfoCard {
             AnimatedContent(
                 targetState = currentStep,
                 transitionSpec = {

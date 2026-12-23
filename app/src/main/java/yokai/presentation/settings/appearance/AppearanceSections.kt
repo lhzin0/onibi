@@ -3,7 +3,6 @@ package yokai.presentation.settings.appearance
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,11 +60,12 @@ import yokai.presentation.theme.seedOfHue
  * How the app looks, and what decides most of it.
  *
  * @param onThemeChanged called once another theme has to be put to use
+ * @param onCustomColorClick leaves the theme with a colour of one's own out when null
  */
 @Composable
 fun ThemeSection(
     onThemeChanged: () -> Unit,
-    onCustomColorClick: () -> Unit,
+    onCustomColorClick: (() -> Unit)?,
     preferences: PreferencesHelper = Injekt.get(),
     uiPreferences: UiPreferences = Injekt.get(),
 ) {
@@ -107,7 +107,7 @@ private fun ThemeRow(
     isDark: Boolean,
     preferences: PreferencesHelper,
     onSelect: (Themes) -> Unit,
-    onCustomColorClick: () -> Unit,
+    onCustomColorClick: (() -> Unit)?,
 ) {
     val context = LocalContext.current
     val selected by (if (isDark) preferences.darkTheme() else preferences.lightTheme()).collectAsState()
@@ -117,6 +117,7 @@ private fun ThemeRow(
         val isDynamicAvailable = DynamicColors.isDynamicColorAvailable()
         (listOf(Themes.CUSTOM) + (Themes.entries - Themes.CUSTOM))
             .filter { (it.isDarkTheme == isDark || it.followsSystem) && (!it.isDynamic || isDynamicAvailable) }
+            .filter { it != Themes.CUSTOM || onCustomColorClick != null }
     }
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (themes.indexOf(selected) - 2).coerceAtLeast(0))
     LazyRow(
@@ -134,7 +135,7 @@ private fun ThemeRow(
                     .selectable(isSelected, role = Role.RadioButton) {
                         // It can still be changed once it's in use
                         when {
-                            theme == Themes.CUSTOM -> onCustomColorClick()
+                            theme == Themes.CUSTOM -> onCustomColorClick?.invoke()
                             !isSelected -> onSelect(theme)
                         }
                     }

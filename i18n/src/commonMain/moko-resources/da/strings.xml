@@ -31,7 +31,6 @@
     <string name="pref_update_only_in_release_period">Uden for forventet udgivelsesperiode</string>
     <string name="updates">Opdateringer</string>
     <string name="history">Historik</string>
-    <string name="label_recent_updates">Opdateringer</string>
     <string name="local_source">Lokale manga</string>
     <string name="global_search">Global søgning</string>
     <string name="label_global_search">Global søgning</string>
