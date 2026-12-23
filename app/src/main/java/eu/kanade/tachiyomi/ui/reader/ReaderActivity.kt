@@ -679,7 +679,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 } else {
                     viewer is R2LPagerViewer
                 }
-            root.isCapsule = vertical
             leftPageText.isVisible = vertical
             rightPageText.isVisible = vertical
             pageSeekbar.thumbText = if (vertical) {
@@ -720,11 +719,11 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 height = ViewGroup.LayoutParams.WRAP_CONTENT
                 if (hingeGapSize > 0) {
                     width = (binding.root.width - hingeGapSize) / 2
-                    gravity = Gravity.BOTTOM or Gravity.CENTER_HORIZONTAL
+                    gravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                     anchorGravity = Gravity.TOP or Gravity.CENTER_HORIZONTAL
                 } else {
                     width = ViewGroup.LayoutParams.MATCH_PARENT
-                    gravity = Gravity.BOTTOM
+                    gravity = Gravity.TOP
                     anchorGravity = Gravity.TOP
                 }
             }
@@ -732,13 +731,12 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         if (vertical) {
             binding.readerNav.root.updatePaddingRelative(2.dpToPx, 12.dpToPx, 2.dpToPx, 12.dpToPx)
         } else {
-            binding.readerNav.root.updatePaddingRelative(10.dpToPx, 10.dpToPx, 10.dpToPx, 0)
+            binding.readerNav.root.updatePaddingRelative(8.dpToPx, 4.dpToPx, 8.dpToPx, 4.dpToPx)
         }
         binding.readerNav.root.updateLayoutParams<FrameLayout.LayoutParams> {
             width = if (vertical) FrameLayout.LayoutParams.WRAP_CONTENT else FrameLayout.LayoutParams.MATCH_PARENT
             if (!vertical) height = FrameLayout.LayoutParams.WRAP_CONTENT
         }
-        updatePanelHeight()
         if (vertical) updateVerticalSeekbarHeight()
 
         if (flipChanged) {
@@ -775,7 +773,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 rootHeight - binding.appBar.height - (
                     binding.chaptersSheet.root.sheetBehavior
                         ?.peekHeight ?: 0
-                    ) - binding.readerPanel.bottomSpace
+                    ) - binding.readerPanel.bottomSpace - binding.navLayout.paddingBottom
             val newHeight = (availableHeight * heightPercent / 100).coerceAtLeast(0)
             binding.readerNav.root.updateLayoutParams<FrameLayout.LayoutParams> {
                 if (height != newHeight) height = newHeight
@@ -863,14 +861,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             val hasRoom = names.keys.count { it.isVisible } <= MAX_NAMED_BUTTONS
             names.forEach { (button, name) -> button.text = if (hasRoom) getString(name) else null }
         }
-    }
-
-    /** Fits what's seen of the panel while its list is closed: the icons, below the seekbar if it's there */
-    private fun updatePanelHeight() {
-        val hasSeekbar = !binding.readerNav.root.isGone && !binding.readerNav.pageSeekbar.isVertical
-        binding.chaptersSheet.root.sheetBehavior?.peekHeight =
-            resources.getDimensionPixelSize(R.dimen.reader_bar_height) +
-            if (hasSeekbar) resources.getDimensionPixelSize(R.dimen.reader_seekbar_height) else 0
     }
 
     private fun pageText(value: Float): String {
@@ -1236,7 +1226,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = !menuVisible
         if (!menuVisible) binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.hide()
         binding.chaptersSheet.root.sheetBehavior?.isGestureInsetBottomIgnored = true
-        updatePanelHeight()
         lastVis = window.decorView.rootWindowInsetsCompat?.isVisible(statusBars()) ?: false
         var firstPass = true
         binding.readerLayout.doOnApplyWindowInsetsCompat { _, insets, _ ->
@@ -1783,7 +1772,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             binding.chaptersSheet.root.sheetBehavior.isCollapsed() -> View.VISIBLE
             else -> View.INVISIBLE
         }
-        updatePanelHeight()
         if (lastShiftDoubleState == null) {
             manuallyShiftedPages = false
         }

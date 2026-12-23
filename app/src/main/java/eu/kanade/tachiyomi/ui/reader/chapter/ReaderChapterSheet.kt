@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.reader.chapter
 
 import android.content.Context
+import android.graphics.Rect
 import android.util.AttributeSet
 import android.view.View
 import android.widget.LinearLayout
@@ -62,7 +63,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         }
 
         post {
-            setOpenFraction(if (sheetBehavior.isExpanded()) 1f else 0f)
+            setOpenFraction(activity, if (sheetBehavior.isExpanded()) 1f else 0f)
             bar.chaptersButton.isSelected = sheetBehavior.isExpanded()
             bar.root.isInvisible = sheetBehavior?.state == BottomSheetBehavior.STATE_HIDDEN
             binding.chapterRecycler.isClickable = sheetBehavior.isExpanded()
@@ -80,9 +81,8 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     bar.root.isVisible = true
                     // The icons stay in their place as the list opens, and leave along with the panel
                     bar.root.translationY = max(-progress, 0f) * (sheetBehavior?.peekHeight ?: 0)
-                    activity.binding.readerNav.root.alpha = (1 - abs(progress)).coerceIn(0f, 1f)
                     activity.binding.readerPanel.setReveal(progress)
-                    setOpenFraction(max(progress, 0f))
+                    setOpenFraction(activity, progress)
                     if (lastScale != 1f && scaleY != 1f) {
                         val scaleProgress = ((1f - progress) * (1f - lastScale)) + lastScale
                         scaleX = scaleProgress
@@ -107,7 +107,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     if (state == BottomSheetBehavior.STATE_COLLAPSED) {
                         sheetBehavior?.isHideable = false
                         bar.root.translationY = 0f
-                        setOpenFraction(0f)
+                        setOpenFraction(activity, 0f)
                         (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
                             adapter?.getPosition(viewModel.getCurrentChapter()?.chapter?.id ?: 0L)
                                 ?: 0,
@@ -116,7 +116,6 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                         if (canShowNav) {
                             activity.binding.readerNav.root.isVisible = true
                         }
-                        activity.binding.readerNav.root.alpha = 1f
                     }
                     if (state == BottomSheetBehavior.STATE_DRAGGING || state == BottomSheetBehavior.STATE_SETTLING) {
                         showProgress()
@@ -128,11 +127,10 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                         if (canShowNav) {
                             activity.binding.readerNav.root.isInvisible = true
                         }
-                        activity.binding.readerNav.root.alpha = 0f
-                        setOpenFraction(1f)
+                        setOpenFraction(activity, 1f)
                     }
                     if (state == BottomSheetBehavior.STATE_HIDDEN) {
-                        activity.binding.readerNav.root.alpha = 0f
+                        setOpenFraction(activity, -1f)
                         if (canShowNav) {
                             activity.binding.readerNav.root.isInvisible = true
                         }
@@ -245,10 +243,34 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         refreshList()
     }
 
-    private fun setOpenFraction(fraction: Float) {
-        binding.header.alpha = fraction
-        binding.chapterRecycler.alpha = fraction
-        binding.barDivider.alpha = fraction
+    /**
+     * Follows the panel as it goes from hidden (-1) to closed (0) and to open (1). The seekbar leaves
+     * first, into the panel, and the list then rises into the room made for it.
+     */
+    private fun setOpenFraction(activity: ReaderActivity, fraction: Float) {
+        if (fraction.isNaN()) return
+        val shown = 1f - (abs(fraction) / SEEKBAR_LEAVES_BY).coerceIn(0f, 1f)
+        activity.binding.readerNav.root.run {
+            alpha = shown
+            scaleX = 0.92f + 0.08f * shown
+            scaleY = scaleX
+            translationY = (1f - shown) * 16.dpToPx
+        }
+
+        val open = ((fraction - LIST_ENTERS_AT) / (1f - LIST_ENTERS_AT)).coerceIn(0f, 1f)
+        val rise = (1f - open) * 24.dpToPx
+        binding.header.alpha = open
+        binding.header.translationY = rise / 2
+        binding.chapterRecycler.alpha = open
+        binding.chapterRecycler.translationY = rise
+        binding.barDivider.alpha = open
+
+        // What's still below the panel is behind the icons, which have no background to cover it
+        val hidden = max(bottom - activity.binding.readerPanel.height, 0)
+        binding.barDivider.translationY = -hidden.toFloat()
+        binding.chapterRecycler.run {
+            clipBounds = Rect(0, 0, width, max((height - hidden - rise).roundToInt(), 0)).takeIf { open < 1f }
+        }
     }
 
     /** Updates the page of the current chapter, which changes without the list being loaded again */
@@ -287,5 +309,13 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                 binding.chapterRecycler.height / 2 - 30.dpToPx,
             )
         }
+    }
+
+    companion object {
+        /** How far open, or closed, the panel is once the seekbar is gone */
+        private const val SEEKBAR_LEAVES_BY = 0.45f
+
+        /** How far open the panel is once there's room for its title above the icons */
+        private const val LIST_ENTERS_AT = 0.15f
     }
 }

@@ -7,50 +7,45 @@
     android:layout_height="match_parent"
     android:maxHeight="460dp"
     android:orientation="vertical"
-    app:behavior_peekHeight="@dimen/reader_bar_height"
+    app:behavior_peekHeight="@dimen/reader_panel_height"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
-    <!-- Shown as the list opens, over the seekbar and the icons of the reader -->
+    <!-- Always there, as it's what says that the panel can be dragged -->
+    <ImageView
+        android:id="@+id/pill"
+        android:layout_width="wrap_content"
+        android:layout_height="wrap_content"
+        android:layout_gravity="center_horizontal"
+        android:layout_marginTop="6dp"
+        android:alpha="0.35"
+        android:contentDescription="@string/drag_handle"
+        android:src="@drawable/draggable_pill"
+        app:tint="?actionBarTintColor" />
+
+    <!-- Shown as the list opens, over the icons of the reader -->
     <LinearLayout
         android:id="@+id/header"
         android:layout_width="match_parent"
-        android:layout_height="wrap_content"
+        android:layout_height="48dp"
         android:alpha="0"
-        android:orientation="vertical">
+        android:gravity="center_vertical"
+        android:orientation="horizontal"
+        android:paddingStart="20dp"
+        android:paddingEnd="8dp">
 
-        <ImageView
-            android:id="@+id/pill"
-            android:layout_width="wrap_content"
+        <TextView
+            style="@style/TextAppearance.Tachiyomi.PanelTitle"
+            android:layout_width="0dp"
             android:layout_height="wrap_content"
-            android:layout_gravity="center_horizontal"
-            android:layout_marginTop="8dp"
-            android:alpha="0.25"
-            android:contentDescription="@string/drag_handle"
-            android:src="@drawable/draggable_pill"
-            app:tint="?actionBarTintColor" />
+            android:layout_weight="1"
+            android:text="@string/chapters"
+            android:textColor="?actionBarTintColor" />
 
-        <LinearLayout
-            android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:gravity="center_vertical"
-            android:orientation="horizontal"
-            android:paddingStart="20dp"
-            android:paddingEnd="8dp">
-
-            <TextView
-                style="@style/TextAppearance.Tachiyomi.PanelTitle"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1"
-                android:text="@string/chapters"
-                android:textColor="?actionBarTintColor" />
-
-            <ImageButton
-                android:id="@+id/close"
-                style="@style/Widget.Tachiyomi.CapsuleIcon"
-                android:contentDescription="@string/close"
-                app:srcCompat="@drawable/ic_close_24dp" />
-        </LinearLayout>
+        <ImageButton
+            android:id="@+id/close"
+            style="@style/Widget.Tachiyomi.CapsuleIcon"
+            android:contentDescription="@string/close"
+            app:srcCompat="@drawable/ic_close_24dp" />
     </LinearLayout>
 
     <androidx.recyclerview.widget.RecyclerView

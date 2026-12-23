@@ -14,15 +14,8 @@ import kotlin.math.min
 class ReaderNavView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     LinearLayout(context, attrs) {
 
-    /** Whether this has a surface of its own */
-    var isCapsule = false
-        set(value) {
-            field = value
-            invalidate()
-        }
-
     private val glass = GlassLayer(this) {
-        val area = if (isCapsule) RectF(0f, 0f, width.toFloat(), height.toFloat()) else RectF()
+        val area = RectF(0f, 0f, width.toFloat(), height.toFloat())
         it.setShape(area, min(area.width(), area.height()) / 2f)
     }
 

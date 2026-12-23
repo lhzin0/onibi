@@ -17,7 +17,8 @@
     <dimen name="floating_panel_gap">12dp</dimen>
     <dimen name="floating_panel_corner">24dp</dimen>
     <dimen name="reader_bar_height">66dp</dimen>
-    <dimen name="reader_seekbar_height">50dp</dimen>
+    <!-- The drag handle and the icons below it, all that is seen of the panel with its list closed -->
+    <dimen name="reader_panel_height">76dp</dimen>
     <dimen name="floating_menu_corner">20dp</dimen>
     <dimen name="floating_dialog_corner">28dp</dimen>
     <dimen name="details_cover_width">158dp</dimen>
