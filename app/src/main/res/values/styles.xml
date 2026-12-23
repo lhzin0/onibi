@@ -102,6 +102,11 @@
         <item name="android:letterSpacing">0</item>
     </style>
 
+    <!-- For tabs that also say how many there are -->
+    <style name="TextAppearance.Widget.Tab.Count">
+        <item name="android:textSize">13sp</item>
+    </style>
+
     <!--=======-->
     <!--Widgets-->
     <!--=======-->

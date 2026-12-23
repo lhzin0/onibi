@@ -11,6 +11,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableStateFlow
 import uy.kohesive.injekt.injectLazy
+import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.manga.interactor.GetManga
 import kotlin.coroutines.CoroutineContext
 
@@ -20,6 +21,7 @@ class MigratingManga(
     parentContext: CoroutineContext,
 ) {
     private val getManga: GetManga by injectLazy()
+    private val getChapter: GetChapter by injectLazy()
     val searchResult = DeferredField<Long?>()
 
     /** Sources to look in and how many already were, or null until its turn comes */
@@ -35,17 +37,40 @@ class MigratingManga(
 
     var migrationStatus: Int = MigrationStatus.RUNNUNG
 
+    /** The title as it is now, there once [load] ends */
     @Volatile
-    private var manga: Manga? = null
+    var current: Entry? = null
+        private set
+
+    /** What it would be migrated to */
+    @Volatile
+    var target: Entry? = null
+        private set
+
+    /** Reads what the list shows ahead of time, so that its rows never have to wait for it */
+    suspend fun load() {
+        if (current == null) current = entry(mangaId)
+    }
+
+    /** Ends its search with the title of [targetId], or without any */
+    suspend fun setTarget(targetId: Long?) {
+        target = targetId?.let { entry(it) }
+        migrationStatus = if (target == null) MigrationStatus.MANGA_NOT_FOUND else MigrationStatus.MANGA_FOUND
+        searchResult.set(target?.manga?.id)
+    }
 
     suspend fun manga(): Manga? {
-        if (manga == null) manga = getManga.awaitById(mangaId)
-        return manga
+        load()
+        return current?.manga
     }
 
-    suspend fun mangaSource(): Source {
-        return sourceManager.getOrStub(manga()?.source ?: -1)
+    private suspend fun entry(id: Long): Entry? {
+        val manga = getManga.awaitById(id) ?: return null
+        val latestChapter = getChapter.awaitAll(manga, false).maxOfOrNull { it.chapter_number } ?: -1f
+        return Entry(manga, sourceManager.getOrStub(manga.source), latestChapter)
     }
+
+    class Entry(val manga: Manga, val source: Source, val latestChapter: Float)
 
     /** Cancel all in-flight coroutines for this manga entry. */
     fun cancel() {

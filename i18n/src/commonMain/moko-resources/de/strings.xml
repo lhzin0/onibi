@@ -311,7 +311,6 @@
     <string name="migrate_">Migriere %1$s</string>
     <string name="copy_value">Kopieren</string>
     <string name="no_chapters_found_for_migration">Keine Kapitel gefunden. Dieser Manga kann nicht für das Migrieren genutzt werden</string>
-    <string name="no_alternatives_found">Keine alternative gefunden</string>
     <string name="stop_migrating">Migration stoppen?</string>
     <string name="skipping_">(überspringe %1$d)</string>
     <!-- Settings -->

@@ -429,7 +429,6 @@
     <string name="white_theme">Puur wit</string>
     <string name="skipping_">(%1$d overgeslagen)</string>
     <string name="stop_migrating">Migratie stoppen\?</string>
-    <string name="no_alternatives_found">Geen alternatieven gevonden</string>
     <string name="no_chapters_found_for_migration">Geen hoofdstukken gevonden, deze manga kan niet gebruikt worden voor migratie</string>
     <string name="migrate_">Migreer %1$s</string>
     <string name="copy_now">Nu kopiëren</string>

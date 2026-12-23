@@ -770,7 +770,6 @@
     <string name="copy_value">Copy</string>
     <string name="no_chapters_found_for_migration">No chapters found, this series cannot be used for
         migration</string>
-    <string name="no_alternatives_found">No Alternatives Found</string>
     <string name="stop_migrating">Stop migrating?</string>
     <string name="skipping_">(skipping %1$d)</string>
     <!-- Settings -->
@@ -1374,7 +1373,6 @@
     <string name="track_start">Start</string>
     <string name="track_finish">Finish</string>
     <string name="drag_to_sort_categories">Drag to change the order in the library.</string>
-    <string name="searching">Searching…</string>
     <string name="x_of_y">%1$d of %2$d</string>
     <string name="settings_general_summary">Start screen, notifications and app updates</string>
     <string name="settings_appearance_summary">Theme, colors and layout</string>
@@ -1452,15 +1450,11 @@
     <string name="when_many_sources_have_it">When more than one source has the title</string>
     <string name="first_of_the_list">First of the list</string>
     <string name="with_most_chapters">With the most chapters</string>
-    <string name="x_of_y_searched">%1$d of %2$d searched</string>
-    <string name="search_finished">Search finished</string>
-    <string name="searched_x_of_y_sources">Searching… %1$d of %2$d sources</string>
-    <string name="waiting_for_its_turn">Waiting for its turn</string>
+    <string name="x_of_y_searched">%1$d of %2$d</string>
+    <string name="waiting_for_its_turn">In queue</string>
     <string name="all_x">All %1$d</string>
     <string name="ready_x">Ready %1$d</string>
     <string name="not_found_x">Not found %1$d</string>
-    <string name="fewer_chapters">Fewer chapters: %1$s → %2$s</string>
-    <string name="more_chapters">More chapters: %1$s → %2$s</string>
-    <string name="same_chapters">Same chapters: %2$s</string>
+    <string name="not_found">Not found</string>
     <string name="found_as">Found as “%1$s”</string>
 </resources>

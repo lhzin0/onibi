@@ -411,7 +411,6 @@
     <string name="white_theme">Puhtaan valkoinen</string>
     <string name="skipping_">(ohitetaan %1$d)</string>
     <string name="stop_migrating">Lopetetaanko siirtyminen\?</string>
-    <string name="no_alternatives_found">Vaihtoehtoja ei löytynyt</string>
     <string name="no_chapters_found_for_migration">Lukuja ei löytynyt, tätä mangaa ei voida käyttää siirtämiseen</string>
     <string name="migrate_">Siirrä %1$s</string>
     <string name="copy_now">Kopioi nyt</string>

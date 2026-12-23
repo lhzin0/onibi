@@ -487,7 +487,6 @@
     <string name="turn_on_">Bật %s</string>
     <string name="skipping_">(bỏ qua %1$d)</string>
     <string name="stop_migrating">Dừng di chuyển\?</string>
-    <string name="no_alternatives_found">Không tìm thấy nguồn thay thế</string>
     <string name="no_chapters_found_for_migration">Không có chương, truyện này không thể di chuyển</string>
     <string name="migrate_">Di chuyển %1$s</string>
     <string name="copy_now">Sao chép ngay</string>

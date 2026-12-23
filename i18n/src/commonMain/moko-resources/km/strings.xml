@@ -645,7 +645,6 @@
     <string name="migrate_">ផ្លាស់ប្តូរ %1$s</string>
     <string name="copy_value">ចម្លង</string>
     <string name="no_chapters_found_for_migration">រកមិនឃើញជំពូក រឿងនេះមិនអាចប្រើសម្រាប់ផ្លាស់ប្តូរបានទេ</string>
-    <string name="no_alternatives_found">រកមិនឃើញជម្រើសផ្សេង</string>
     <string name="stop_migrating">ឈប់ផ្លាស់ប្តូរ?</string>
     <string name="skipping_">(កំពុងរំលង %1$d)</string>
     <string name="turn_on_">បើក %s</string>

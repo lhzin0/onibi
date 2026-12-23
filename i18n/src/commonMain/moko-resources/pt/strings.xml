@@ -561,7 +561,6 @@
     <string name="turn_on_">Ativar %s</string>
     <string name="skipping_">(a pular %1$d)</string>
     <string name="stop_migrating">Parar de migrar\?</string>
-    <string name="no_alternatives_found">Nenhuma alternativa encontrada</string>
     <string name="no_chapters_found_for_migration">Nenhum capítulo encontrado, esta manga não pode ser usada para migração</string>
     <string name="migrate_">Migrar %1$s</string>
     <string name="copy_now">Copiar agora</string>
@@ -1051,7 +1050,6 @@
     <string name="track_start">Início</string>
     <string name="track_finish">Fim</string>
     <string name="drag_to_sort_categories">Arraste para mudar a ordem na biblioteca.</string>
-    <string name="searching">A procurar…</string>
     <string name="x_of_y">%1$d de %2$d</string>
     <string name="settings_general_summary">Ecrã inicial, notificações e atualizações da app</string>
     <string name="settings_appearance_summary">Tema, cores e disposição</string>

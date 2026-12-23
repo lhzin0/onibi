@@ -695,7 +695,6 @@
     <string name="search_manually">मैन्युअल रूप से खोजें</string>
     <string name="migrate_now">अभी स्थानांतरित करें</string>
     <string name="copy_now">अभी कॉपी करें</string>
-    <string name="no_alternatives_found">कोई विकल्प नहीं मिला</string>
     <string name="stop_migrating">स्थानांतरण रोकें?</string>
     <string name="legacy_theme">विरासत</string>
     <string name="palette_style_monochrome">एकवर्णी</string>

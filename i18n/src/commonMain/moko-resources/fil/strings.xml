@@ -733,7 +733,6 @@
     <string name="not_tracked">Di tina-track</string>
     <string name="migrate_">Ilipat sa %1$s</string>
     <string name="no_chapters_found_for_migration">Walang nakitang kabanata, hindi magagamit ang manga na ito sa paglipat</string>
-    <string name="no_alternatives_found">Walang nakitang alternatibo</string>
     <string name="use_suggested_date">Gamitin ang iminungkahing petsa</string>
     <string name="source_migration">Paglipat ng source</string>
     <string name="migration">Paglipat</string>

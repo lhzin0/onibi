@@ -339,7 +339,6 @@
     <string name="copy_value">Copiar</string>
     <string name="no_chapters_found_for_migration">Nenhum capítulo encontrado, este mangá não
         pode ser usado para migração</string>
-    <string name="no_alternatives_found">Nenhuma alternativa encontrada</string>
     <string name="stop_migrating">Parar de migrar?</string>
     <string name="skipping_">(pulando %1$d)</string>
     <!-- Settings -->
@@ -1343,7 +1342,6 @@
     <string name="track_start">Início</string>
     <string name="track_finish">Fim</string>
     <string name="drag_to_sort_categories">Arraste para mudar a ordem na biblioteca.</string>
-    <string name="searching">Procurando…</string>
     <string name="x_of_y">%1$d de %2$d</string>
     <string name="settings_general_summary">Tela inicial, notificações e atualizações do app</string>
     <string name="settings_appearance_summary">Tema, cores e disposição</string>
@@ -1421,15 +1419,11 @@
     <string name="when_many_sources_have_it">Quando mais de uma fonte tem o título</string>
     <string name="first_of_the_list">Primeira da lista</string>
     <string name="with_most_chapters">Com mais capítulos</string>
-    <string name="x_of_y_searched">%1$d de %2$d procurados</string>
-    <string name="search_finished">Busca concluída</string>
-    <string name="searched_x_of_y_sources">Procurando… %1$d de %2$d fontes</string>
-    <string name="waiting_for_its_turn">Esperando a vez</string>
+    <string name="x_of_y_searched">%1$d de %2$d</string>
+    <string name="waiting_for_its_turn">Na fila</string>
     <string name="all_x">Todos %1$d</string>
     <string name="ready_x">Prontos %1$d</string>
     <string name="not_found_x">Não achados %1$d</string>
-    <string name="fewer_chapters">Menos capítulos: %1$s → %2$s</string>
-    <string name="more_chapters">Mais capítulos: %1$s → %2$s</string>
-    <string name="same_chapters">Mesmos capítulos: %2$s</string>
+    <string name="not_found">Não achado</string>
     <string name="found_as">Achado como “%1$s”</string>
 </resources>

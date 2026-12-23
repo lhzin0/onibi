@@ -602,7 +602,6 @@
     <string name="appearance">Utseende</string>
     <string name="skipping_">(hopper over %1$d)</string>
     <string name="stop_migrating">Stopp flytting\?</string>
-    <string name="no_alternatives_found">Fant ingen alternativer</string>
     <string name="no_chapters_found_for_migration">Ingen kapitler funnet, denne mangaen kan ikke flyttes over</string>
     <string name="both_axes">Begge akser</string>
     <string name="migrate_">Flytt %1$s</string>

@@ -13,13 +13,14 @@ import androidx.activity.BackEventCompat
 import androidx.core.animation.doOnEnd
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.doOnLayout
-import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.SimpleItemAnimator
 import co.touchlab.kermit.Logger
+import com.google.android.material.tabs.TabLayout
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.library.forEachAtOnce
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -36,10 +37,12 @@ import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.base.controller.FadeChangeHandler
 import eu.kanade.tachiyomi.ui.main.BottomNavBarInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
+import eu.kanade.tachiyomi.ui.manga.MangaDetailsDivider
 import eu.kanade.tachiyomi.ui.migration.SearchController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.lang.toNormalized
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
@@ -53,6 +56,7 @@ import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTextColorAlpha
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import eu.kanade.tachiyomi.widget.useFloatingSelectionColors
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -104,9 +108,12 @@ class MigrationListController(bundle: Bundle? = null) :
     private var selectedItem: MigrationProcessItem? = null
     private var manaulMigrations = 0
 
+    /** What was already searched when the system closed the app, by the id of the title */
+    private var foundBefore = emptyMap<Long, Long?>()
+
     override fun createBinding(inflater: LayoutInflater) = MigrationListControllerBinding.inflate(inflater)
     override fun getTitle(): String {
-        val total = adapter?.items.orEmpty().size
+        val total = adapter?.items?.size?.takeIf { it > 0 } ?: config?.mangaIds.orEmpty().size
         return activity?.getString(MR.plurals.migrate_n_titles, total, total).orEmpty()
     }
 
@@ -130,6 +137,7 @@ class MigrationListController(bundle: Bundle? = null) :
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.setHasFixedSize(true)
+        (binding.recycler.itemAnimator as? SimpleItemAnimator)?.supportsChangeAnimations = false
         binding.recycler.setOnApplyWindowInsetsListener(null)
         val actionsMargin = binding.actions.marginBottom
         binding.actions.doOnApplyWindowInsetsCompat { actions, insets, _ ->
@@ -137,26 +145,41 @@ class MigrationListController(bundle: Bundle? = null) :
             actions.updateLayoutParams<ViewGroup.MarginLayoutParams> { bottomMargin = margin }
             actions.doOnLayout { binding.recycler.updatePadding(bottom = it.height + margin + actionsMargin) }
         }
+        binding.recycler.addItemDecoration(MangaDetailsDivider(view.context, 20.dpToPx))
         binding.filters.isVisible = newMigratingManga.size > 1
-        listOf(
-            binding.filterAll to null,
-            binding.filterReady to MigrationStatus.MANGA_FOUND,
-            binding.filterMissing to MigrationStatus.MANGA_NOT_FOUND,
-        ).forEach { (chip, status) -> chip.setOnClickListener { adapter?.show(status) } }
+        binding.filters.useFloatingSelectionColors()
+        FILTERS.forEach { _ -> binding.filters.addTab(binding.filters.newTab()) }
+        binding.filters.addOnTabSelectedListener(
+            object : TabLayout.OnTabSelectedListener {
+                override fun onTabSelected(tab: TabLayout.Tab) {
+                    adapter?.show(FILTERS[tab.position])
+                }
+
+                override fun onTabUnselected(tab: TabLayout.Tab) = Unit
+
+                override fun onTabReselected(tab: TabLayout.Tab) = Unit
+            },
+        )
         binding.copyButton.setOnClickListener { confirmMigration(copy = true) }
         binding.migrateButton.setOnClickListener { confirmMigration(copy = false) }
 
-        adapter?.setItems(newMigratingManga.map { it.toModal() })
-        // The toolbar title was already rendered once (as "0/0") before the adapter had any
-        // data - nothing refreshes it afterward unless a per-item search happens to complete
-        // and call updateCount(), which "Migrate All" doesn't always trigger. Refresh it now
-        // that the real item count is known, so it doesn't stay stuck at "0/0".
-        setTitle()
-        showProgress()
+        viewScope.launchUI {
+            withIOContext {
+                newMigratingManga.forEach { it.load() }
+                foundBefore.forEach { (mangaId, targetId) ->
+                    newMigratingManga.find { it.mangaId == mangaId && !it.searchResult.initialized }
+                        ?.setTarget(targetId)
+                }
+                foundBefore = emptyMap()
+            }
+            adapter?.setItems(newMigratingManga.filter { it.current != null }.map { it.toModal() })
+            setTitle()
+            showProgress()
 
-        if (migrationsJob == null) {
-            migrationsJob = launch {
-                runMigrations(newMigratingManga)
+            if (migrationsJob == null) {
+                migrationsJob = this@MigrationListController.launch {
+                    runMigrations(newMigratingManga)
+                }
             }
         }
     }
@@ -168,23 +191,18 @@ class MigrationListController(bundle: Bundle? = null) :
         val ready = adapter.count(MigrationStatus.MANGA_FOUND)
         val missing = adapter.count(MigrationStatus.MANGA_NOT_FOUND)
         val done = ready + missing
-        binding.progress.isInvisible = done == total
+        binding.header.isVisible = true
+        binding.progressRow.isVisible = done < total
         binding.progress.max = total
         binding.progress.setProgressCompat(done, true)
-        binding.progressText.text = if (done == total) {
-            activity.getString(MR.strings.search_finished)
-        } else {
-            activity.getString(MR.strings.x_of_y_searched, done, total)
-        }
-        binding.filterAll.text = activity.getString(MR.strings.all_x, total)
-        binding.filterReady.text = activity.getString(MR.strings.ready_x, ready)
-        binding.filterMissing.text = activity.getString(MR.strings.not_found_x, missing)
-        binding.filterReady.setUsable(ready > 0)
-        binding.filterMissing.setUsable(missing > 0)
-        if (adapter.filter?.let(adapter::count) == 0) {
-            binding.filterAll.isChecked = true
-            adapter.show(null)
-        }
+        binding.progressText.text = activity.getString(MR.strings.x_of_y_searched, done, total)
+        listOf(MR.strings.all_x to total, MR.strings.ready_x to ready, MR.strings.not_found_x to missing)
+            .forEachIndexed { index, (text, count) ->
+                val tab = binding.filters.getTabAt(index) ?: return@forEachIndexed
+                tab.text = activity.getString(text, count)
+                tab.view.setUsable(count > 0)
+            }
+        if (adapter.filter?.let(adapter::count) == 0) binding.filters.selectTab(binding.filters.getTabAt(0))
         binding.migrateButton.text = if (ready == 0) {
             activity.getString(MR.strings.migrate)
         } else {
@@ -224,10 +242,8 @@ class MigrationListController(bundle: Bundle? = null) :
                     mapOf(mangaObj to LibraryUpdateFailure(LibraryUpdateErrorKind.NO_MATCH, null)),
                 )
             }
-            manga.migrationStatus =
-                if (result == null) MigrationStatus.MANGA_NOT_FOUND else MigrationStatus.MANGA_FOUND
-            manga.searchResult.initialize(result?.id)
-            updateCount()
+            manga.setTarget(result?.id)
+            show(manga)
         }
     }
 
@@ -283,6 +299,13 @@ class MigrationListController(bundle: Bundle? = null) :
         return result
     }
 
+    private fun show(manga: MigratingManga) {
+        viewScope.launchUI {
+            adapter?.let { adapter -> adapter.items.find { it.manga === manga }?.let(adapter::update) }
+            updateCount()
+        }
+    }
+
     override fun updateCount() {
         viewScope.launchUI {
             if (isControllerVisible) {
@@ -290,7 +313,6 @@ class MigrationListController(bundle: Bundle? = null) :
             }
             if (!isBindingInitialized) return@launchUI
             showProgress()
-            adapter?.filter?.let { adapter?.show(it) }
         }
     }
 
@@ -299,6 +321,20 @@ class MigrationListController(bundle: Bundle? = null) :
         cancel()
 
         activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val searched = migratingManga.orEmpty().filter { it.searchResult.initialized }
+        outState.putLongArray(SEARCHED_IDS, searched.map { it.mangaId }.toLongArray())
+        outState.putLongArray(FOUND_IDS, searched.map { it.target?.manga?.id ?: NOTHING_FOUND }.toLongArray())
+    }
+
+    override fun onRestoreInstanceState(savedInstanceState: Bundle) {
+        super.onRestoreInstanceState(savedInstanceState)
+        val searched = savedInstanceState.getLongArray(SEARCHED_IDS) ?: return
+        val found = savedInstanceState.getLongArray(FOUND_IDS) ?: return
+        foundBefore = searched.zip(found).associate { (mangaId, id) -> mangaId to id.takeIf { it != NOTHING_FOUND } }
     }
 
     override fun removeManga(item: MigrationProcessItem) {
@@ -327,19 +363,19 @@ class MigrationListController(bundle: Bundle? = null) :
         }
     }
 
-    override fun onMenuItemClick(position: Int, item: MenuItem) {
-        when (item.itemId) {
-            R.id.action_search_manually -> adapter?.getItem(position)?.let(::searchManually)
+    override fun onMenuItemClick(item: MigrationProcessItem, menuItem: MenuItem) {
+        when (menuItem.itemId) {
+            R.id.action_search_manually -> searchManually(item)
 
-            R.id.action_skip -> adapter?.removeManga(position)
+            R.id.action_skip -> adapter?.removeManga(item)
 
             R.id.action_migrate_now -> {
-                adapter?.migrateManga(position, false)
+                adapter?.migrateManga(item, false)
                 manaulMigrations++
             }
 
             R.id.action_copy_now -> {
-                adapter?.migrateManga(position, true)
+                adapter?.migrateManga(item, true)
                 manaulMigrations++
             }
         }
@@ -363,12 +399,8 @@ class MigrationListController(bundle: Bundle? = null) :
     fun useMangaForMigration(manga: Manga, source: Source) {
         val migratingManga = selectedItem ?: return
         val previousStatus = migratingManga.manga.migrationStatus
-        fun show(status: Int) {
-            migratingManga.manga.migrationStatus = status
-            adapter?.getGlobalPositionOf(migratingManga)?.takeIf { it >= 0 }?.let { adapter?.notifyItemChanged(it) }
-            updateCount()
-        }
-        show(MigrationStatus.RUNNUNG)
+        migratingManga.manga.migrationStatus = MigrationStatus.RUNNUNG
+        show(migratingManga.manga)
         launchUI {
             val result = CoroutineScope(migratingManga.manga.migrationJob).async {
                 val localManga = smartSearchEngine.networkToLocalManga(manga, source.id)
@@ -397,12 +429,12 @@ class MigrationListController(bundle: Bundle? = null) :
             }.await()
 
             if (result != null) {
-                migratingManga.manga.searchResult.set(result.id)
-                show(MigrationStatus.MANGA_FOUND)
+                migratingManga.manga.setTarget(result.id)
             } else {
                 activity?.toast(MR.strings.no_chapters_found_for_migration, Toast.LENGTH_LONG)
-                show(previousStatus)
+                migratingManga.manga.migrationStatus = previousStatus
             }
+            show(migratingManga.manga)
         }
     }
 
@@ -546,6 +578,12 @@ class MigrationListController(bundle: Bundle? = null) :
         const val CONFIG_EXTRA = "config_extra"
         const val TAG = "migration_list"
         private const val TITLES_AT_ONCE = 5
+
+        /** Status of the titles shown in each tab, or null for all of them */
+        private val FILTERS = listOf(null, MigrationStatus.MANGA_FOUND, MigrationStatus.MANGA_NOT_FOUND)
+        private const val SEARCHED_IDS = "searched_ids"
+        private const val FOUND_IDS = "found_ids"
+        private const val NOTHING_FOUND = -1L
 
         fun create(config: MigrationProcedureConfig): MigrationListController {
             return MigrationListController(

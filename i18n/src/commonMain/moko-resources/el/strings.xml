@@ -513,7 +513,6 @@
     <string name="turn_on_">Ενεργοποίηση %s</string>
     <string name="skipping_">(παράλειψη %1$d)</string>
     <string name="stop_migrating">Διακοπή μετεγκατάστασης;</string>
-    <string name="no_alternatives_found">Δε βρέθηκαν εναλλακτικές</string>
     <string name="migrate_">Μετεγκατάσταση %1$s</string>
     <string name="copy_now">Αντιγραφή τώρα</string>
     <string name="migrate_now">Μετεγκατάσταση τώρα</string>

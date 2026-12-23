@@ -152,7 +152,6 @@
     <string name="removed_from_library">Удалено из библиотеки</string>
     <string name="migrating_to">Мигрировать в</string>
     <string name="migration">Миграция</string>
-    <string name="no_alternatives_found">Альтернатив не найдено</string>
     <string name="no_folders_to_cleanup">Нет папок для очистки</string>
     <string name="no_more_results">Больше нет результатов</string>
     <string name="next_chapter_not_found">Следующая глава не найдена</string>

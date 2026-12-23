@@ -440,7 +440,6 @@
     <string name="white_theme">Чисто-білий</string>
     <string name="skipping_">(пропускаємо %1$d)</string>
     <string name="stop_migrating">Припинити міграцію\?</string>
-    <string name="no_alternatives_found">Альтернатив не знайдено</string>
     <string name="no_chapters_found_for_migration">Розділи не знайдено, цю манґу не можна використати для міграції</string>
     <string name="migrate_">Мігрувати %1$s</string>
     <string name="copy_now">Копіювати зараз</string>

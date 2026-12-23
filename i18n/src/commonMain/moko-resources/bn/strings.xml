@@ -375,7 +375,6 @@
     <string name="white_theme">পুরো সাদা</string>
     <string name="skipping_">(%1$d এড়িয়ে যাওয়া হচ্ছে)</string>
     <string name="stop_migrating">স্থানান্তর বন্ধ করবেন\?</string>
-    <string name="no_alternatives_found">কোনো বিকল্প পাওয়া যায় নি</string>
     <string name="migrate_">স্থানান্তর করুন %1$s</string>
     <string name="copy_now">এখনই কপি করুন</string>
     <string name="migrate_now">এখনই স্থানান্তর করুন</string>

@@ -42,8 +42,8 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - The filters of the library are chips that show at a glance which ones are on. Reading progress is a single group, and tapping a chip again turns it off
 - The sort and filter sheet of chapters, the display options, the filters of the sources, the settings inside the reader, the category shortcut, the editing of titles, the licenses and the errors of the reader were redrawn
 - Library updates check up to 8 sources at once and 3 titles of each one, and slow down when a source asks for it. Only the details that are needed are fetched
-- Migrating looks for 5 titles at once in up to 4 sources each, leaves alone the ones that are down, and the titles that are ready can be migrated while the others are still being looked for
-- The screens of migration were redrawn: the sources are numbered in the order they are searched, and each title shows its old and new source, its name there when it is another one, and whether it gains or loses chapters
+- Migrating looks for 5 titles at once in up to 4 sources each, leaves alone the ones that are down, and the titles that are ready can be migrated while the others are still being looked for, and goes on from where it was after leaving the app
+- The screens of migration were redrawn: the sources are numbered in the order they are searched, and each title shows its old and its new source side by side, with the cover and the chapters of both
 - The search of the trackers is only as tall as its results
 - The list of extensions opens from what was saved and is only downloaded again after 10 minutes
 - Floating sheets slide in and out whole, without turning transparent, and the bottom bar comes back along with them
@@ -55,6 +55,7 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Fixed the reader closing when automatic scrolling started
 - Fixed the wait before the restore options appear, and sources shown by a number in them
 - Fixed titles without Latin letters being migrated to unrelated ones, and the search of a migration never ending when no source was chosen
+- Fixed titles being matched to others that only share some words with them when migrating
 - The folder picker opens at the folder of the app, instead of the last one used for anything
 - Fixed the battery permission showing as not granted right after granting it
 - Fixes brought from Rokku:

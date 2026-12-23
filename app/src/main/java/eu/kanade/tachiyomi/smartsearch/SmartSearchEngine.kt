@@ -43,9 +43,8 @@ class SmartSearchEngine(
      */
     suspend fun smartSearch(source: CatalogueSource, title: String): SManga? {
         val cleanedTitle = cleanSmartSearchTitle(title)
-        val comparableTitle = cleanedTitle.withoutAccents()
 
-        getSmartSearchQueries(cleanedTitle).forEachIndexed { index, query ->
+        getSmartSearchQueries(cleanedTitle).forEach { query ->
             val builtQuery = if (extraSearchParams != null) {
                 "$query ${extraSearchParams.trim()}"
             } else {
@@ -58,27 +57,35 @@ class SmartSearchEngine(
                 if (e is CancellationException) throw e
                 // Nor would the other variations be answered
                 if (e.errorKind() == LibraryUpdateErrorKind.SOURCE_UNREACHABLE) throw e
-                return@forEachIndexed
+                return@forEach
             }
 
-            // The full-title query (index 0) is specific enough that MIN_SMART_ELIGIBLE_THRESHOLD
-            // is a reasonable bar. The shorter fallback queries are much noisier - a single
-            // generic word shared by two completely unrelated manga can score just over 0.4 by
-            // coincidence - so require a much closer match before trusting one of those.
-            val threshold = if (index == 0) MIN_SMART_ELIGIBLE_THRESHOLD else MIN_SMART_FALLBACK_THRESHOLD
-
             val bestMatch = searchResults.mangas
-                .map {
-                    val cleanedMangaTitle = cleanSmartSearchTitle(it.title).withoutAccents()
-                    SearchEntry(it, normalizedLevenshteinSimilarity(comparableTitle, cleanedMangaTitle))
-                }
-                .filter { (_, normalizedDistance) -> normalizedDistance >= threshold }
+                .map { SearchEntry(it, titleSimilarity(title, it.title)) }
+                .filter { it.dist >= MIN_SIMILARITY }
                 .maxByOrNull { it.dist }
 
             if (bestMatch != null) return bestMatch.manga
         }
 
         return null
+    }
+
+    /**
+     * How alike two titles are, from 0 to 1. Accents, articles, spaces and punctuation don't count, while different
+     * numbers make them different ones, as in the seasons of a series.
+     */
+    internal fun titleSimilarity(first: String, second: String): Double {
+        val (a, b) = listOf(first, second).map { cleanSmartSearchTitle(it).withoutAccents() }
+        if (numbersRegex.findAll(a).map { it.value }.toList() != numbersRegex.findAll(b).map { it.value }.toList()) {
+            return 0.0
+        }
+        return normalizedLevenshteinSimilarity(a.onlyWhatMatters(), b.onlyWhatMatters())
+    }
+
+    private fun String.onlyWhatMatters(): String {
+        val words = split(" ", "-").filter { it.isNotEmpty() }
+        return words.filterNot { it in articles }.ifEmpty { words }.joinToString("")
     }
 
     private fun String.withoutAccents() = Normalizer.normalize(this, Normalizer.Form.NFD).replace(accentsRegex, "")
@@ -184,8 +191,11 @@ class SmartSearchEngine(
     }
 
     companion object {
-        const val MIN_SMART_ELIGIBLE_THRESHOLD = 0.4
-        const val MIN_SMART_FALLBACK_THRESHOLD = 0.6
+        /** Only leaves room for typos and spellings: migrating to another title is worse than not finding one */
+        const val MIN_SIMILARITY = 0.85
+
+        private val articles = setOf("a", "an", "the", "o", "as", "os", "um", "uma")
+        private val numbersRegex = Regex("\\p{N}+")
 
         private val titleRegex = Regex("[^\\p{L}\\p{M}\\p{N}- ]")
         private val accentsRegex = Regex("\\p{Mn}+")

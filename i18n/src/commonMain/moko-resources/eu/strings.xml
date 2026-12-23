@@ -441,7 +441,6 @@
     <string name="select_sources">Aukeratu iturriak</string>
     <string name="migrate">Migratu</string>
     <string name="migrate_">Migratu %1$s</string>
-    <string name="no_alternatives_found">Ez da alternatibarik aurkitu</string>
     <string name="restoring_backup">Babeskopiatik berreskuratzen</string>
     <string name="creating_backup">Babeskopia sortzen</string>
     <string name="what_should_backup">Zeren babeskopia nahi duzu\?</string>

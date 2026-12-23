@@ -394,7 +394,6 @@
     <string name="clean_orphaned_downloads">清除孤本</string>
     <string name="skipping_">（跳过 %1$d）</string>
     <string name="stop_migrating">停止迁移？</string>
-    <string name="no_alternatives_found">找不到替代</string>
     <string name="no_chapters_found_for_migration">无可用章节，此漫画无法进行迁移</string>
     <string name="migrate_">迁移到 %1$s</string>
     <string name="copy_now">立即复制</string>

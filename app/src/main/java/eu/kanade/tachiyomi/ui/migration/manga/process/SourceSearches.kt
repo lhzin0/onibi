@@ -6,6 +6,7 @@ import eu.kanade.tachiyomi.data.library.hasHttpCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancelChildren
@@ -13,7 +14,9 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeout
 import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
+import java.net.SocketTimeoutException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
@@ -63,11 +66,11 @@ internal class SourceSearches<S : Any> {
             if (state.failuresInARow.get() >= FAILURES_TO_GIVE_UP) return@withPermit null
             try {
                 val result = try {
-                    search(source)
+                    searchInTime(source, search)
                 } catch (e: Exception) {
                     if (!e.hasHttpCode(429)) throw e
                     delay(RATE_LIMITED_WAIT)
-                    search(source)
+                    searchInTime(source, search)
                 }
                 state.failuresInARow.set(0)
                 result
@@ -82,10 +85,18 @@ internal class SourceSearches<S : Any> {
         }
     }
 
+    /** A source that never answers would hold back the titles, as the ones after it wait to know whether it has them */
+    private suspend fun <R : Any> searchInTime(source: S, search: suspend (S) -> R?): R? = try {
+        withTimeout(LONGEST_SEARCH) { search(source) }
+    } catch (e: TimeoutCancellationException) {
+        throw SocketTimeoutException("No answer in $LONGEST_SEARCH").apply { initCause(e) }
+    }
+
     companion object {
         const val SOURCES_PER_TITLE = 4
         const val TITLES_PER_SOURCE = 2
         const val FAILURES_TO_GIVE_UP = 3
+        val LONGEST_SEARCH = 20.seconds
         val RATE_LIMITED_WAIT = 10.seconds
     }
 }

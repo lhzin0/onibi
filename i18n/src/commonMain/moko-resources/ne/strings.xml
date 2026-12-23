@@ -762,7 +762,6 @@
     <string name="copy_now">अहिले प्रतिलिपि गर्नुहोस्</string>
     <string name="no_chapters_found_for_migration">कुनै अध्याय फेला परेन, यो श्रृङ्खला स्थानान्तरणको लागि प्रयोग गर्न सकिँदैन</string>
     <string name="migrate_">%1$s स्थानान्तरण गर्नुहोस्</string>
-    <string name="no_alternatives_found">कुनै विकल्प फेला परेन</string>
     <string name="side_nav_icon_alignment">साइड नेभिगेसन आइकन अलाइनमेंट</string>
     <string name="clear_database_confirmation">के तपाईँ निश्चित हुनुहुन्छ\? तपाईंले पढ्नुभएको अध्यायहरू र गैर-पुस्तकालय इन्ट्रीहरूको प्रगति हराउनेछ</string>
     <string name="clean_up_cached_covers">क्यास गरिएका आवरणहरू सफा गर्नुहोस्</string>

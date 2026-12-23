@@ -570,7 +570,6 @@
     <string name="migrate_">%1$sを移行</string>
     <string name="copy_value">コピー</string>
     <string name="no_chapters_found_for_migration">章が見つかりません。このシリーズは移行に使用できません</string>
-    <string name="no_alternatives_found">代替が見つかりません</string>
     <string name="stop_migrating">移行を停止しますか？</string>
     <string name="skipping_">（スキップ %1$d）</string>
     <!-- Settings -->

@@ -613,7 +613,6 @@
     <string name="migrate_">Мигрирай %1$s</string>
     <string name="no_chapters_found_for_migration">Няма намерени глави, тази манга не може да се използва за миграция</string>
     <string name="skipping_">(пропускане на %1$d)</string>
-    <string name="no_alternatives_found">Не са намерени алтернативи</string>
     <string name="stop_migrating">Спрете мигрирането\?</string>
     <string name="turn_on_">Включване на %s</string>
     <string name="turn_off_">Изключване на %s</string>

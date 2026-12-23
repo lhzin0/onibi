@@ -717,7 +717,6 @@
     <string name="select_an_entry">Vyberte položky</string>
     <string name="cannot_remove_tracking_while_offline">Sledování nelze odebrat z %1$s v režimu offline</string>
     <string name="turn_on_">Zapnout %s</string>
-    <string name="no_alternatives_found">Nebyly nalezeny žádné alternativy</string>
     <string name="turn_off_">Vypnout %s</string>
     <string name="yang">Jang</string>
     <string name="sapphire_dusk">Safírový Soumrak</string>

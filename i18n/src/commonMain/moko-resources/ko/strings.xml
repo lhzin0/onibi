@@ -664,7 +664,6 @@
     <string name="could_not_update_scoring_">점수 매기기 유형을 업데이트할 수 없음: %1$s</string>
     <string name="started_reading_date">읽기 시작한 날짜</string>
     <string name="skip_this_step_next_time">다음에는 이 절차를 건너뜁니다</string>
-    <string name="no_alternatives_found">대안을 찾을 수 없음</string>
     <string name="default_behavior">기본 동작</string>
     <string name="by_default_side_nav_info">기본적으로 측면 탐색은 가로가 비어있을 때 특정 휴대 전화 및 작은 태블릿에 사용되며 항상 더 큰 태블릿에 표시됩니다</string>
     <string name="select_an_entry">항목 선택</string>

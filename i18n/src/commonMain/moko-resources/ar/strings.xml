@@ -395,7 +395,6 @@
     <string name="white_theme">أبيض ناصع</string>
     <string name="skipping_">(تخطي %1$d)</string>
     <string name="stop_migrating">أأوقف الترحيل؟</string>
-    <string name="no_alternatives_found">لم يُعثر على بدائل</string>
     <string name="no_chapters_found_for_migration">لم يُعثر على فصول، ولذلك لا يمكن استخدام هذه السلسلة للترحيل</string>
     <string name="migrate_">رحِّل %1$s</string>
     <string name="copy_now">انسخ الآن</string>

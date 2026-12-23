@@ -556,7 +556,6 @@
     <string name="midnight_dusk">Midnattskymning</string>
     <string name="skipping_">(hoppar över %1$d)</string>
     <string name="stop_migrating">Sluta migrera\?</string>
-    <string name="no_alternatives_found">Inga alternativ hittades</string>
     <string name="no_chapters_found_for_migration">Inga kapitel hittade, denna serie kan inte användas för migrering</string>
     <string name="migrate_">Migrera %1$s</string>
     <string name="copy_now">Kopiera nu</string>

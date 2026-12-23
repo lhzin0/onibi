@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.network.HttpException
 import io.kotest.matchers.collections.shouldContainExactlyInAnyOrder
 import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
@@ -57,6 +58,18 @@ class SourceSearchesTest {
             } shouldBe null
         }
         attempts shouldBe 10
+    }
+
+    @Test
+    fun `a source that never answers doesn't hold back the ones after it`() = runTest {
+        val searches = SourceSearches<Int>()
+        repeat(10) {
+            searches.first(listOf(1, 2), {}) { source ->
+                if (source == 1) awaitCancellation()
+                source
+            } shouldBe 2
+        }
+        currentTime shouldBe SourceSearches.LONGEST_SEARCH.inWholeMilliseconds * SourceSearches.FAILURES_TO_GIVE_UP
     }
 
     @Test

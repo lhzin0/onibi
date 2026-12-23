@@ -74,8 +74,23 @@ class MigrationProcessAdapter(
 
     fun show(filter: Int?) {
         this.filter = filter
-        updateDataSet(if (filter == null) items else items.filter { it.manga.migrationStatus == filter })
+        updateDataSet(items.filter(::isShown))
     }
+
+    /** Shows the new state of [item] and leaves the other rows as they are */
+    fun update(item: MigrationProcessItem) {
+        val index = items.indexOf(item)
+        if (index < 0) return
+        val position = getGlobalPositionOf(item)
+        val isShown = isShown(item)
+        when {
+            position >= 0 && isShown -> notifyItemChanged(position)
+            position >= 0 -> removeItem(position)
+            isShown -> addItem(items.take(index).count(::isShown), item)
+        }
+    }
+
+    private fun isShown(item: MigrationProcessItem) = filter.let { it == null || item.manga.migrationStatus == it }
 
     fun count(status: Int) = items.count { it.manga.migrationStatus == status }
 
@@ -85,7 +100,7 @@ class MigrationProcessAdapter(
     }
 
     interface MigrationProcessInterface {
-        fun onMenuItemClick(position: Int, item: MenuItem)
+        fun onMenuItemClick(item: MigrationProcessItem, menuItem: MenuItem)
         fun searchManually(item: MigrationProcessItem)
         fun removeManga(item: MigrationProcessItem)
         fun noMigration()
@@ -132,33 +147,27 @@ class MigrationProcessAdapter(
         }
     }
 
-    fun migrateManga(position: Int, copy: Boolean) {
+    fun migrateManga(item: MigrationProcessItem, copy: Boolean) {
+        val current = item.manga.current ?: return
+        val target = item.manga.target ?: return
         launchUI {
-            val manga = getItem(position)?.manga ?: return@launchUI
-            val toMangaObj =
-                getManga.awaitById(manga.searchResult.get() ?: return@launchUI)
-                    ?: return@launchUI
-
-            val prevManga = manga.manga() ?: return@launchUI
-            val source = sourceManager.get(toMangaObj.source) ?: return@launchUI
-            val prevSource = sourceManager.get(prevManga.source)
             migrateMangaInternal(
-                prevSource,
-                source,
-                prevManga,
-                toMangaObj,
+                current.source,
+                target.source,
+                current.manga,
+                target.manga,
                 !copy,
             )
-            removeManga(position)
+            removeManga(item)
         }
     }
 
-    fun removeManga(position: Int) {
-        val item = getItem(position) ?: return
+    fun removeManga(item: MigrationProcessItem) {
+        if (item !in items) return
         menuItemListener.removeManga(item)
         item.manga.cancel()
-        removeItem(position)
         items = items - item
+        getGlobalPositionOf(item).takeIf { it >= 0 }?.let(::removeItem)
         menuItemListener.updateCount()
         if (items.isEmpty()) menuItemListener.noMigration()
     }

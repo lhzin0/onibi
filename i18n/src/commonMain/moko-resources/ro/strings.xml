@@ -508,7 +508,6 @@
     <string name="search_recents">Căutați recentele…</string>
     <string name="recents">Recente</string>
     <string name="stop_migrating">Opriți migrarea\?</string>
-    <string name="no_alternatives_found">Nu s-au găsit alternative</string>
     <string name="migrate_">Migrați %1$s</string>
     <string name="copy_now">Copiați acum</string>
     <string name="migrate_now">Migrați acum</string>

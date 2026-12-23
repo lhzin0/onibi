@@ -452,7 +452,6 @@
     <string name="spring_blossom">Bahar Çiçeği</string>
     <string name="midnight_dusk">Alacakaranlık</string>
     <string name="stop_migrating">Geçişi durdur\?</string>
-    <string name="no_alternatives_found">Alternatif Bulunamadı</string>
     <string name="migrate_">%1$s \'i geçiş yap</string>
     <string name="copy_now">Şimdi kopyala</string>
     <string name="migrate_now">Şimdi geçiş yap</string>

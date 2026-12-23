@@ -274,7 +274,6 @@
     <string name="copy_now">இப்போது நகலெடுக்கவும்</string>
     <string name="migrate">குடியேறவும்</string>
     <string name="copy_value">நகலெடு</string>
-    <string name="no_alternatives_found">மாற்று வழிகள் எதுவும் கிடைக்கவில்லை</string>
     <string name="stop_migrating">குடியேறுவதை நிறுத்தவா?</string>
     <string name="settings">அமைப்புகள்</string>
     <string name="general">பொது</string>

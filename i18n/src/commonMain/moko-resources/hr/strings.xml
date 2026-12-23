@@ -493,7 +493,6 @@
     <string name="max_auto_backups">Maksimalni broj automatskih sigurnosnih kopija</string>
     <string name="skipping_">(%1$d se preskače)</string>
     <string name="stop_migrating">Prekinuti migriranje\?</string>
-    <string name="no_alternatives_found">Nisu pronađene alternative</string>
     <string name="no_chapters_found_for_migration">Nisu pronađena poglavlja. Ova se serija ne može koristiti za migraciju</string>
     <string name="migrate_">Migriraj %1$s</string>
     <string name="copy_now">Kopiraj sada</string>

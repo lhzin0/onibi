@@ -313,7 +313,6 @@
     <string name="migrate_">Migruj %1$s</string>
     <string name="copy_value">Kopiuj</string>
     <string name="no_chapters_found_for_migration">Nie znaleziono rozdziałów, ta manga nie może zostać użyta do migracji</string>
-    <string name="no_alternatives_found">Brak znalezionych alternatyw</string>
     <string name="stop_migrating">Przerwać migrację?</string>
     <string name="skipping_">(pomijanie %1$d)</string>
     <!-- Settings -->

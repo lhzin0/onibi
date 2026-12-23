@@ -662,7 +662,6 @@
     <string name="incognito_mode">Mode incognito</string>
     <string name="turn_off_">Nonaktifkan %s</string>
     <string name="turn_on_">Aktifkan %s</string>
-    <string name="no_alternatives_found">Alternatif tidak ditemukan</string>
     <string name="no_chapters_found_for_migration">Tidak ada bab yang ditemukan, seri ini tidak bisa dipakai untuk migrasi</string>
     <string name="about_dont_kill_my_app">Beberapa produsen punya pembatasan aplikasi tambahan yang mematikan layanan di latar belakang. Situs ini punya info lebih lanjut cara mengatasinya</string>
     <string name="force_download_cache_refresh_summary">Paksa aplikasi memeriksa ulang bab yang sudah diunduh</string>

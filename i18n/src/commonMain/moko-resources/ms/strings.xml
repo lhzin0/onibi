@@ -430,7 +430,6 @@
     <string name="white_theme">Pure White</string>
     <string name="skipping_">(Melangkah %1$d)</string>
     <string name="stop_migrating">Hentikan perpindahan\?</string>
-    <string name="no_alternatives_found">Tiada Alternatif Di</string>
     <string name="no_chapters_found_for_migration">Tiada bab di jumpai, manga ini tidak boleh di gunakan untuk</string>
     <string name="migrate_">Pindah %1$s</string>
     <string name="copy_now">Salin</string>

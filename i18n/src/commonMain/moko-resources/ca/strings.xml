@@ -737,7 +737,6 @@
     <string name="search_manually">Cerca manualment</string>
     <string name="migrate_now">Migra ara</string>
     <string name="copy_now">Copia ara</string>
-    <string name="no_alternatives_found">No s’ha trobat cap alternativa</string>
     <string name="stop_migrating">Voleu aturar la migració?</string>
     <string name="legacy_theme">Antic</string>
     <string name="palette_style_monochrome">Monocrom</string>

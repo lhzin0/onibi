@@ -455,7 +455,6 @@
     <string name="white_theme">Bianco puro</string>
     <string name="skipping_">(saltare %1$d)</string>
     <string name="stop_migrating">Interrompere la migrazione\?</string>
-    <string name="no_alternatives_found">Nessun Alternativa Trovata</string>
     <string name="no_chapters_found_for_migration">Nessun capitolo trovato, questa serie non può essere usata per la migrazione</string>
     <string name="migrate_">Migra %1$s</string>
     <string name="copy_now">Copia ora</string>

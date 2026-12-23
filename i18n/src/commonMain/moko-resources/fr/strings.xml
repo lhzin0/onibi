@@ -505,7 +505,6 @@
     <string name="white_theme">Blanc pur</string>
     <string name="skipping_">(sauter %1$d)</string>
     <string name="stop_migrating">Arrêter de migrer \?</string>
-    <string name="no_alternatives_found">Aucune alternatives trouvées</string>
     <string name="migrate_">Migrer %1$s</string>
     <string name="copy_now">Copier maintenant</string>
     <string name="migrate_now">Migrer maintenant</string>

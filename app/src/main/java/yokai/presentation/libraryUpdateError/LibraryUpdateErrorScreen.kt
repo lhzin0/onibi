@@ -25,10 +25,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Deselect
 import androidx.compose.material.icons.outlined.Refresh
+import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -99,10 +102,12 @@ class LibraryUpdateErrorScreen : Screen() {
             actions = {
                 if (state.groups.isNotEmpty()) {
                     val allIds = state.allIds
-                    TextButton(onClick = { screenModel.toggle(allIds) }) {
-                        Text(
-                            stringResource(
-                                if (state.selected.size == allIds.size) MR.strings.clear_selection else MR.strings.select_all,
+                    val isAllSelected = state.selected.size == allIds.size
+                    IconButton(onClick = { screenModel.toggle(allIds) }) {
+                        Icon(
+                            imageVector = if (isAllSelected) Icons.Outlined.Deselect else Icons.Outlined.SelectAll,
+                            contentDescription = stringResource(
+                                if (isAllSelected) MR.strings.clear_selection else MR.strings.select_all,
                             ),
                         )
                     }
@@ -343,8 +348,12 @@ private fun Actions(
         Action(MR.strings.retry_short, Icons.Outlined.Refresh, onRetry)
         Action(MR.strings.remove, Icons.Outlined.Delete, onRemove)
         Action(MR.strings.dismiss, Icons.Outlined.Close, onDismiss)
-        Button(onClick = onMigrate, modifier = Modifier.weight(1f).height(50.dp).padding(start = 4.dp)) {
-            Text(text = stringResource(MR.strings.migrate))
+        Button(
+            onClick = onMigrate,
+            modifier = Modifier.weight(1f).height(50.dp).padding(start = 4.dp),
+            contentPadding = PaddingValues(horizontal = 8.dp),
+        ) {
+            Text(text = stringResource(MR.strings.migrate), maxLines = 1)
         }
     }
 }

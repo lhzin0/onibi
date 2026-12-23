@@ -548,7 +548,6 @@
     <string name="last_used_library_recents">Última utilización (Biblioteca o Recientes)</string>
     <string name="white_theme">Blanco puro</string>
     <string name="skipping_">(omitiendo %1$d)</string>
-    <string name="no_alternatives_found">No se encontraron alternativas</string>
     <string name="dont_migrate">No migrar</string>
     <string name="custom_manga_info">Información sobre las series personalizadas</string>
     <string name="mark_all_chapters_as_unread">¿Marcar todos los capítulos como no leídos\?</string>

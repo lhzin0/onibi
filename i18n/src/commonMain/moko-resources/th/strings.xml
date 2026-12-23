@@ -494,7 +494,6 @@
     <string name="remember_this_choice">จำตัวเลือกนี้ไว้</string>
     <string name="migrate_">โยกย้าย%1$s</string>
     <string name="search_">ค้นหา %1$s</string>
-    <string name="no_alternatives_found">ไม่พบตัวเลือกอื่น</string>
     <string name="over_wifi_only">ผ่าน Wi-Fi เท่านั้น</string>
     <string name="recently_updated">อัปเดตล่าสุด</string>
     <string name="recently_installed">เพิ่งติดตั้ง</string>

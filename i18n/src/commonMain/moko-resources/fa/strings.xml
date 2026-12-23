@@ -759,7 +759,6 @@
     <string name="copy_now">همین حالا کپی کنید</string>
     <string name="migrate_">انتقال منبع %1$s</string>
     <string name="no_chapters_found_for_migration">هیچ چپتری یافت نشد، این مجموعه را نمیتوان برای انتقال مرجع استفاده کرد</string>
-    <string name="no_alternatives_found">هیچ جایگزینی یافت نشد</string>
     <string name="stop_migrating">توقف مهاجرت؟</string>
     <string name="skipping_">(صرف نظر از %1$d)</string>
     <string name="turn_on_">روشن کردن %s</string>
