@@ -158,13 +158,7 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
         ReaderBottomButton.BUTTONS_DEFAULTS,
     )
 
-    fun readerVerticalSeekbarModes() = preferenceStore.getStringSet(
-        Keys.readerVerticalSeekbarModes,
-        setOf(
-            ReadingModeType.LONG_STRIP.prefValue.toString(),
-            ReadingModeType.CONTINUOUS_VERTICAL.prefValue.toString(),
-        ),
-    )
+    fun readerVerticalSeekbarModes() = preferenceStore.getStringSet(Keys.readerVerticalSeekbarModes, emptySet())
 
     fun readerVerticalSeekbarDockLeft() = preferenceStore.getBoolean(Keys.readerVerticalSeekbarDockLeft, false)
 

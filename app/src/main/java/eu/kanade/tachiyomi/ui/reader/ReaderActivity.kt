@@ -678,13 +678,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 } else {
                     viewer is R2LPagerViewer
                 }
-            leftPageText.isVisible = vertical
-            rightPageText.isVisible = vertical
-            pageSeekbar.thumbText = if (vertical) {
-                null
-            } else {
-                { getString(MR.strings.pages_x_of_y, pageText(it), (pageSeekbar.valueTo + 1).roundToInt().toString()) }
-            }
             leftChapter.rotation = if (vertical) 90f else 0f
             rightChapter.rotation = if (vertical) 90f else 0f
 
@@ -1969,7 +1962,6 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         val progress = page.index + if (hasExtraPage) 1 else 0
         // For a double page, show the last 2 pages as if it was the final part of the seekbar
         binding.readerNav.pageSeekbar.value = (if (progress == pages.lastIndex) progress else page.index).toFloat()
-        if (!binding.readerNav.pageSeekbar.isVertical) binding.readerNav.pageSeekbar.updateThumb()
 
         updateDiscordPresence(page.chapter, pages.size, page.number)
     }

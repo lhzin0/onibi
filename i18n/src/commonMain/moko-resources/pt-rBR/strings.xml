@@ -1085,13 +1085,12 @@
     <string name="pref_cutout_short">Mostrar conteúdo na área de recorte</string>
     <string name="share_cover">Compartilhar capa</string>
     <string name="open_in_browser_fail">Não foi possível abrir a URL</string>
-    <string name="crop_borders_long_strip">Cortar bordas (tira longa)</string>
+    <string name="crop_borders_long_strip">Cortar bordas (webtoon)</string>
     <string name="download_with_id">Auto-anexar ID</string>
     <string name="action_open_repo">Abrir repositório de origem</string>
     <string name="action_menu_overflow_description">Mais Opções</string>
     <string name="action_bar_up_description">Subir</string>
     <string name="page_x_of_y">Página %1$d de %2$d</string>
-    <string name="pages_x_of_y">%1$s de %2$s</string>
     <string name="reader_bar_layout">Páginas</string>
     <string name="reader_bar_mode">Modo</string>
     <string name="reader_bar_crop">Aparar</string>
@@ -1117,7 +1116,7 @@
     <string name="browse_long_tap_default">Extensões abertas / Menu de migração</string>
     <string name="browse_long_tap_search">Abrir pesquisa global</string>
     <string name="ext_installer_summary_legacy">O instalador legado ainda não foi implementado, retornando para o PackageInstaller (Padrão)</string>
-    <string name="long_strip">Tira longa</string>
+    <string name="long_strip">Webtoon</string>
     <string name="pref_hardware_bitmap_threshold">Limite de bitmap para hardware customizado</string>
     <string name="pref_hardware_bitmap_threshold_default">Padrão (%d)</string>
     <string name="pref_hardware_bitmap_threshold_summary">Se o leitor carregar uma página branca reduza incrementalmente o limite.\nSelecionado: %s</string>

@@ -34,6 +34,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.LocalContext
@@ -142,7 +143,7 @@ private fun BoxScope.ReaderBars(colors: PreviewColors, isVertical: Boolean, pref
     Column(Modifier.align(Alignment.BottomCenter).padding(16.dp), Arrangement.spacedBy(12.dp)) {
         if (!isVertical) {
             Bar(colors, Modifier.height(56.dp)) {
-                Track(colors, Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(6.dp), isVertical = false)
+                Track(colors, Modifier.padding(horizontal = 28.dp).fillMaxWidth().height(14.dp), isVertical = false)
             }
         }
         Bar(colors, Modifier.height(66.dp), Arrangement.SpaceEvenly) {
@@ -161,7 +162,7 @@ private fun BoxScope.ReaderBars(colors: PreviewColors, isVertical: Boolean, pref
                     .border(1.dp, colors.text.copy(alpha = 0.14f), CircleShape),
                 contentAlignment = Alignment.Center,
             ) {
-                Track(colors, Modifier.padding(vertical = 28.dp).fillMaxHeight().width(6.dp), isVertical = true)
+                Track(colors, Modifier.padding(vertical = 28.dp).fillMaxHeight().width(14.dp), isVertical = true)
             }
         }
     }
@@ -174,9 +175,11 @@ private fun Track(colors: PreviewColors, modifier: Modifier, isVertical: Boolean
             val end = if (isVertical) Offset(center.x, size.height) else Offset(size.width, center.y)
             val start = if (isVertical) Offset(center.x, 0f) else Offset(0f, center.y)
             val thumb = start + (end - start) * 0.3f
-            drawLine(colors.text.copy(alpha = 0.25f), start, end, size.minDimension)
-            drawLine(colors.accent, start, thumb, size.minDimension)
-            drawCircle(colors.accent, 12.dp.toPx(), thumb)
+            val gap = (end - start) / (end - start).getDistance() * 8.dp.toPx()
+            val across = Offset(gap.y, gap.x) * 2f
+            drawLine(colors.accent, start, thumb - gap, size.minDimension)
+            drawLine(colors.text.copy(alpha = 0.25f), thumb + gap, end, size.minDimension)
+            drawLine(colors.accent, thumb - across, thumb + across, 4.dp.toPx(), StrokeCap.Round)
         },
     )
 }

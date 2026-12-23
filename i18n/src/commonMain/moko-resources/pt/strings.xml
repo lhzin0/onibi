@@ -970,7 +970,7 @@
     <string name="ext_installer_summary">Permite instalar extensões sem a necessidade de confirmação do utilizador e ativa atualizações automáticas para dispositivos anteriores ao Android 12</string>
     <string name="action_revoke_all_extensions">Revogar todas as extensões confiáveis</string>
     <string name="confirm_revoke_all_extensions">Revogar todas as extensões confiáveis?</string>
-    <string name="crop_borders_long_strip">Cortar bordas (tira longa)</string>
+    <string name="crop_borders_long_strip">Cortar bordas (webtoon)</string>
     <string name="pref_legacy_cutout">Abrir configurações de recorte legado</string>
     <string name="pref_legacy_cutout_info">Em dispositivos mais antigos que o Android 9, não há como modificar a configuração do recorte, exceto configurando manualmente nas configurações do sistema</string>
     <string name="pref_cutout_short">Mostrar conteúdo na área de recorte</string>

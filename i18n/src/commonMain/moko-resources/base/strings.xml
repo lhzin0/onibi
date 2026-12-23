@@ -114,7 +114,6 @@
     <string name="chapter_">Chapter %1$s</string>
     <string name="chapter_x_of_y">Chapter %1$d of %2$d</string>
     <string name="page_x_of_y">Page %1$d of %2$d</string>
-    <string name="pages_x_of_y">%1$s of %2$s</string>
     <string name="reader_bar_layout">Pages</string>
     <string name="reader_bar_mode">Mode</string>
     <string name="reader_bar_crop">Crop</string>
@@ -474,7 +473,7 @@
     <string name="loading_pages">Loading pages…</string>
     <string name="failed_to_load_pages_">Failed to load pages: %1$s</string>
     <string name="reading_">Reading %1$s</string>
-    <string name="long_strip">Long strip</string>
+    <string name="long_strip">Webtoon</string>
     <string name="next_page">Next page</string>
     <string name="previous_page">Previous page</string>
     <string name="next_chapter">Next chapter</string>
@@ -520,7 +519,7 @@
     <string name="auto_scroll_hint">Tap the page to pause or resume</string>
     <string name="crop_borders">Crop borders</string>
     <string name="crop_borders_paged">Crop borders (Paged)</string>
-    <string name="crop_borders_long_strip">Crop borders (Long strip)</string>
+    <string name="crop_borders_long_strip">Crop borders (Webtoon)</string>
     <string name="remove_crop">Remove crop</string>
     <string name="use_custom_brightness">Use custom brightness</string>
     <string name="grayscale">Grayscale</string>
@@ -619,7 +618,7 @@
     <string name="pref_hardware_bitmap_threshold">Custom hardware bitmap threshold</string>
     <string name="pref_hardware_bitmap_threshold_default">Default (%d)</string>
     <string name="pref_hardware_bitmap_threshold_summary">If reader loads a blank image incrementally reduce the threshold.\nSelected: %s</string>
-    <string name="pref_always_decode_long_strip_with_ssiv">Use legacy decoder for long strip reader</string>
+    <string name="pref_always_decode_long_strip_with_ssiv">Use legacy decoder for webtoon reader</string>
     <string name="pref_always_decode_long_strip_with_ssiv_summary">Affects performance. Only enable if reducing bitmap threshold doesn\'t fix blank image issues</string>
     <string name="pref_double_tap_zoom">Double tap to zoom</string>
     <!-- Manga details -->

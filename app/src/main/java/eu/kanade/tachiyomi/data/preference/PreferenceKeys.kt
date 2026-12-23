@@ -252,7 +252,8 @@ object PreferenceKeys {
 
     const val chaptersDescAsDefault = "chapters_desc_as_default"
 
-    const val readerVerticalSeekbarModes = "reader_vertical_seekbar_modes"
+    // Not the key of the other forks, where it's vertical by default for some of the modes
+    const val readerVerticalSeekbarModes = "reader_vertical_seekbar_for"
 
     const val readerVerticalSeekbarDockLeft = "reader_vertical_seekbar_dock_left"
 
