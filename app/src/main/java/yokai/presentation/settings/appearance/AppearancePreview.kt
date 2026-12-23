@@ -1,43 +1,55 @@
 package yokai.presentation.settings.appearance
 
+import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.StringResource
+import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.widget.GlassLevel
@@ -55,19 +67,18 @@ fun AppearancePreview(
     modifier: Modifier = Modifier,
 ) {
     Row(
-        horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
+        horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 24.dp)
             // It's only a picture
             .clearAndSetSemantics {},
     ) {
         Phone(colors.background, colors) { RecentsPreview(colors) }
-        val cover = coverAccent(colors)
-        val page = if (coverColor == CoverColor.PAGE) lerp(colors.background, COVER, 0.14f) else colors.background
+        val page =
+            if (coverColor == CoverColor.PAGE) lerp(colors.background, SampleCover.SUN.light, 0.14f) else colors.background
         Phone(page, colors) {
             MangaPreview(
-                colors = if (coverColor == CoverColor.OFF) colors else colors.copy(accent = cover, onAccent = Color(0xFF2A1A05)),
+                colors = if (coverColor == CoverColor.OFF) colors else colors.withAccentOf(SampleCover.SUN),
                 page = page,
                 glassLevel = glassLevel,
             )
@@ -75,180 +86,340 @@ fun AppearancePreview(
     }
 }
 
-/** Bright enough to be seen over the page */
-private fun coverAccent(colors: PreviewColors) = lerp(COVER, colors.text, 0.15f)
+private fun PreviewColors.withAccentOf(cover: SampleCover): PreviewColors {
+    // Bright enough to be seen over the page
+    val accent = lerp(cover.light, text, 0.15f)
+    return copy(
+        accent = accent,
+        onAccent = Color(0xFF2A1A05),
+        selection = accent.copy(alpha = 0.3f).compositeOver(background),
+    )
+}
 
+/** The page is laid out in its full size, and then drawn small */
 @Composable
-private fun RowScope.Phone(background: Color, colors: PreviewColors, content: @Composable () -> Unit) {
-    val shape = RoundedCornerShape(20.dp)
+private fun Phone(background: Color, colors: PreviewColors, content: @Composable BoxScope.() -> Unit) {
+    val shape = RoundedCornerShape(18.dp)
     Box(
         modifier = Modifier
-            .weight(1f, fill = false)
-            .width(152.dp)
-            .height(214.dp)
+            .size(PAGE_WIDTH * SCALE, PAGE_HEIGHT * SCALE)
             .clip(shape)
             .background(background)
             .border(1.dp, colors.text.copy(alpha = 0.18f), shape),
-    ) { content() }
-}
-
-@Composable
-private fun RecentsPreview(colors: PreviewColors) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 8.dp).padding(top = 10.dp, bottom = 8.dp)) {
-        Label(stringResource(MR.strings.recents), colors.text, 12.dp, FontWeight.Bold)
-        Spacer(Modifier.height(6.dp))
-        Row(Modifier.fillMaxWidth().height(17.dp).background(colors.bars, CircleShape).padding(2.dp)) {
-            Tab(stringResource(MR.strings.recents_all), colors, isSelected = false)
-            Tab(stringResource(MR.strings.history), colors, isSelected = false)
-            Tab(stringResource(MR.strings.updates), colors, isSelected = true)
-        }
-        Spacer(Modifier.height(8.dp))
-        COVERS.forEachIndexed { i, cover ->
-            Row(Modifier.padding(bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                CoverPicture(cover, Modifier.size(20.dp, 28.dp).clip(RoundedCornerShape(5.dp)))
-                Column(Modifier.weight(1f).padding(start = 7.dp), Arrangement.spacedBy(5.dp)) {
-                    Line(colors.text, if (i == 1) 46.dp else 60.dp)
-                    Line(colors.text.copy(alpha = 0.45f), if (i == 1) 34.dp else 42.dp)
-                }
-                if (i == 0) {
-                    Box(Modifier.size(20.dp, 13.dp).background(colors.selection, CircleShape), Alignment.Center) {
-                        Label("3", colors.onSelection, 7.dp, FontWeight.Bold)
-                    }
-                } else {
-                    Symbol(R.drawable.ic_arrow_downward_24dp, colors.text.copy(alpha = 0.7f), 10.dp)
-                }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Row(Modifier.fillMaxWidth().height(28.dp).background(colors.bars, CircleShape).padding(2.dp)) {
-            listOf(R.drawable.ic_library_outline_24dp, R.drawable.ic_recent_read_32dp, R.drawable.ic_browse_outline_24dp)
-                .forEachIndexed { i, icon ->
-                    val isSelected = i == 1
-                    Box(
-                        modifier = Modifier
-                            .weight(1f)
-                            .fillMaxHeight()
-                            .background(if (isSelected) colors.selection else Color.Transparent, CircleShape),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Symbol(icon, if (isSelected) colors.onSelection else colors.text.copy(alpha = 0.6f), 13.dp)
-                    }
-                }
-        }
-    }
-}
-
-@Composable
-private fun MangaPreview(colors: PreviewColors, page: Color, glassLevel: GlassLevel) {
-    val button = colors.bars.copy(alpha = glassLevel.buttonTint / 255f)
-    Box(
-        Modifier
-            .fillMaxWidth()
-            .height(130.dp)
-            .background(Brush.verticalGradient(listOf(COVER, COVER_DARK.copy(alpha = 0.6f).compositeOver(page), page))),
-    )
-    Column(
-        Modifier.fillMaxSize().padding(horizontal = 8.dp).padding(top = 8.dp, bottom = 8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween) {
-            Glass(button, 17.dp) { Symbol(R.drawable.ic_arrow_back_24dp, colors.text, 9.dp) }
-            Glass(button, 44.dp) {
-                Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Symbol(R.drawable.ic_search_24dp, colors.text, 9.dp)
-                    Symbol(R.drawable.ic_arrow_downward_24dp, colors.text, 9.dp)
-                    Symbol(R.drawable.ic_more_vert_24dp, colors.text, 9.dp)
-                }
-            }
-        }
-        CoverPicture(COVERS[1], Modifier.size(50.dp, 70.dp).clip(RoundedCornerShape(8.dp)))
-        Spacer(Modifier.height(8.dp))
-        Line(colors.text, 64.dp)
-        Spacer(Modifier.height(5.dp))
-        Line(colors.text.copy(alpha = 0.45f), 48.dp)
-        Spacer(Modifier.height(9.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-            Box(
-                Modifier.height(17.dp).width(58.dp)
-                    .background(lerp(colors.accent, page, 0.7f), CircleShape),
-                Alignment.Center,
-            ) { Label(stringResource(MR.strings.in_library), colors.text, 6.5.dp, FontWeight.Medium) }
-            listOf(R.drawable.ic_sync_24dp, R.drawable.ic_open_in_webview_24dp, R.drawable.ic_share_24dp).forEach {
-                Glass(button, 17.dp) { Symbol(it, colors.text, 9.dp) }
-            }
-        }
-        Spacer(Modifier.weight(1f))
-        Box(Modifier.fillMaxWidth().height(21.dp).background(colors.accent, CircleShape), Alignment.Center) {
-            Label(stringResource(MR.strings.continue_reading), colors.onAccent, 8.dp, FontWeight.Bold)
-        }
-    }
-}
-
-@Composable
-private fun Glass(color: Color, width: Dp, content: @Composable () -> Unit) {
-    Box(
-        modifier = Modifier
-            .size(width, 17.dp)
-            .background(color, CircleShape)
-            .border(0.5.dp, Color.White.copy(alpha = 0.2f), CircleShape),
         contentAlignment = Alignment.Center,
-    ) { content() }
+    ) {
+        // Without the size of the text of the system, as it's a picture
+        CompositionLocalProvider(LocalDensity provides Density(LocalDensity.current.density * SCALE, fontScale = 1f)) {
+            Box(Modifier.requiredSize(PAGE_WIDTH, PAGE_HEIGHT), content = content)
+        }
+    }
 }
 
 @Composable
-private fun RowScope.Tab(text: String, colors: PreviewColors, isSelected: Boolean) {
+private fun BoxScope.RecentsPreview(colors: PreviewColors) {
+    Column {
+        Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Label(stringResource(MR.strings.recents), colors.text, 30.sp, FontWeight.Bold, Modifier.weight(1f))
+            Symbol(R.drawable.ic_tune_24dp, colors.text, 22.dp)
+            Spacer(Modifier.width(22.dp))
+            Symbol(R.drawable.ic_more_vert_24dp, colors.text, 22.dp)
+        }
+        Bar(colors, Modifier.padding(horizontal = 16.dp).height(46.dp)) {
+            Spacer(Modifier.width(18.dp))
+            Symbol(R.drawable.ic_search_24dp, colors.text, 22.dp)
+            Label(stringResource(MR.strings.search_recents), colors.mutedText, 16.sp, modifier = Modifier.padding(start = 16.dp))
+        }
+        Bar(colors, Modifier.padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp).height(46.dp)) {
+            Spacer(Modifier.width(4.dp))
+            Tab(MR.strings.recents_all, colors, isSelected = false)
+            Tab(MR.strings.history, colors, isSelected = false)
+            Tab(MR.strings.updates, colors, isSelected = true)
+            Spacer(Modifier.width(4.dp))
+        }
+        UpdateRow(
+            cover = SampleCover.PEAK,
+            chapters = pluralStringResource(MR.plurals.x_new_chapters, 3, 3),
+            info = stringResource(MR.strings.chapters_x_to_y, "104", "106") + " · " + timeAgo(6),
+            colors = colors,
+        ) {
+            Row(
+                modifier = Modifier.height(40.dp).background(colors.selection, CircleShape).padding(start = 14.dp, end = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Label("3", colors.onSelection, 14.sp, FontWeight.Bold)
+                Symbol(R.drawable.ic_expand_more_24dp, colors.onSelection, 20.dp)
+            }
+        }
+        UpdateRow(SampleCover.SUN, stringResource(MR.strings.chapter_, "30.5"), timeAgo(7), colors) {
+            Symbol(R.drawable.ic_check_circle_24dp, colors.accent, 26.dp, Modifier.padding(end = 11.dp))
+        }
+        UpdateRow(SampleCover.STREET, stringResource(MR.strings.chapter_, "45"), timeAgo(26), colors) {
+            Symbol(R.drawable.ic_arrow_downward_24dp, colors.accent, 22.dp, Modifier.padding(end = 13.dp))
+        }
+    }
+    Bar(
+        colors,
+        Modifier.align(Alignment.BottomCenter).padding(16.dp).height(68.dp),
+        Arrangement.spacedBy(4.dp),
+    ) {
+        Spacer(Modifier.width(2.dp))
+        NavItem(R.drawable.ic_library_outline_24dp, MR.strings.library, colors, isSelected = false)
+        NavItem(R.drawable.ic_recents_filled_24dp, MR.strings.recents, colors, isSelected = true)
+        NavItem(R.drawable.ic_browse_outline_24dp, MR.strings.browse, colors, isSelected = false)
+        Spacer(Modifier.width(2.dp))
+    }
+}
+
+@Composable
+private fun UpdateRow(
+    cover: SampleCover,
+    chapters: String,
+    info: String,
+    colors: PreviewColors,
+    state: @Composable () -> Unit,
+) {
+    Row(
+        modifier = Modifier.padding(start = 20.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CoverPicture(cover, Modifier.size(52.dp, 74.dp).clip(RoundedCornerShape(10.dp)))
+        Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
+            Label(stringResource(cover.title), colors.text, 16.sp, FontWeight.SemiBold)
+            Row(Modifier.padding(top = 2.dp), Arrangement.spacedBy(7.dp), Alignment.CenterVertically) {
+                Box(Modifier.size(7.dp).background(colors.accent, CircleShape))
+                Label(chapters, colors.text, 14.sp)
+            }
+            Label(info, colors.mutedText, 13.sp)
+        }
+        state()
+    }
+}
+
+@Composable
+private fun BoxScope.MangaPreview(colors: PreviewColors, page: Color, glassLevel: GlassLevel) {
+    val glass = colors.bars.copy(alpha = glassLevel.buttonTint / 255f)
+    Box(
+        Modifier.fillMaxWidth().height(390.dp).drawBehind {
+            drawRect(SampleCover.SUN.dark)
+            val sun = Offset(size.width * 0.75f, size.height * 0.2f)
+            drawRect(Brush.radialGradient(listOf(SampleCover.SUN.light, Color.Transparent), sun, size.width * 0.7f), alpha = 0.8f)
+            drawRect(Brush.verticalGradient(0.3f to Color.Transparent, 1f to page))
+        },
+    )
+    Glass(glass, 44.dp, Modifier.padding(16.dp, 14.dp)) { Symbol(R.drawable.ic_arrow_back_24dp, colors.text, 22.dp) }
+    Glass(glass, 124.dp, Modifier.align(Alignment.TopEnd).padding(16.dp, 14.dp)) {
+        listOf(R.drawable.ic_search_24dp, R.drawable.ic_arrow_downward_24dp, R.drawable.ic_more_vert_24dp)
+            .forEach { Symbol(it, colors.text, 22.dp) }
+    }
+    CoverPicture(
+        SampleCover.SUN,
+        Modifier.align(Alignment.TopCenter).padding(top = 70.dp).size(128.dp, 184.dp).clip(RoundedCornerShape(16.dp)),
+    )
+    Column(Modifier.fillMaxWidth().padding(top = 266.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        Label(stringResource(SampleCover.SUN.title), colors.text, 26.sp, FontWeight.Bold)
+        Label(stringResource(MR.strings.ongoing), colors.mutedText, 14.sp, modifier = Modifier.padding(top = 4.dp))
+    }
+    Row(
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 340.dp),
+        Arrangement.spacedBy(8.dp),
+        Alignment.CenterVertically,
+    ) {
+        Row(
+            Modifier.weight(1f).height(44.dp).background(colors.selection, CircleShape),
+            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+            Alignment.CenterVertically,
+        ) {
+            Symbol(R.drawable.ic_heart_24dp, colors.accent, 18.dp)
+            Label(stringResource(MR.strings.in_library), colors.text, 14.sp, FontWeight.SemiBold)
+        }
+        listOf(R.drawable.ic_sync_24dp, R.drawable.ic_open_in_webview_24dp, R.drawable.ic_share_24dp, R.drawable.ic_history_24dp)
+            .forEach { Glass(glass, 44.dp) { Symbol(it, colors.accent, 21.dp) } }
+    }
+    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 410.dp)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Label(
+                pluralStringResource(MR.plurals.chapters_plural, 53, "53"),
+                colors.text,
+                18.sp,
+                FontWeight.SemiBold,
+                Modifier.weight(1f),
+            )
+            Symbol(R.drawable.ic_filter_list_24dp, colors.accent, 20.dp)
+        }
+        Label(stringResource(MR.strings.chapter_, "53"), colors.text, 16.sp, modifier = Modifier.padding(top = 12.dp))
+    }
+    Row(
+        Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().height(54.dp).background(colors.accent, CircleShape),
+        Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        Alignment.CenterVertically,
+    ) {
+        Symbol(R.drawable.ic_play_arrow_24dp, colors.onAccent, 20.dp)
+        Label(stringResource(MR.strings.continue_reading), colors.onAccent, 16.sp, FontWeight.Bold)
+    }
+}
+
+@Composable
+private fun Bar(
+    colors: PreviewColors,
+    modifier: Modifier,
+    arrangement: Arrangement.Horizontal = Arrangement.Start,
+    content: @Composable RowScope.() -> Unit,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .background(colors.bars, CircleShape)
+            .border(1.dp, colors.text.copy(alpha = 0.14f), CircleShape),
+        horizontalArrangement = arrangement,
+        verticalAlignment = Alignment.CenterVertically,
+        content = content,
+    )
+}
+
+@Composable
+private fun RowScope.Tab(text: StringResource, colors: PreviewColors, isSelected: Boolean) {
     Box(
         modifier = Modifier
             .weight(1f)
-            .fillMaxHeight()
+            .height(36.dp)
             .background(if (isSelected) colors.selection else Color.Transparent, CircleShape),
         contentAlignment = Alignment.Center,
     ) {
-        Label(text, if (isSelected) colors.onSelection else colors.text.copy(alpha = 0.6f), 6.5.dp, FontWeight.Medium)
+        Label(stringResource(text), if (isSelected) colors.onSelection else colors.mutedText, 14.sp, FontWeight.SemiBold)
     }
 }
 
-/** Part of a picture, so it doesn't grow with the size of the text */
 @Composable
-private fun Label(text: String, color: Color, size: Dp, weight: FontWeight) {
-    val fontSize = with(LocalDensity.current) { size.toSp() }
-    Text(text, color = color, fontSize = fontSize, lineHeight = fontSize * 1.2f, fontWeight = weight, maxLines = 1, overflow = TextOverflow.Ellipsis)
+private fun RowScope.NavItem(@DrawableRes icon: Int, name: StringResource, colors: PreviewColors, isSelected: Boolean) {
+    val color = if (isSelected) colors.onSelection else colors.mutedText
+    Column(
+        modifier = Modifier
+            .weight(1f)
+            .height(56.dp)
+            .background(if (isSelected) colors.selection else Color.Transparent, CircleShape),
+        verticalArrangement = Arrangement.spacedBy(2.dp, Alignment.CenterVertically),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Symbol(icon, color, 22.dp)
+        Label(stringResource(name), color, 12.sp, FontWeight.SemiBold)
+    }
 }
 
 @Composable
-private fun Symbol(@DrawableRes icon: Int, color: Color, size: Dp) {
-    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = Modifier.size(size))
+private fun Glass(color: Color, width: Dp, modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Row(
+        modifier = modifier
+            .size(width, 44.dp)
+            .background(color, CircleShape)
+            .border(1.dp, Color.White.copy(alpha = 0.14f), CircleShape),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically,
+    ) { content() }
 }
 
-/** Stands for a line of text */
 @Composable
-private fun Line(color: Color, width: Dp) {
-    Box(Modifier.size(width, 4.dp).background(color, CircleShape))
+private fun Label(
+    text: String,
+    color: Color,
+    size: TextUnit,
+    weight: FontWeight = FontWeight.Normal,
+    modifier: Modifier = Modifier,
+) {
+    Text(
+        text = text,
+        color = color,
+        fontSize = size,
+        lineHeight = size * 1.3f,
+        letterSpacing = 0.sp,
+        fontWeight = weight,
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier,
+    )
 }
 
 @Composable
-private fun CoverPicture(colors: List<Color>, modifier: Modifier) {
+private fun Symbol(@DrawableRes icon: Int, color: Color, size: Dp, modifier: Modifier = Modifier) {
+    Icon(painterResource(icon), contentDescription = null, tint = color, modifier = modifier.size(size))
+}
+
+@Composable
+private fun timeAgo(hours: Int): String = remember(hours) {
+    val now = System.currentTimeMillis()
+    DateUtils.getRelativeTimeSpanString(now - hours * DateUtils.HOUR_IN_MILLIS, now, DateUtils.MINUTE_IN_MILLIS).toString()
+}
+
+@Composable
+private fun CoverPicture(cover: SampleCover, modifier: Modifier) {
     Box(
-        modifier.background(Brush.verticalGradient(colors)).drawBehind {
-            drawCircle(Color.White.copy(alpha = 0.75f), size.width * 0.2f, Offset(size.width * 0.66f, size.height * 0.28f))
-            val hills = Path().apply {
-                moveTo(0f, size.height)
-                lineTo(0f, size.height * 0.75f)
-                lineTo(size.width * 0.35f, size.height * 0.5f)
-                lineTo(size.width * 0.6f, size.height * 0.7f)
-                lineTo(size.width, size.height * 0.55f)
-                lineTo(size.width, size.height)
-                close()
-            }
-            drawPath(hills, Color.Black.copy(alpha = 0.3f))
+        modifier.drawBehind {
+            drawRect(cover.dark)
+            cover.draw(this, cover.light)
         },
     )
 }
 
-private val COVER = Color(0xFFD9A94E)
-private val COVER_DARK = Color(0xFF6B4318)
-private val COVERS = listOf(
-    listOf(Color(0xFFB5506B), Color(0xFF5A2338)),
-    listOf(Color(0xFFD9A94E), Color(0xFF6B4318)),
-    listOf(Color(0xFF6FB1D6), Color(0xFF23415E)),
-)
+/** What a hidden cover looks like, on a list and while it's held */
+@Composable
+fun HiddenCoverSample() {
+    val shape = RoundedCornerShape(12.dp)
+    Row(
+        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).clearAndSetSemantics {},
+        horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+    ) {
+        listOf(true to MR.strings.hidden_cover_on_list, false to MR.strings.hidden_cover_held).forEach { (isHidden, name) ->
+            Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                Box(Modifier.size(76.dp, 108.dp).clip(shape), Alignment.Center) {
+                    if (isHidden) {
+                        val colors = listOf(SampleCover.SUN.light.copy(alpha = 0.5f), Color.Transparent)
+                        Box(Modifier.matchParentSize().background(SampleCover.SUN.dark).background(Brush.radialGradient(colors)))
+                        Symbol(R.drawable.ic_eye_off_24dp, Color.White, 26.dp)
+                    } else {
+                        CoverPicture(SampleCover.SUN, Modifier.matchParentSize())
+                    }
+                }
+                Text(
+                    text = stringResource(name),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    modifier = Modifier.padding(top = 8.dp),
+                )
+            }
+        }
+    }
+}
+
+/** Made up, so that no real cover is needed */
+private enum class SampleCover(
+    val title: StringResource,
+    val dark: Color,
+    val light: Color,
+    val draw: DrawScope.(Color) -> Unit,
+) {
+    PEAK(MR.strings.preview_title_1, Color(0xFF5B2E3F), Color(0xFFF0A58F), { color ->
+        drawPath(shape(0.5f to 0.16f, 0.84f to 0.56f, 0.16f to 0.56f), color)
+        drawRect(color, Offset(0f, size.height * 0.69f), Size(size.width, size.height * 0.31f), alpha = 0.5f)
+    }),
+    SUN(MR.strings.preview_title_2, Color(0xFF6B4423), Color(0xFFF3D08A), { color ->
+        drawCircle(color, size.width * 0.24f, Offset(size.width * 0.66f, size.height * 0.28f))
+        drawPath(shape(0f to 0.75f, 0.4f to 0.5f, 0.66f to 0.65f, 1f to 0.44f, 1f to 1f, 0f to 1f), color, alpha = 0.6f)
+    }),
+    STREET(MR.strings.preview_title_3, Color(0xFF2B4C66), Color(0xFF8FC7E8), { color ->
+        drawPath(shape(0.5f to 0.2f, 0.85f to 0.6f, 0.15f to 0.6f), color)
+        drawRect(color, Offset(0f, size.height * 0.72f), Size(size.width, size.height * 0.28f), alpha = 0.5f)
+    }),
+}
+
+/** Closed path through [points], given as parts of the size */
+private fun DrawScope.shape(vararg points: Pair<Float, Float>) = Path().apply {
+    points.forEachIndexed { i, (x, y) ->
+        if (i == 0) moveTo(x * size.width, y * size.height) else lineTo(x * size.width, y * size.height)
+    }
+    close()
+}
+
+private val PreviewColors.mutedText get() = text.copy(alpha = 0.66f)
+
+private val PAGE_WIDTH = 390.dp
+private val PAGE_HEIGHT = 560.dp
+private const val SCALE = 0.4f

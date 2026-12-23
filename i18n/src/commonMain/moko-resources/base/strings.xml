@@ -794,6 +794,11 @@
     <string name="color_from_cover">Take the color of a cover</string>
     <string name="your_color_result">The app makes the rest</string>
     <string name="your_color_result_summary">The preview shows where each color goes</string>
+    <!-- Made up titles, for the preview of the appearance -->
+    <string name="preview_title_1">The Last Lantern</string>
+    <string name="preview_title_2">Salt and Thunder</string>
+    <string name="preview_title_3">Street of Crows</string>
+    <string name="glass_effect_off">Off</string>
     <string name="color_accent">Accent</string>
     <string name="color_bars">Bars</string>
     <string name="color_selection">Selection</string>
@@ -851,7 +856,7 @@
     <string name="app_updates">App updates</string>
     <string name="updated_to_">Updated to v%1$s</string>
     <string name="secure_screen">Secure screen</string>
-    <string name="secure_screen_summary">Secure screen hides app contents when switching apps and block screenshots</string>
+    <string name="secure_screen_summary">Hides the app when switching apps and blocks screenshots</string>
     <string name="hide_bottom_nav">Hide the menu on scroll</string>
     <string name="side_nav_icon_alignment">Side navigation icon alignment</string>
     <string name="use_side_navigation">Use side navigation</string>
@@ -902,7 +907,10 @@
     <string name="show_larger_toolbar">Show a larger, expanded toolbar at the top of most pages (does not show on smaller devices regardless of setting)</string>
     <string name="hides_on_scroll">Hides when scrolling</string>
     <string name="hide_notification_content">Hide notification content</string>
+    <string name="privacy">Privacy</string>
     <string name="blur_nsfw_covers">Blur 18+ covers</string>
+    <string name="hidden_cover_on_list">On a list</string>
+    <string name="hidden_cover_held">While held</string>
     <string name="blur_nsfw_covers_summary">In Recents, Browse and search, for sources marked as 18+. Hold a cover to see it</string>
     <string name="security">Security and Privacy</string>
     <string name="starting_screen">Starting screen</string>

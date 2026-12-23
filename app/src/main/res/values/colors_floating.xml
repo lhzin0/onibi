@@ -3,6 +3,7 @@
 <resources>
     <color name="floatingSurfaceTachiyomi">#D7DDE5</color>
     <color name="floatingSurfaceAmoled">#212121</color>
+    <color name="settingsCardAmoled">#161618</color>
     <color name="floatingSurfaceLime">#C9DBD0</color>
     <color name="floatingSurfaceDuskDawn">#E5D9E9</color>
     <color name="floatingSurfaceTealSapphire">#C5E0D5</color>

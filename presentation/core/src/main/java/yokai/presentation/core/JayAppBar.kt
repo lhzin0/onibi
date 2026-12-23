@@ -247,7 +247,7 @@ fun JayTopAppBar(
     titleTextStyle: TextStyle = MaterialTheme.typography.titleLarge,
     navigationIcon: @Composable (() -> Unit)? = null,
     actions: @Composable (RowScope.() -> Unit)? = null,
-    contentPadding: PaddingValues = PaddingValues(all = 0.dp),
+    contentPadding: PaddingValues = PaddingValues(vertical = 4.dp),
     windowInsets: WindowInsets = SearchBarDefaults.windowInsets,
     scrollBehavior: JayAppBarScrollBehavior? = null,
     textFieldState: TextFieldState? = null,

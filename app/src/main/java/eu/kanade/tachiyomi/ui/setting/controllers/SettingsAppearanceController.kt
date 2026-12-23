@@ -11,6 +11,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.changesIn
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.setting.ComposePreference
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
@@ -40,7 +41,7 @@ import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
 /** What's changed the most about the appearance. The rest is in [SettingsAppearanceMoreController] */
-class SettingsAppearanceController : SettingsLegacyController() {
+class SettingsAppearanceController : SettingsLegacyController(), SmallToolbarInterface {
 
     private val uiPreferences: UiPreferences by injectLazy()
 

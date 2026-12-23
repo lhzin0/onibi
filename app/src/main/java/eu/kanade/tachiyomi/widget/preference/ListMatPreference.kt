@@ -8,6 +8,7 @@ import androidx.core.content.edit
 import androidx.preference.Preference.SummaryProvider
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
 import yokai.util.lang.getString
 
 open class ListMatPreference @JvmOverloads constructor(
@@ -17,6 +18,10 @@ open class ListMatPreference @JvmOverloads constructor(
         null,
 ) :
     MatPreference(activity, context, attrs) {
+
+    init {
+        widgetLayoutResource = R.layout.pref_chevron
+    }
 
     var entryValues: List<String> = emptyList()
     var entriesRes: Array<StringResource>

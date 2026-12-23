@@ -834,7 +834,10 @@
     <string name="auto_update_app">Atualizações automáticas para o app</string>
     <string name="auto_updates">Atualizações automáticas</string>
     <string name="hide_notification_content">Esconder os conteúdos das notificações</string>
+    <string name="privacy">Privacidade</string>
     <string name="blur_nsfw_covers">Desfocar capas +18</string>
+    <string name="hidden_cover_on_list">Na lista</string>
+    <string name="hidden_cover_held">Segurando</string>
     <string name="blur_nsfw_covers_summary">Em Recentes, Navegar e busca, nas fontes marcadas como +18. Segure a capa para ver</string>
     <string name="pure_black_dark_mode">Preto (AMOLED)</string>
     <string name="side_nav_icon_alignment">Alinhamento dos ícones da navegação lateral</string>
@@ -867,6 +870,11 @@
     <string name="color_from_cover">Tirar a cor de uma capa</string>
     <string name="your_color_result">O app monta o resto</string>
     <string name="your_color_result_summary">A prévia mostra onde cada cor aparece</string>
+    <!-- Made up titles, for the preview of the appearance -->
+    <string name="preview_title_1">A Última Lanterna</string>
+    <string name="preview_title_2">Sal e Trovão</string>
+    <string name="preview_title_3">Rua dos Corvos</string>
+    <string name="glass_effect_off">Desligado</string>
     <string name="color_accent">Destaque</string>
     <string name="color_bars">Barras</string>
     <string name="color_selection">Seleção</string>
@@ -993,7 +1001,7 @@
     <string name="battery_not_low">Bateria não fraca</string>
     <string name="faq_and_guides">FAQ e Guias</string>
     <string name="learn_why">Saiba porque</string>
-    <string name="secure_screen_summary">A tela segura oculta os conteúdos do aplicativo durante a troca de aplicativos e impede capturas de tela</string>
+    <string name="secure_screen_summary">Esconde o app na troca de apps e bloqueia capturas de tela</string>
     <string name="open_in_app">Abrir no app</string>
     <string name="pref_highest">Mais alta</string>
     <string name="pref_hide_threshold">Sensibilidade para ocultar o menu na rolagem</string>

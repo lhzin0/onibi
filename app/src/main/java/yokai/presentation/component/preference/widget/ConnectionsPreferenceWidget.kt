@@ -55,8 +55,7 @@ fun ConnectionsPreferenceWidget(
                     .weight(1f)
                     .padding(horizontal = 16.dp),
                 maxLines = 1,
-                style = MaterialTheme.typography.titleLarge,
-                fontSize = TitleFontSize,
+                style = MaterialTheme.typography.titleMedium,
             )
 
             when {

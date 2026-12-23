@@ -57,6 +57,12 @@
         <item name="android:textColor">@color/panel_secondary_text</item>
     </style>
 
+    <style name="TextAppearance.Tachiyomi.PageTitle" parent="TextAppearance.Material3.TitleLarge">
+        <item name="android:textSize">20sp</item>
+        <item name="android:textStyle">bold</item>
+        <item name="android:letterSpacing">-0.01</item>
+    </style>
+
     <style name="TextAppearance.Tachiyomi.PanelTitle" parent="TextAppearance.Material3.TitleLarge">
         <item name="android:textStyle">bold</item>
     </style>

@@ -21,6 +21,9 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.icerock.moko.resources.compose.stringResource
 import yokai.i18n.MR
@@ -68,7 +71,7 @@ fun YokaiScaffold(
             when (appBarType) {
                 AppBarType.SMALL -> JayTopAppBar(
                     title = {
-                        Text(text = title)
+                        Text(text = title, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.01).em)
                     },
                     // modifier = Modifier.statusBarsPadding(),
                     colors = topAppBarColors(

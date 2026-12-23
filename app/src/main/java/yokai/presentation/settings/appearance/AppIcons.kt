@@ -71,12 +71,7 @@ fun AppIconSection(onShowAll: () -> Unit, basePreferences: BasePreferences = Inj
     val icons = remember { (SHOWN_ICONS - basePreferences.appIcon().get()).take(4).let { listOf(basePreferences.appIcon().get()) + it } }
     Column(Modifier.padding(16.dp)) {
         Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(
-                stringResource(MR.strings.app_icon),
-                style = MaterialTheme.typography.bodyLarge,
-                letterSpacing = 0.sp,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+            SettingTitle(stringResource(MR.strings.app_icon))
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier

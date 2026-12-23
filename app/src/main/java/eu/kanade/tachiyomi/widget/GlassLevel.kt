@@ -18,7 +18,7 @@ enum class GlassLevel(
     val lightTint: Int,
     val buttonTint: Int,
 ) {
-    OFF(0, MR.strings.disabled, 255, 255, 255),
+    OFF(0, MR.strings.glass_effect_off, 255, 255, 255),
     SUBTLE(1, MR.strings.glass_effect_subtle, 226, 240, 179),
     DEFAULT(2, MR.strings.default_value, 200, 226, 128),
     STRONG(3, MR.strings.glass_effect_strong, 184, 214, 89),

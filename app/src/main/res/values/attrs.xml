@@ -10,6 +10,8 @@
     <attr name="readerBackground" format="color"/>
     <!-- Bars, panels, menus and dialogs floating over the background, which they have to stand out from -->
     <attr name="colorFloatingSurface" format="color"/>
+    <!-- Cards of the settings. Darker than the bars on AMOLED, as they cover most of the page -->
+    <attr name="colorSettingsCard" format="color"/>
     <attr name="colorOnSecondary" format="color"/>
     <attr name="colorOnTertiary" format="color" tools:ignore="PrivateResource" />
     <attr name="colorTertiary" format="color" tools:ignore="PrivateResource" />

@@ -69,21 +69,18 @@ fun SettingsScaffold(
 @Composable
 fun SettingsScaffold(
     title: String,
-    appBarType: AppBarType? = null,
+    appBarType: AppBarType = AppBarType.SMALL,
     appBarActions: @Composable RowScope.() -> Unit = {},
     itemsProvider: @Composable () -> List<Preference>,
     textFieldState: TextFieldState? = null,
     searchResult: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
-    val preferences: PreferencesHelper by injectLazy()
-    val useLargeAppBar by preferences.useLargeToolbar().collectAsState()
     val listState = rememberLazyListState()
 
     SettingsScaffold(
         title = title,
-        appBarType = appBarType ?: if (useLargeAppBar) AppBarType.LARGE else AppBarType.SMALL,
+        appBarType = appBarType,
         appBarActions = appBarActions,
-        appBarScrollBehavior = if (useLargeAppBar) enterAlwaysCollapsedAppBarScrollBehavior(listState) else null,
         textFieldState = textFieldState,
         searchResult = searchResult,
     ) { innerPadding ->
@@ -126,10 +123,14 @@ fun PreferenceScreen(
                     if (!preference.enabled) return@fastForEachIndexed
 
                     item {
-                        PreferenceGroupHeader(
-                            title = preference.title,
-                            modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.settings_card_margin)),
-                        )
+                        if (preference.title.isEmpty()) {
+                            Gap(padding = 12.dp)
+                        } else {
+                            PreferenceGroupHeader(
+                                title = preference.title,
+                                modifier = Modifier.padding(horizontal = dimensionResource(R.dimen.settings_card_margin)),
+                            )
+                        }
                     }
                     itemsIndexed(preference.preferenceItems) { j, item ->
                         PreferenceCard(

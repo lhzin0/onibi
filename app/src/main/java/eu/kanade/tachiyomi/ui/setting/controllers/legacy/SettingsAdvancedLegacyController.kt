@@ -39,6 +39,7 @@ import eu.kanade.tachiyomi.network.PREF_DOH_QUAD101
 import eu.kanade.tachiyomi.network.PREF_DOH_QUAD9
 import eu.kanade.tachiyomi.network.PREF_DOH_SHECAN
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.bindTo
@@ -96,7 +97,7 @@ import yokai.util.lang.getString
 import java.io.File
 
 @Deprecated("Migrating to compose", replaceWith = ReplaceWith("SettingsAdvancedController"))
-class SettingsAdvancedLegacyController : SettingsLegacyController() {
+class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolbarInterface {
 
     private val network: NetworkHelper by injectLazy()
     private val networkPreferences: NetworkPreferences by injectLazy()

@@ -4,6 +4,7 @@ import android.os.Build
 import androidx.preference.PreferenceScreen
 import androidx.webkit.WebViewCompat
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
@@ -14,7 +15,7 @@ import yokai.i18n.MR
 import yokai.presentation.settings.screen.about.getFormattedBuildTime
 import java.text.DateFormat
 
-class DebugController : SettingsLegacyController() {
+class DebugController : SettingsLegacyController(), SmallToolbarInterface {
 
     override fun getTitleRes() = MR.strings.pref_debug_info
 

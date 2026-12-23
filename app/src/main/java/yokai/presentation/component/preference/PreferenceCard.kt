@@ -28,7 +28,7 @@ fun PreferenceCard(
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
-    val color = remember(context) { Color(context.getResourceColor(R.attr.colorFloatingSurface)) }
+    val color = remember(context) { Color(context.getResourceColor(R.attr.colorSettingsCard)) }
     val dividerColor = colorResource(R.color.panel_card_surface)
     val corner = dimensionResource(R.dimen.settings_card_corner)
     val top = if (isFirst) corner else 0.dp

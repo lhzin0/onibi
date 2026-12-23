@@ -6,6 +6,7 @@ import android.util.AttributeSet
 import androidx.core.content.edit
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
 import yokai.util.lang.getString
 
 class IntListMatPreference @JvmOverloads constructor(
@@ -14,6 +15,11 @@ class IntListMatPreference @JvmOverloads constructor(
     attrs: AttributeSet? = null,
 ) :
     MatPreference(activity, context, attrs) {
+
+    init {
+        widgetLayoutResource = R.layout.pref_chevron
+    }
+
     var entryValues: List<Int> = emptyList()
     var entryRange: IntRange
         get() = 0..0

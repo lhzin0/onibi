@@ -5,6 +5,7 @@ import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.core.preference.minusAssign
 import eu.kanade.tachiyomi.core.preference.plusAssign
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.titleMRes
@@ -12,7 +13,7 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 
-class ExtensionFilterController : SettingsLegacyController() {
+class ExtensionFilterController : SettingsLegacyController(), SmallToolbarInterface {
 
     private val extensionManager: ExtensionManager by injectLazy()
 

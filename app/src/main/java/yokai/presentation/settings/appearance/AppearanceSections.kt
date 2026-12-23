@@ -72,7 +72,7 @@ fun ThemeSection(
     val isDark = remember { context.isDarkMode(preferences) }
     val nightMode by preferences.nightMode().collectAsState()
     val glassLevel by uiPreferences.glassLevel().collectAsState()
-    Column(Modifier.padding(top = 4.dp, bottom = 12.dp)) {
+    Column(Modifier.padding(top = 4.dp, bottom = 4.dp)) {
         AppearancePreview(
             colors = remember { context.previewColors() },
             coverColor = preferences.coverColorAsState(),
@@ -120,7 +120,7 @@ private fun ThemeRow(
     val state = rememberLazyListState(initialFirstVisibleItemIndex = (themes.indexOf(selected) - 2).coerceAtLeast(0))
     LazyRow(
         state = state,
-        contentPadding = PaddingValues(horizontal = 8.dp),
+        contentPadding = PaddingValues(horizontal = 10.dp),
         modifier = Modifier.fillMaxWidth().selectableGroup(),
     ) {
         items(themes) { theme ->
@@ -128,7 +128,7 @@ private fun ThemeRow(
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 modifier = Modifier
-                    .width(90.dp)
+                    .width(86.dp)
                     .clip(MaterialTheme.shapes.large)
                     .selectable(isSelected, role = Role.RadioButton) {
                         // It can still be changed once it's in use
@@ -200,15 +200,27 @@ private fun ThemeCircle(colors: PreviewColors) {
 private fun AnyColorCircle() {
     val colors = remember { (0..360 step 40).map { Color(seedOfHue(it.toFloat())) } }
     Box(Modifier.size(52.dp).background(Brush.sweepGradient(colors), CircleShape), Alignment.Center) {
-        Icon(painterResource(R.drawable.ic_edit_24dp), contentDescription = null, tint = Color.Black, modifier = Modifier.size(20.dp))
+        Icon(painterResource(R.drawable.ic_drop_24dp), contentDescription = null, tint = Color.Black, modifier = Modifier.size(22.dp))
     }
+}
+
+/** Same as the title of any other preference */
+@Composable
+fun SettingTitle(title: String) {
+    Text(
+        text = title,
+        style = MaterialTheme.typography.bodyLarge,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = 0.sp,
+        color = MaterialTheme.colorScheme.onSurface,
+    )
 }
 
 /** A preference with few enough options to show all of them */
 @Composable
 fun OptionSection(title: String, options: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, letterSpacing = 0.sp, color = MaterialTheme.colorScheme.onSurface)
+        SettingTitle(title)
         Spacer(Modifier.height(10.dp))
         SegmentedOptions(options, selected, onSelect)
     }

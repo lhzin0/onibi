@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.data.backup.restore.RestoreOptions
 import eu.kanade.tachiyomi.data.cache.ChapterCache
 import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.bindTo
@@ -57,7 +58,7 @@ import eu.kanade.tachiyomi.ui.setting.summaryMRes as summaryRes
 import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
 @Deprecated("Migrating to compose", replaceWith = ReplaceWith("SettingsDataController"))
-class SettingsDataLegacyController : SettingsLegacyController() {
+class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInterface {
 
     /**
      * Flags containing information of what to backup.

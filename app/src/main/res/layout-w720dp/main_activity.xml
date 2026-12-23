@@ -45,6 +45,7 @@
             android:id="@+id/toolbar"
             android:layout_width="match_parent"
             app:titleTextColor="?actionBarTintColor"
+            app:titleTextAppearance="@style/TextAppearance.Tachiyomi.PageTitle"
             android:layout_height="?mainActionBarSize"
             android:translationZ="5dp"
             android:outlineProvider="none"

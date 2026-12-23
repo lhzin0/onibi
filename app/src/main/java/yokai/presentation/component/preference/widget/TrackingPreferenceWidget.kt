@@ -84,8 +84,7 @@ fun TrackingPreferenceWidget(
                         text = stringResource(tracker.nameRes()),
                         modifier = Modifier.padding(horizontal = 16.dp),
                         maxLines = 1,
-                        style = MaterialTheme.typography.titleLarge,
-                        fontSize = TitleFontSize,
+                        style = MaterialTheme.typography.titleMedium,
                     )
                     if (checked && shownName.isNotBlank() && tracker !is EnhancedTrackService) {
                         Text(
@@ -93,6 +92,7 @@ fun TrackingPreferenceWidget(
                             modifier = Modifier.padding(horizontal = 16.dp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     }
@@ -112,8 +112,7 @@ fun TrackingPreferenceWidget(
                             Icon(
                                 imageVector = Icons.Outlined.Refresh,
                                 modifier = Modifier
-                                    .padding(4.dp)
-                                    .size(32.dp),
+                                    .size(24.dp),
                                 contentDescription = null,
                             )
                         } else {
@@ -127,8 +126,8 @@ fun TrackingPreferenceWidget(
                 Icon(
                     imageVector = Icons.Outlined.Done,
                     modifier = Modifier
-                        .padding(4.dp)
-                        .size(32.dp),
+                        .padding(horizontal = 12.dp)
+                        .size(24.dp),
                     tint = Color(0xFF4CAF50),
                     contentDescription = stringResource(MR.strings.successfully_logged_in),
                 )

@@ -28,7 +28,7 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
     private val radius = context.resources.getDimension(R.dimen.settings_card_corner)
     private val gap = 10.dpToPx
     private val paint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getResourceColor(R.attr.colorFloatingSurface)
+        color = context.getResourceColor(R.attr.colorSettingsCard)
     }
     private val dividerPaint = Paint().apply {
         color = context.getColorStateList(R.color.panel_card_surface).defaultColor
@@ -82,9 +82,11 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
 
     /** Lines up with the text of the row, leaving its icon out */
     private fun Canvas.drawDivider(row: View) {
-        val title = row.findViewById<View>(AR.id.title)?.takeIf { it.isLaidOut } ?: return
-        titleBounds.set(0, 0, title.width, 0)
-        (row as? ViewGroup)?.offsetDescendantRectToMyCoords(title, titleBounds)
+        titleBounds.set(margin, 0, row.width - margin, 0)
+        row.findViewById<View>(AR.id.title)?.takeIf { it.isLaidOut }?.let { title ->
+            titleBounds.set(0, 0, title.width, 0)
+            (row as ViewGroup).offsetDescendantRectToMyCoords(title, titleBounds)
+        }
         val isLtr = row.layoutDirection == View.LAYOUT_DIRECTION_LTR
         val startInset = if (isLtr) titleBounds.left else row.width - titleBounds.right
         val y = row.bottom + row.translationY

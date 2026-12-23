@@ -42,6 +42,7 @@ fun <T> ListPreferenceWidget(
         title = title,
         subtitle = subtitle,
         icon = icon,
+        widget = { ChevronIcon() },
         onPreferenceClick = { isDialogShown = true },
     )
 
