@@ -1075,6 +1075,9 @@
     <string name="no_new_chapters_now">Nenhum capítulo novo · agora</string>
     <string name="no_internet">Sem internet</string>
     <string name="couldnt_check_library">Não foi possível verificar</string>
+    <string name="no_downloads_now">Nenhum download agora</string>
+    <string name="no_downloads_now_info">Os capítulos que você mandar baixar aparecem aqui, com o andamento.</string>
+    <string name="see_updates">Ver atualizações</string>
     <string name="recents_all">Tudo</string>
     <string name="recents_filters">Filtros de Recentes</string>
     <string name="group_by_type">Agrupar por tipo</string>

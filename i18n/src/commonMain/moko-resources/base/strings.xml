@@ -338,6 +338,9 @@
     <string name="no_new_chapters_now">No new chapters · just now</string>
     <string name="no_internet">No internet</string>
     <string name="couldnt_check_library">Couldn\'t check the library</string>
+    <string name="no_downloads_now">No downloads right now</string>
+    <string name="no_downloads_now_info">Chapters you choose to download show up here, along with their progress.</string>
+    <string name="see_updates">See updates</string>
     <string name="recents_all">All</string>
     <string name="recents_filters">Recents filters</string>
     <string name="group_by_type">Group by type</string>

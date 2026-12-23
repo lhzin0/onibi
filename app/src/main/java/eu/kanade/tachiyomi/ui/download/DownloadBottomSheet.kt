@@ -6,7 +6,7 @@ import android.util.AttributeSet
 import android.view.MenuItem
 import android.widget.LinearLayout
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FileDownloadOff
+import androidx.compose.material.icons.filled.Download
 import androidx.core.view.isInvisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.download.DownloadJob
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.DownloadBottomSheetBinding
+import eu.kanade.tachiyomi.ui.recents.RecentMangaHeaderItem
 import eu.kanade.tachiyomi.ui.recents.RecentsController
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.view.collapse
@@ -25,6 +26,7 @@ import eu.kanade.tachiyomi.util.view.hide
 import eu.kanade.tachiyomi.util.view.isCollapsed
 import eu.kanade.tachiyomi.util.view.isExpanded
 import eu.kanade.tachiyomi.util.view.isHidden
+import eu.kanade.tachiyomi.widget.EmptyView
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -198,9 +200,14 @@ class DownloadBottomSheet @JvmOverloads constructor(
         updateDLTitle()
         setBottomSheet()
         if (presenter.downloadQueueState.value.isEmpty()) {
-            binding.emptyView.show(
-                Icons.Filled.FileDownloadOff,
-                MR.strings.nothing_is_downloading,
+            binding.emptyView.showGuide(
+                Icons.Filled.Download,
+                MR.strings.no_downloads_now,
+                MR.strings.no_downloads_now_info,
+                EmptyView.Action(MR.strings.see_updates) {
+                    dismiss()
+                    controller?.onHeaderClicked(RecentMangaHeaderItem.NEW_CHAPTERS)
+                },
             )
         } else {
             binding.emptyView.hide()
