@@ -193,14 +193,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         }
 
         post {
-            libraryRecycler ?: return@post
-            updateRootPadding(
-                when (sheetBehavior?.state) {
-                    BottomSheetBehavior.STATE_HIDDEN -> -1f
-                    BottomSheetBehavior.STATE_EXPANDED -> 1f
-                    else -> 0f
-                },
-            )
+            updateRootPadding()
         }
 
         createTags()
@@ -287,7 +280,11 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         val minHeight = sheetBehavior?.peekHeight ?: 0
         val maxHeight = height
         val trueProgress = progress
-            ?: if (sheetBehavior.isExpanded()) 1f else 0f
+            ?: when (sheetBehavior?.state) {
+                BottomSheetBehavior.STATE_HIDDEN -> -1f
+                BottomSheetBehavior.STATE_EXPANDED -> 1f
+                else -> 0f
+            }
         val visibleHeight = if (trueProgress >= 0) {
             minHeight + (max(maxHeight - minHeight, 0) * trueProgress).roundToInt()
         } else {

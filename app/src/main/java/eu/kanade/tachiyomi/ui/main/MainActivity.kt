@@ -575,6 +575,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
             .launchIn(lifecycleScope)
         WindowCompat.setDecorFitsSystemWindows(window, false)
+        // From Android 15 the call above does nothing, and the window kept through a change of theme ends up between the bars
+        @Suppress("DEPRECATION")
+        window.decorView.systemUiVisibility = window.decorView.systemUiVisibility or
+            View.SYSTEM_UI_FLAG_LAYOUT_STABLE or View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN
         setSupportActionBar(binding.toolbar)
         supportActionBar?.setDisplayShowCustomEnabled(true)
 
@@ -589,6 +593,10 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         binding.topShade.appBar = binding.appBar
         statusBar.attach(findViewById(AR.id.content))
         nav.isVisible = false
+        // Pages leave room for the bar when they get their insets, and one that brings it back does so before it has a size
+        binding.bottomNav?.addOnLayoutChangeListener { _, _, top, _, bottom, _, oldTop, _, oldBottom ->
+            if (bottom - top != oldBottom - oldTop) content.post { content.requestApplyInsets() }
+        }
         content.doOnApplyWindowInsetsCompat { v, insets, _ ->
             setNavBarColor(insets)
             val systemInsets = insets.ignoredSystemInsets
