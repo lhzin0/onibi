@@ -1,22 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="tachiyomi_primary">#0057CE</color>
-    <color name="tachiyomi_onPrimary">#FFFFFF</color>
-    <color name="tachiyomi_primaryContainer">#D8E2FF</color>
     <color name="tachiyomi_onPrimaryContainer">#001945</color>
-    <color name="tachiyomi_secondary">#0057CE</color>
-    <color name="tachiyomi_onSecondary">#FFFFFF</color>
     <color name="tachiyomi_secondaryContainer">#D8E2FF</color>
     <color name="tachiyomi_onSecondaryContainer">#001945</color>
-    <color name="tachiyomi_tertiary">#006E17</color>
-    <color name="tachiyomi_onTertiary">#FFFFFF</color>
-    <color name="tachiyomi_tertiaryContainer">#95F990</color>
     <color name="tachiyomi_onTertiaryContainer">#002203</color>
-    <color name="tachiyomi_background">#FDFBFF</color>
-    <color name="tachiyomi_onBackground">#1B1B1E</color>
-    <color name="tachiyomi_surface">#FDFBFF</color>
-    <color name="tachiyomi_onSurface">#1B1B1E</color>
-    <color name="tachiyomi_surfaceVariant">#E1E2EC</color>
     <color name="tachiyomi_onSurfaceVariant">#44464F</color>
     <color name="tachiyomi_surfaceContainerHigh">#DEE7F1</color>
     <color name="tachiyomi_surfaceContainerHighest">#D7E2EE</color>
@@ -33,9 +20,6 @@
     <color name="tachiyomi_onError">#FFFFFF</color>
     <color name="tachiyomi_errorContainer">#FFDAD6</color>
     <color name="tachiyomi_onErrorContainer">#410002</color>
-    <color name="tachiyomi_inverseOnSurface">#F2F0F4</color>
-    <color name="tachiyomi_inverseSurface">#303033</color>
-    <color name="tachiyomi_primaryInverse">#AEC6FF</color>
 
     <!-- Application Colors -->
     <color name="primaryVariantTachiyomi">#E5ECF4</color>
@@ -47,21 +31,16 @@
     <color name="secondaryTachiyomi">#1C67E9</color>
     <color name="rippleColorTachiyomi">#1F2979FF</color>
     <color name="secondaryVariantTachiyomi">#0d2f68</color>
-    <color name="actionModeShadow">@color/md_black_1000_38</color>
     <color name="gray_button">#404040</color>
-    <color name="legacyRippleColor">@color/md_black_1000_12</color>
 
     <color name="read_chapter">@color/material_on_background_disabled</color>
 
-    <color name="unread_badge_text">@color/md_white_1000</color>
     <color name="download_badge">@color/pale_green</color>
     <color name="download_badge_text">@color/md_black_1000</color>
     <color name="download_badge_light">@color/strong_green</color>
-    <color name="download_badge_light_text">@color/md_white_1000</color>
     <color name="total_badge">@color/md_deep_purple_500</color>
     <color name="total_badge_text">@color/md_white_1000</color>
 
-    <color name="colorAmoledPrimary">@color/md_black_1000</color>
     <color name="amoled_surfaceContainerHigh">#0D0D0D</color>
     <color name="amoled_surfaceContainerHighest">#1A1A1A</color>
     <color name="amoled_surfaceContainerLow">@color/md_black_1000</color>
@@ -74,8 +53,6 @@
     <color name="download">@color/md_green_800</color>
 
     <color name="background">#F2F2F2</color>
-    <color name="dialog">@color/md_white_1000</color>
-    <color name="splashIcon">@color/md_black_1000</color>
     <color name="colorOnSurface">@color/md_black_1000</color>
     <color name="colorOnBackground">@color/md_black_1000_87</color>
     <color name="downloadBadgeDayNight">@color/download_badge</color>
@@ -91,18 +68,14 @@
     <color name="md_white_1000">#FFFFFFFF</color>
     <color name="md_white_1000_76">#C2FFFFFF</color>
     <color name="md_white_1000_54">#8AFFFFFF</color>
-    <color name="md_white_1000_50">#80FFFFFF</color>
-    <color name="md_white_1000_20">#33FFFFFF</color>
     <color name="md_white_1000_38">#61FFFFFF</color>
     <color name="md_white_1000_12">#1FFFFFFF</color>
 
     <!-- Material Design Colors -->
     <color name="md_black_1000">#000000</color>
 
-    <color name="md_grey_50">#FAFAFA</color>
     <color name="md_grey_700">#616161</color>
 
-    <color name="md_blue_A400">#2979FF</color>
 
     <color name="md_red_400">#EF5350</color>
     <color name="md_red_500">#F44336</color>
@@ -113,7 +86,6 @@
     <color name="md_deep_purple_500">#673AB7</color>
 
     <color name="holo_red">#AA2200</color>
-    <color name="primaryRed">#C14033</color>
 
     <color name="pale_green">#99CC99</color>
     <color name="strong_green">#106010</color>
@@ -239,7 +211,6 @@
     <color name="secondaryVariantTako">#3f2b49</color>
     <color name="tabBarIconColorTako">#574360</color>
     <color name="rippleColorTako">#1F66577E</color>
-    <color name="surfaceTako">#F7F5FF</color>
     <color name="backgroundTako">#F2EDF7</color>
     <color name="actionTintTako">#221b28</color>
     <color name="inactiveTabTako">#C2221b28</color>
@@ -306,7 +277,6 @@
     <color name="onPrimaryDoki">#070F2C</color>
     <color name="secondaryDoki">#EABD62</color>
     <color name="secondaryVariantDoki">#F4CC8A</color>
-    <color name="tabBarIconColorDoki">@color/secondaryDoki</color>
     <color name="rippleColorDoki">#1FEABD62</color>
     <color name="backgroundDoki">#040716</color>
     <color name="surfaceContainerHighestDoki">#232B4D</color>

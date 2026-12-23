@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The flags are looked up by name, and only the nightly icon uses the color -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@drawable/ic_flag_*,@color/ic_launcher_background" />
