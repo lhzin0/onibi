@@ -797,6 +797,8 @@
     <string name="light_theme">Tema claro</string>
     <string name="no_match_found">Não foi encontrado resultado similar</string>
     <string name="source_unsupported">Essa fonte não é suportada</string>
+    <string name="allow_installing_extensions">Permita instalar extensões</string>
+    <string name="allow_installing_extensions_message">O Android não está deixando este app instalar nem atualizar extensões. Permita nas configurações e tente de novo.</string>
     <string name="could_not_install_extension">Não foi possível instalar a extensão</string>
     <string name="global_updates">Atualizações globais</string>
     <string name="open_random_series">Abrir uma série aleatória</string>

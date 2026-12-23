@@ -90,6 +90,7 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
             context.toast(error.message)
+            failInstall(intent)
         }
     }
 
@@ -158,6 +159,13 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                     }
                 }
             }
+        }
+
+        /** Without this the extension would stay as "Installing", and hold the ones after it */
+        fun failInstall(intent: Intent) {
+            val downloadId = intent.extras?.getLong(ExtensionInstaller.EXTRA_DOWNLOAD_ID) ?: return
+            val extensionManager: ExtensionManager by injectLazy()
+            extensionManager.setInstallationResult(downloadId, false)
         }
 
         private fun awaitConfirmationOrFail(context: Context, downloadId: Long) {
@@ -258,6 +266,7 @@ class ExtensionInstallActivity : Activity() {
             // Either install package can't be found (probably bots) or there's a security exception
             // with the download manager. Nothing we can workaround.
             toast(error.message)
+            ExtensionInstallBroadcast.failInstall(intent)
         }
         finish()
     }

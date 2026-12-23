@@ -285,37 +285,9 @@ class ExtensionManager(
             preferences.extensionUpdatesCount().set(0)
             return
         }
-        val mutInstalledExtensions = installedExtensionsFlow.value.toMutableList()
-        var changed = false
-        var hasUpdateCount = 0
-        for ((index, installedExt) in mutInstalledExtensions.withIndex()) {
-            val pkgName = installedExt.pkgName
-            val availableExt = availableExtensions.find { it.pkgName == pkgName }
-
-            if (availableExt == null != installedExt.isObsolete) {
-                mutInstalledExtensions[index] = installedExt.copy(isObsolete = true)
-                changed = true
-            }
-            if (availableExt != null) {
-                val hasUpdate = installedExt.updateExists(availableExt)
-                if (installedExt.hasUpdate != hasUpdate) {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        hasUpdate = hasUpdate,
-                        repoUrl = availableExt.repoUrl,
-                        apkUrl = availableExt.apkUrl,
-                    )
-                    hasUpdateCount++
-                } else {
-                    mutInstalledExtensions[index] = installedExt.copy(
-                        repoUrl = availableExt.repoUrl,
-                        apkUrl = availableExt.apkUrl,
-                    )
-                }
-                changed = true
-            }
-        }
-        if (changed) {
-            _installedExtensionsFlow.value = mutInstalledExtensions
+        val availableByPkgName = availableExtensions.distinctBy { it.pkgName }.associateBy { it.pkgName }
+        _installedExtensionsFlow.value = installedExtensionsFlow.value.map {
+            it.withStatusFrom(availableByPkgName[it.pkgName])
         }
         preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
     }
@@ -517,14 +489,19 @@ class ExtensionManager(
      * Extension method to set the update field of an installed extension.
      */
     private fun Extension.Installed.withUpdateCheck(): Extension.Installed {
-        return if (updateExists()) copy(hasUpdate = true) else this
+        val availableExt = availableExtensionsFlow.value.find { it.pkgName == pkgName } ?: return this
+        return if (updateExists(availableExt)) copy(hasUpdate = true) else this
     }
 
-    private fun Extension.Installed.updateExists(availableExtension: Extension.Available? = null): Boolean {
-        val availableExt = availableExtension ?: availableExtensionsFlow.value.find { it.pkgName == pkgName }
-            ?: return false
-
-        return (availableExt.versionCode > versionCode || availableExt.libVersion > libVersion)
+    /**
+     * Whether Android won't let the app install this one until the user allows it to install apps.
+     * Extensions kept inside of the app and the ones installed by Shizuku don't need that.
+     */
+    fun needsInstallPermission(pkgName: String): Boolean {
+        val isPrivate = installedExtensionsFlow.value.find { it.pkgName == pkgName }?.isShared == false
+        return !isPrivate &&
+            Injekt.get<BasePreferences>().extensionInstaller().get().requiresSystemPermission &&
+            !context.packageManager.canRequestPackageInstalls()
     }
 
     @kotlinx.serialization.Serializable
@@ -550,6 +527,25 @@ class ExtensionManager(
     }
 
     companion object {
+        private fun Extension.Installed.updateExists(availableExt: Extension.Available): Boolean =
+            availableExt.versionCode > versionCode || availableExt.libVersion > libVersion
+
+        /**
+         * The extension with what the repo says of it now, where [availableExt] is null if it's gone.
+         * One that's back, such as after its repo failed to load once, isn't obsolete anymore.
+         */
+        internal fun Extension.Installed.withStatusFrom(availableExt: Extension.Available?): Extension.Installed =
+            if (availableExt == null) {
+                copy(hasUpdate = false, isObsolete = true)
+            } else {
+                copy(
+                    hasUpdate = updateExists(availableExt),
+                    isObsolete = false,
+                    repoUrl = availableExt.repoUrl,
+                    apkUrl = availableExt.apkUrl,
+                )
+            }
+
         fun canAutoInstallUpdates(checkIfShizukuIsRunning: Boolean = false): Boolean {
             val prefs = Injekt.get<BasePreferences>().extensionInstaller().get()
             return Build.VERSION.SDK_INT >= Build.VERSION_CODES.S ||

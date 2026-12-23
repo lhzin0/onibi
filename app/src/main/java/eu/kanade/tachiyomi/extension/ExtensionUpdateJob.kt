@@ -80,9 +80,10 @@ class ExtensionUpdateJob(private val context: Context, workerParams: WorkerParam
                 }
             } else {
                 val extManager = Injekt.get<ExtensionManager>()
-                val isOnA12 = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                val canUpdateSilently = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
+                    context.packageManager.canRequestPackageInstalls()
                 extensions.filter {
-                    (isOnA12 && extManager.isInstalledByApp(it)) ||
+                    (canUpdateSilently && extManager.isInstalledByApp(it)) ||
                         ExtensionLoader.isExtensionPrivate(context, it.pkgName)
                 }
             }

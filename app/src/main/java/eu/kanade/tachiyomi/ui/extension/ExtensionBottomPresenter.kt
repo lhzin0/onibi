@@ -281,6 +281,10 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
     }
 
     fun installExtension(extension: Extension.Available) {
+        if (extensionManager.needsInstallPermission(extension.pkgName)) {
+            view?.askInstallPermission()
+            return
+        }
         presenterScope.launch {
             extensionManager.installExtension(
                 ExtensionManager.ExtensionInfo(extension),
@@ -317,7 +321,9 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
         installExtension(availableExt)
     }
 
-    fun updateExtensions(extensions: List<Extension.Installed>) {
+    fun updateExtensions(pending: List<Extension.Installed>) {
+        val (blocked, extensions) = pending.partition { extensionManager.needsInstallPermission(it.pkgName) }
+        if (blocked.isNotEmpty()) view?.askInstallPermission()
         if (extensions.isEmpty()) return
         val context = view?.context ?: return
         extensions.forEach {

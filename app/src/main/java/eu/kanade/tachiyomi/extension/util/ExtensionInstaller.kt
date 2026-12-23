@@ -11,6 +11,8 @@ import android.os.Build
 import android.os.Environment
 import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import co.touchlab.kermit.Logger
 import eu.kanade.tachiyomi.extension.ExtensionInstallerJob
 import eu.kanade.tachiyomi.extension.ExtensionManager
@@ -49,6 +51,7 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
 import java.io.File
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * The installer which installs, updates and uninstalls the extensions.
@@ -72,7 +75,7 @@ internal class ExtensionInstaller(private val context: Context) {
      * The currently requested downloads, with the package name (unique id) as key, and the id
      * returned by the download manager.
      */
-    val activeDownloads = hashMapOf<String, Long>()
+    val activeDownloads = ConcurrentHashMap<String, Long>()
     private val ioScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var installer: ShizukuInstaller? = null
@@ -110,7 +113,7 @@ internal class ExtensionInstaller(private val context: Context) {
     val downloadSharedFlow = _downloadsSharedFlow.asSharedFlow()
 
     /** Map of download id to installer session id */
-    val downloadInstallerMap = hashMapOf<String, Int>()
+    val downloadInstallerMap = ConcurrentHashMap<String, Int>()
     fun emitToFlow(name: String, extensionInfo: ExtensionIntallInfo) {
         _downloadsSharedFlow.tryEmit(name to extensionInfo)
     }
@@ -208,7 +211,7 @@ internal class ExtensionInstaller(private val context: Context) {
      * manager doesn't have any notification system. It'll stop once the download finishes.
      *
      * DownloadManager itself has no notion of a stalled transfer: if it gets stuck RUNNING or
-     * PENDING at the OS level (no network progress, but not PAUSED either) it'll happily report
+     * PENDING at the OS level, or PAUSED with no connection coming back, it'll happily report
      * that same status forever, so without our own stall check the flow -- and the "Downloading"
      * UI state -- would just hang indefinitely with no way for the user to retry.
      *
@@ -229,12 +232,8 @@ internal class ExtensionInstaller(private val context: Context) {
                         val bytesDownloaded = cursor.getLong(
                             cursor.getColumnIndex(DownloadManager.COLUMN_BYTES_DOWNLOADED_SO_FAR),
                         )
-                        if (status == DownloadManager.STATUS_RUNNING || status == DownloadManager.STATUS_PENDING) {
-                            stalledPolls = if (bytesDownloaded > lastBytesDownloaded) 0 else stalledPolls + 1
-                            lastBytesDownloaded = bytesDownloaded
-                        } else {
-                            stalledPolls = 0
-                        }
+                        stalledPolls = if (bytesDownloaded > lastBytesDownloaded) 0 else stalledPolls + 1
+                        lastBytesDownloaded = bytesDownloaded
                         if (stalledPolls >= STALL_TIMEOUT_POLLS) {
                             Logger.e {
                                 "Extension download $id stalled at $bytesDownloaded bytes, giving up"
@@ -260,9 +259,10 @@ internal class ExtensionInstaller(private val context: Context) {
             }
             .flatMapConcat { downloadState ->
                 val step = when (downloadState) {
-                    DownloadManager.STATUS_PENDING -> InstallStep.Pending
+                    // Paused is the system waiting to try again after losing the connection
+                    DownloadManager.STATUS_PENDING, DownloadManager.STATUS_PAUSED -> InstallStep.Pending
                     DownloadManager.STATUS_RUNNING -> InstallStep.Downloading
-                    DownloadManager.STATUS_PAUSED, DownloadManager.STATUS_FAILED -> InstallStep.Error
+                    DownloadManager.STATUS_FAILED -> InstallStep.Error
                     else -> return@flatMapConcat emptyFlow()
                 }
                 flowOf(ExtensionIntallInfo(step, null))
@@ -311,13 +311,11 @@ internal class ExtensionInstaller(private val context: Context) {
      */
     fun installApk(downloadId: Long, uri: Uri) {
         val pkgName = activeDownloads.entries.find { it.value == downloadId }?.key
-        // Always drive the install through ExtensionInstallActivity so the system's confirmation
-        // dialog is shown directly. The background-broadcast path (ExtensionInstallBroadcast) used
-        // to be preferred for updates on Android 12+ to dodge background-activity-launch
-        // restrictions, but it falls back to a tap-to-confirm notification whose PackageInstaller
-        // session can get stuck pending forever if that notification is missed or the tap doesn't
-        // resume it.
-        val useActivity = true
+        // While the app is open, drive the install through ExtensionInstallActivity so the system's
+        // confirmation dialog is shown directly. In the background Android silently refuses to open
+        // it, which left automatic updates waiting forever, so those go through the broadcast. It
+        // only has to ask if the update can't be silent, and gives up if that isn't answered.
+        val useActivity = ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
         val basePreferences: BasePreferences by injectLazy()
         when (basePreferences.extensionInstaller().get()) {
             BasePreferences.ExtensionInstaller.SHIZUKU -> {
@@ -539,7 +537,7 @@ internal class ExtensionInstaller(private val context: Context) {
         const val EXTRA_DOWNLOAD_ID = "ExtensionInstaller.extra.DOWNLOAD_ID"
         const val FILE_SCHEME = "file://"
 
-        /** How many 1s polls of zero byte progress before a RUNNING/PENDING download is given up on. */
+        /** How many 1s polls of zero byte progress before a download is given up on. */
         const val STALL_TIMEOUT_POLLS = 90
     }
 }

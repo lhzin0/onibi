@@ -1,12 +1,15 @@
 package eu.kanade.tachiyomi.ui.extension
 
 import android.content.Context
+import android.content.Intent
+import android.provider.Settings
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.core.net.toUri
 import androidx.core.text.bold
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
@@ -384,6 +387,20 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
             .setNegativeButton(MR.strings.uninstall) { _, _ ->
                 uninstallExtension(extension.pkgName)
             }.show()
+    }
+
+    fun askInstallPermission() {
+        val activity = controller.activity ?: return
+        activity.materialAlertDialog()
+            .setTitle(MR.strings.allow_installing_extensions)
+            .setMessage(MR.strings.allow_installing_extensions_message)
+            .setPositiveButton(MR.strings.settings) { _, _ ->
+                activity.startActivity(
+                    Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, "package:${activity.packageName}".toUri()),
+                )
+            }
+            .setNegativeButton(AR.string.cancel, null)
+            .show()
     }
 
     fun setExtensions(extensions: List<ExtensionItem>, updateController: Boolean = true) {
