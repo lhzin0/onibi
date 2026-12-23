@@ -36,10 +36,13 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - The buttons and the background of the manga page take their color from the cover
 - The page bar of the reader is horizontal in every reading mode. The vertical one is still in the settings
 - The long strip mode is now called Webtoon
+- The filters of the library are chips that show at a glance which ones are on. Reading progress is a single group, and tapping a chip again turns it off
+- Floating sheets slide in and out whole, without turning transparent, and the bottom bar comes back along with them
 - The default storage folder of new installs is now called "Onibi"
 
 ### Fixes
 - Fixed the buttons of Recents staying out of sight when the page had no titles
+- Fixed the library filters keeping "Unread" on after it was turned off, and "Clear filters" leaving the content type on
 - Fixed the reader closing when automatic scrolling started
 - Fixed the wait before the restore options appear, and sources shown by a number in them
 - The folder picker opens at the folder of the app, instead of the last one used for anything

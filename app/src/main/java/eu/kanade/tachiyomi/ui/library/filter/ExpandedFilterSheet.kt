@@ -5,25 +5,19 @@ import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
-import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
-import androidx.core.view.children
-import androidx.core.view.updateLayoutParams
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
-import com.google.android.material.bottomsheet.BottomSheetBehavior
-import com.google.android.material.textview.MaterialTextView
-import com.mikepenz.fastadapter.FastAdapter
-import com.mikepenz.fastadapter.adapters.ItemAdapter
-import com.mikepenz.fastadapter.listeners.ClickEventHook
+import androidx.transition.ChangeBounds
+import androidx.transition.TransitionManager
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
+import eu.kanade.tachiyomi.databinding.ExpandedFilterChipBinding
+import eu.kanade.tachiyomi.databinding.ExpandedFilterItemBinding
 import eu.kanade.tachiyomi.databinding.ExpandedFilterSheetBinding
-import eu.kanade.tachiyomi.ui.main.MainActivity
-import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
-import eu.kanade.tachiyomi.util.view.checkHeightThen
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
@@ -34,131 +28,86 @@ import yokai.i18n.MR
 import yokai.util.lang.getString
 import android.R as AR
 
+/** Every filter of the library at once. Each has a row of chips, and none selected means it isn't used */
 class ExpandedFilterSheet(
-    private val activity: Activity,
+    activity: Activity,
     private val filters: List<LibraryFilter>,
     private val trackersFilter: LibraryFilter?,
     private val filterCallback: () -> Unit,
     private val clearFilterCallback: () -> Unit,
 ) : E2EBottomSheetDialog<ExpandedFilterSheetBinding>(activity) {
 
-    private val fastAdapter: FastAdapter<ExpandedFilterItem>
-    private val itemAdapter = ItemAdapter<ExpandedFilterItem>()
+    override fun createBinding(inflater: LayoutInflater) = ExpandedFilterSheetBinding.inflate(inflater)
 
-    override var recyclerView: RecyclerView? = binding.categoryRecyclerView
-    override fun createBinding(inflater: LayoutInflater) =
-        ExpandedFilterSheetBinding.inflate(inflater)
+    private val preferences by injectLazy<PreferencesHelper>()
 
-    val trackerItem = trackersFilter?.let { ExpandedFilterItem(trackersFilter) }
-    internal val preferences by injectLazy<PreferencesHelper>()
+    private val trackingFilter = filters.find { it.headerName == context.getString(MR.strings.tracking) }
+    private var trackersGroup: View? = null
 
     init {
-        setOnShowListener {
-            updateBottomButtons()
-        }
-        sheetBehavior.addBottomSheetCallback(
-            object : BottomSheetBehavior.BottomSheetCallback() {
+        val statusBar = activity.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())?.top ?: 0
+        sheetBehavior.maxHeight = availableHeight - statusBar
 
-                override fun onSlide(bottomSheet: View, slideOffset: Float) {
-                    updateBottomButtons()
-                }
-
-                override fun onStateChanged(bottomSheet: View, newState: Int) {
-                    updateBottomButtons()
-                }
-            },
-        )
-        // For some reason the bottom sheet gets wonky it's too tall at the start
-        binding.categoryRecyclerView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = 100.dpToPx
-        }
-        binding.titleLayout.checkHeightThen {
-            binding.categoryRecyclerView.updateLayoutParams<ConstraintLayout.LayoutParams> {
-                val fullHeight = availableHeight
-                val insets = activity.window.decorView.rootWindowInsetsCompat
-                height =
-                    fullHeight - (insets?.getInsets(systemBars())?.top ?: 0) -
-                    binding.titleLayout.height - binding.buttonLayout.height - 45.dpToPx
+        // Both are about what was read, and only one can be used at a time
+        val readProgress = context.getString(MR.strings.read_progress)
+        val readFilters = filters.filter { it.headerName in listOf(readProgress, context.getString(MR.strings.unread)) }
+        filters.forEach { filter ->
+            when (filter) {
+                readFilters.firstOrNull() -> addGroup(readProgress, readFilters)
+                !in readFilters -> addGroup(filter.headerName, listOf(filter))
             }
-            sheetBehavior.expand()
+            if (filter === trackingFilter && trackersFilter != null) {
+                trackersGroup = addGroup(trackersFilter.headerName, listOf(trackersFilter))
+            }
         }
+        trackersGroup?.isVisible = isTrackingUsed
+        updateClearButton()
 
-        fastAdapter = FastAdapter.with(itemAdapter)
-        fastAdapter.setHasStableIds(true)
-        binding.categoryRecyclerView.layoutManager = LinearLayoutManager(context)
-        binding.categoryRecyclerView.adapter = fastAdapter
-        fastAdapter
-            .addEventHook(
-                object : ClickEventHook<ExpandedFilterItem>() {
-                    override fun onBindMany(viewHolder: RecyclerView.ViewHolder): List<View> {
-                        return if (viewHolder is ExpandedFilterItem.ViewHolder) {
-                            viewHolder.textViews
-                        } else {
-                            emptyList()
-                        }
+        binding.reorderFiltersButton.setOnClickListener { openReorderSheet() }
+    }
+
+    private val isTrackingUsed get() = (trackingFilter?.activeFilter ?: 0) > 0
+
+    /** Adds the options of [filters], of which only one can be selected */
+    private fun addGroup(title: String, filters: List<LibraryFilter>): View {
+        val group = ExpandedFilterItemBinding.inflate(layoutInflater, binding.filterGroups, false)
+        group.filterTitle.text = title
+        filters.forEach { filter ->
+            filter.filters.forEachIndexed { index, name ->
+                val state = index + 1
+                val chip = ExpandedFilterChipBinding.inflate(layoutInflater, group.filterChips, false).root
+                chip.id = View.generateViewId()
+                chip.text = name
+                chip.isChecked = filter.activeFilter == state
+                group.filterChips.addView(chip)
+                chip.setOnCheckedChangeListener { _, isChecked ->
+                    if (isChecked) {
+                        filter.activeFilter = state
+                    } else if (filter.activeFilter == state) {
+                        filter.activeFilter = FilterBottomSheet.STATE_IGNORE
                     }
-
-                    override fun onClick(
-                        v: View,
-                        position: Int,
-                        fastAdapter: FastAdapter<ExpandedFilterItem>,
-                        item: ExpandedFilterItem,
-                    ) {
-                        val index = (v.parent as ViewGroup).children.toList()
-                            .filterIsInstance<MaterialTextView>().indexOf(v)
-                        (v.parent as ViewGroup).children.toList().forEach { it.isActivated = false }
-                        item.filter.activeFilter = index
-                        v.isActivated = true
-                        when (filters[position].headerName) {
-                            context.getString(MR.strings.tracking) -> {
-                                if (index == 0 && trackerItem != null && itemAdapter.adapterItems.contains(
-                                        trackerItem,
-                                    )
-                                ) {
-                                    itemAdapter.remove(itemAdapter.adapterItems.indexOf(trackerItem))
-                                } else if (index > 0 && trackerItem != null && !itemAdapter.adapterItems.contains(
-                                        trackerItem,
-                                    )
-                                ) {
-                                    itemAdapter.add(position + 1, trackerItem)
-                                }
-                            }
-
-                            context.getString(MR.strings.read_progress), context.getString(MR.strings.unread) -> {
-                                if (index != 0) {
-                                    val otherName =
-                                        if (filters[position].headerName ==
-                                            context.getString(MR.strings.read_progress)
-                                        ) {
-                                            context.getString(MR.strings.unread)
-                                        } else {
-                                            context.getString(MR.strings.read_progress)
-                                        }
-                                    val otherFilter =
-                                        filters.find { it.headerName == otherName } ?: return
-                                    if (otherFilter.activeFilter != 0) {
-                                        otherFilter.activeFilter = 0
-                                        val otherPosition =
-                                            itemAdapter.adapterItems.indexOfFirst {
-                                                it.filter.headerName == otherFilter.headerName
-                                            }
-                                        fastAdapter.notifyAdapterItemChanged(otherPosition)
-                                    }
-                                }
-                            }
-                        }
-                    }
-                },
-            )
-        itemAdapter.set(filters.map(::ExpandedFilterItem))
-        val trackingFilter = filters.find { it.headerName == context.getString(MR.strings.tracking) }
-        if ((trackingFilter?.activeFilter ?: 0) > 0 && trackerItem != null) {
-            itemAdapter.add(filters.indexOf(trackingFilter) + 1, trackerItem)
+                    if (filter === trackingFilter) updateTrackersGroup()
+                    updateClearButton()
+                }
+            }
         }
+        binding.filterGroups.addView(group.root)
+        return group.root
+    }
 
-        binding.reorderFiltersButton.setOnClickListener {
-            openReorderSheet()
-        }
+    private fun updateTrackersGroup() {
+        val group = trackersGroup?.takeIf { it.isVisible != isTrackingUsed } ?: return
+        TransitionManager.beginDelayedTransition(
+            binding.root.parent.parent as ViewGroup,
+            ChangeBounds().setDuration(200L),
+        )
+        group.isVisible = isTrackingUsed
+    }
+
+    private fun updateClearButton() {
+        val hasFilters = filters.any { it.activeFilter > 0 }
+        binding.clearFiltersButton.isEnabled = hasFilters
+        binding.clearFiltersButton.alpha = if (hasFilters) 1f else 0.5f
     }
 
     private fun openReorderSheet() {
@@ -194,51 +143,29 @@ class ExpandedFilterSheet(
 
     override fun onStart() {
         super.onStart()
-        sheetBehavior.expand()
         sheetBehavior.skipCollapsed = true
-        updateBottomButtons()
-        binding.root.post {
-            binding.categoryRecyclerView.scrollToPosition(0)
-            updateBottomButtons()
-        }
-    }
-
-    fun updateBottomButtons() {
-        binding.buttonLayout.translationY = pinnedTranslationY()
+        sheetBehavior.expand()
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        val headerHeight = (activity as? MainActivity)?.toolbarHeight ?: 0
-        binding.buttonLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = headerHeight
-        }
-
         binding.clearFiltersButton.setOnClickListener {
-            clearFilters()
+            clearFilterCallback()
             dismiss()
         }
         binding.closeButton.setOnClickListener {
             dismiss()
         }
-
         binding.applyButton.setOnClickListener {
             applyFilters()
             dismiss()
         }
     }
-    private fun clearFilters() {
-        clearFilterCallback()
-    }
+
     private fun applyFilters() {
-        val trackingFilter = filters.find { it.headerName == context.getString(MR.strings.tracking) }
-        if (trackingFilter?.activeFilter == 0 && trackerItem != null) {
-            trackerItem.filter.activeFilter = 0
-        }
-        itemAdapter.adapterItems.forEach {
-            val state = it.filter.activeFilter - 1
-            it.filter.tagGroup.reset()
-            it.filter.tagGroup.state = state
+        (filters + listOfNotNull(trackersFilter.takeIf { isTrackingUsed })).forEach {
+            it.tagGroup.reset()
+            it.tagGroup.state = it.activeFilter - 1
         }
         filterCallback()
     }

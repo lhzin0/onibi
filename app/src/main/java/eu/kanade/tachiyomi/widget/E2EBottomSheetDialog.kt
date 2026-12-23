@@ -118,10 +118,19 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(private val activity: Acti
         coordinator.addOnLayoutChangeListener(updateOutline)
         sheetBehavior.addBottomSheetCallback(
             object : BottomSheetBehavior.BottomSheetCallback() {
+                private var lastOffset = 0f
+
                 override fun onSlide(bottomSheet: View, slideOffset: Float) {
                     // A hidden sheet stops at the bottom of its parent, which isn't the screen's
                     bottomSheet.translationY = if (slideOffset < 0f) -slideOffset * bottomSpace else 0f
                     bottomSheet.invalidateOutline()
+                    // Comes back along with the sheet on its way out, instead of after it's gone
+                    if (isShowing) setNavHidden(slideOffset > NAV_SHOWN_BELOW)
+                    // It slows down at the end, and what's behind would stay dimmed with nothing over it
+                    val isLeaving = slideOffset < lastOffset && slideOffset < CLOSED_BELOW &&
+                        sheetBehavior.state == BottomSheetBehavior.STATE_SETTLING
+                    if (isLeaving && isShowing) bottomSheet.post { if (isShowing) cancel() }
+                    lastOffset = slideOffset
                 }
 
                 override fun onStateChanged(bottomSheet: View, newState: Int) {
@@ -131,18 +140,29 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(private val activity: Acti
         )
     }
 
-    /** How far a view at the bottom of the sheet has to move to stay at the bottom of the card */
+    /**
+     * How far a view at the bottom of the sheet has to move to stay at the bottom of the card. Once
+     * the card is on its way out, the view leaves along with it.
+     */
     protected fun pinnedTranslationY(): Float {
         val sheet = binding.root.parent as? View ?: return 0f
-        return (availableHeight - sheet.height - sheet.top).toFloat()
+        val peekHeight = when {
+            sheetBehavior.skipCollapsed -> sheet.height
+            sheetBehavior.peekHeight > 0 -> min(sheetBehavior.peekHeight, sheet.height)
+            else -> 0
+        }
+        return (availableHeight - sheet.height - min(sheet.top, availableHeight - peekHeight)).toFloat()
+    }
+
+    private fun setNavHidden(isHidden: Boolean) {
+        if (isHidingNav == isHidden) return
+        isHidingNav = isHidden
+        if (isHidden) mainNav?.onModalShown() else mainNav?.onModalHidden()
     }
 
     override fun onStart() {
         super.onStart()
-        if (!isHidingNav) {
-            isHidingNav = true
-            mainNav?.onModalShown()
-        }
+        setNavHidden(true)
         recyclerView?.let { recyclerView ->
             recyclerView.addOnScrollListener(
                 object : RecyclerView.OnScrollListener() {
@@ -163,10 +183,7 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(private val activity: Acti
 
     override fun onStop() {
         super.onStop()
-        if (isHidingNav) {
-            isHidingNav = false
-            mainNav?.onModalHidden()
-        }
+        setNavHidden(false)
     }
 
     override fun onAttachedToWindow() {
@@ -178,4 +195,10 @@ abstract class E2EBottomSheetDialog<VB : ViewBinding>(private val activity: Acti
     }
 
     abstract fun createBinding(inflater: LayoutInflater): VB
+
+    private companion object {
+        /** From 0, while collapsed, to -1 once the sheet is gone */
+        const val NAV_SHOWN_BELOW = -0.5f
+        const val CLOSED_BELOW = -0.85f
+    }
 }

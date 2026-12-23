@@ -352,6 +352,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             preferences.filterTracked().get() > 0 ||
             preferences.filterMangaType().get() > 0 ||
             preferences.filterBookmarked().get() > 0 ||
+            preferences.filterContentType().get() > 0 ||
             FILTER_TRACKER.isNotEmpty()
     }
 
@@ -589,6 +590,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
                     setFilterPreference(view, index)
                 }
             }
+            if (!setUnread) preferences.filterUnread().set(STATE_IGNORE)
             if (tracked?.isActivated == false && trackers?.parent != null) {
                 binding.filterLayout.removeView(trackers)
                 trackers?.reset()
@@ -611,6 +613,7 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
         preferences.filterBookmarked().set(0)
         preferences.filterTracked().set(0)
         preferences.filterMangaType().set(0)
+        preferences.filterContentType().set(0)
         FILTER_TRACKER = ""
 
         val transition = androidx.transition.AutoTransition()

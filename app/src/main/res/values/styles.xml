@@ -278,6 +278,7 @@
 
     <style name="BottomSheetDialogTheme" parent="@style/ThemeOverlay.Material3.BottomSheetDialog">
         <item name="bottomSheetStyle">@style/BottomSheet.Modal</item>
+        <item name="android:windowAnimationStyle">@style/Theme.Widget.Animation.Sheet</item>
         <item name="android:windowSoftInputMode">adjustPan</item>
     </style>
 
@@ -292,6 +293,11 @@
         <item name="android:windowIsTranslucent">true</item>
         <item name="android:windowBlurBehindEnabled" tools:targetApi="31">true</item>
         <item name="android:windowBlurBehindRadius" tools:targetApi="31">10dp</item>
+    </style>
+
+    <style name="Theme.Widget.Animation.Sheet" parent="android:Animation">
+        <item name="android:windowEnterAnimation">@anim/sheet_enter</item>
+        <item name="android:windowExitAnimation">@anim/sheet_exit</item>
     </style>
 
     <style name="Theme.Widget.Animation.DropFromAbove" parent="android:Animation">
@@ -715,6 +721,18 @@
         <item name="android:clickable">true</item>
         <item name="android:focusable">true</item>
         <item name="android:tint">?attr/colorSecondary</item>
+    </style>
+
+    <style name="Widget.Tachiyomi.Chip.Filter" parent="Widget.Material3.Chip.Filter">
+        <item name="checkedIconVisible">false</item>
+        <item name="chipBackgroundColor">@color/filter_chip_background</item>
+        <item name="chipEndPadding">8dp</item>
+        <item name="chipMinHeight">36dp</item>
+        <item name="chipStartPadding">8dp</item>
+        <item name="chipStrokeColor">@color/filter_chip_stroke</item>
+        <item name="chipStrokeWidth">1dp</item>
+        <item name="android:textColor">@color/filter_chip_text</item>
+        <item name="shapeAppearance">@style/ShapeAppearance.Material3.Corner.Full</item>
     </style>
 
     <style name="Widget.Tachiyomi.Chip.Genre" parent="Widget.Material3.Chip.Suggestion.Elevated">

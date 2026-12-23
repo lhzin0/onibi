@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.ui.library.filter
 
+import android.graphics.Color
 import android.view.View
 import androidx.core.view.isVisible
+import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.items.AbstractFlexibleItem
@@ -76,7 +78,9 @@ class ManageFilterItem(val char: Char) : AbstractFlexibleItem<ManageFilterItem.H
         BaseFlexibleViewHolder(view, adapter, true) {
 
         private val binding = CategoriesItemBinding.bind(view)
+        private val draggedBackground = binding.root.cardBackgroundColor
         init {
+            binding.root.setCardBackgroundColor(Color.TRANSPARENT)
             binding.subtitle.isVisible = false
             binding.editButton.isVisible = false
             binding.editText.isVisible = false
@@ -87,6 +91,20 @@ class ManageFilterItem(val char: Char) : AbstractFlexibleItem<ManageFilterItem.H
             FilterBottomSheet.Filters.filterOf(char)?.stringRes?.let {
                 binding.title.setText(it)
             } ?: binding.title.setText("")
+        }
+
+        override fun onActionStateChanged(position: Int, actionState: Int) {
+            super.onActionStateChanged(position, actionState)
+            if (actionState == ItemTouchHelper.ACTION_STATE_DRAG) {
+                binding.root.setCardBackgroundColor(draggedBackground)
+                binding.root.isDragged = true
+            }
+        }
+
+        override fun onItemReleased(position: Int) {
+            super.onItemReleased(position)
+            binding.root.isDragged = false
+            binding.root.setCardBackgroundColor(Color.TRANSPARENT)
         }
     }
 }
