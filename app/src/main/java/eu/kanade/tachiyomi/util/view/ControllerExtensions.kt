@@ -256,6 +256,11 @@ fun <T> Controller.liftAppbarWith(
     )
     addLifecycleListener(
         object : Controller.LifecycleListener() {
+            // The view is made again on every return and rotation, and each one adds its own listener
+            override fun preDestroyView(controller: Controller, view: View) {
+                removeLifecycleListener(this)
+            }
+
             override fun onChangeStart(
                 controller: Controller,
                 changeHandler: ControllerChangeHandler,
@@ -397,6 +402,11 @@ fun Controller.scrollViewWith(
     }
     addLifecycleListener(
         object : Controller.LifecycleListener() {
+            // The view is made again on every return and rotation, and each one adds its own listener
+            override fun preDestroyView(controller: Controller, view: View) {
+                removeLifecycleListener(this)
+            }
+
             override fun onChangeEnd(
                 controller: Controller,
                 changeHandler: ControllerChangeHandler,
