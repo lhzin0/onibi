@@ -1161,7 +1161,7 @@
     <string name="vertical_seekbar">Usar barra de navegação vertical em</string>
     <string name="vertical_seekbar_dock_left">Posicionar a barra vertical no lado esquerdo</string>
     <string name="vertical_seekbar_height">Altura da barra vertical</string>
-    <string name="pref_always_decode_long_strip_with_ssiv">Usar o decodificador legado para leitura de tiras longas</string>
+    <string name="pref_always_decode_long_strip_with_ssiv">Usar o decodificador legado para leitura de webtoons</string>
     <string name="pref_always_decode_long_strip_with_ssiv_summary">Afeta o desempenho. Ative apenas se reduzir o limite de bitmap não resolver os problemas de imagens em branco</string>
     <string name="render_description_images">Imagens na descrição</string>
     <string name="render_description_images_summary">Algumas fontes incluem prévias da capa ou imagens promocionais na descrição do mangá</string>
