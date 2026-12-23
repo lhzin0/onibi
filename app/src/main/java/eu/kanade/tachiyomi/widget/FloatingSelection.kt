@@ -3,12 +3,8 @@ package eu.kanade.tachiyomi.widget
 import android.content.Context
 import android.content.res.ColorStateList
 import android.graphics.Color
-import android.view.ViewGroup
-import android.widget.LinearLayout
 import androidx.annotation.ColorInt
 import androidx.core.graphics.ColorUtils
-import androidx.core.view.children
-import androidx.core.view.updateLayoutParams
 import com.google.android.material.button.MaterialButton
 import com.google.android.material.navigation.NavigationBarView
 import com.google.android.material.tabs.TabLayout
@@ -89,16 +85,6 @@ fun TabLayout.useFloatingSelectionColors(isStrong: Boolean = true) {
         context.getColorStateList(R.color.panel_tab_text).defaultColor,
         if (isStrong) context.onFloatingIndicatorColor(isStrong = true) else context.floatingSelectedItemColor(),
     )
-}
-
-/** Shares the free space evenly around the texts, so that the long ones aren't cramped. Call it once all tabs are added */
-fun TabLayout.fitTabsToText() {
-    (getChildAt(0) as ViewGroup).children.forEach { tab ->
-        tab.updateLayoutParams<LinearLayout.LayoutParams> {
-            width = LinearLayout.LayoutParams.WRAP_CONTENT
-            weight = 1f
-        }
-    }
 }
 
 private fun Int.opaque() = ColorUtils.setAlphaComponent(this, 255)

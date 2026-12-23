@@ -31,7 +31,6 @@ import android.view.inputmethod.InputMethodManager
 import android.widget.ImageView
 import android.widget.TextView
 import androidx.annotation.ColorInt
-import androidx.annotation.FloatRange
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.view.ActionMode
 import androidx.appcompat.widget.PopupMenu
@@ -352,7 +351,7 @@ class MangaDetailsController :
         presenter.onCreateLate()
         binding.swipeRefresh.isRefreshing = presenter.isLoading
         binding.swipeRefresh.setOnRefreshListener { presenter.refreshAll() }
-        updateToolbarTitleAlpha()
+        hideToolbarTitle()
         setItemColors()
     }
 
@@ -602,7 +601,6 @@ class MangaDetailsController :
                 override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
                     super.onScrolled(recyclerView, dx, dy)
                     if (!isTablet) {
-                        updateToolbarTitleAlpha(isScrollingDown = dy > 0 && !binding.root.context.isTablet())
                         val atTop = !recyclerView.canScrollVertically(-1)
                         val tY = getHeader()?.binding?.backdrop?.translationY ?: 0f
                         getHeader()?.binding?.backdrop?.translationY = max(0f, tY + dy * 0.25f)
@@ -612,7 +610,6 @@ class MangaDetailsController :
 
                 override fun onScrollStateChanged(recyclerView: RecyclerView, newState: Int) {
                     val atTop = !recyclerView.canScrollVertically(-1)
-                    updateToolbarTitleAlpha()
                     if (atTop) getHeader()?.binding?.backdrop?.translationY = 0f
                 }
             },
@@ -943,7 +940,7 @@ class MangaDetailsController :
             if (isControllerVisible) {
                 activityBinding?.appBar?.y = 0f
                 activityBinding?.appBar?.updateAppBarAfterY(binding.recycler)
-                updateToolbarTitleAlpha(0f)
+                hideToolbarTitle()
                 setStatusBarAndToolbar()
             }
         } else {
@@ -1707,35 +1704,9 @@ class MangaDetailsController :
             .show()
     }
 
-    private fun updateToolbarTitleAlpha(
-        @FloatRange(
-            from = 0.0,
-            to = 1.0,
-        ) alpha: Float? = null,
-        isScrollingDown: Boolean = false,
-    ) {
-        if ((!isControllerVisible && alpha == null) || isScrollingDown) return
-        val scrolledList = binding.recycler
-        val toolbarTextView = activityBinding?.toolbar?.toolbarTitle ?: return
-        val tbAlpha = when {
-            isTablet -> 0f
-
-            // Specific alpha provided
-            alpha != null -> alpha
-
-            // First item isn't in view, full opacity
-            ((scrolledList.layoutManager as LinearLayoutManager).findFirstVisibleItemPosition() > 0) -> 1f
-
-            ((scrolledList.layoutManager as LinearLayoutManager).findFirstCompletelyVisibleItemPosition() == 0) -> 0f
-
-            // Takes over from the title of the page, as that one goes behind the toolbar
-            else -> getHeader()?.binding?.title?.let { title ->
-                val area = Rect(0, 0, title.width, title.height)
-                scrolledList.offsetDescendantRectToMyCoords(title, area)
-                ((headerHeight - area.bottom) / 24f.dpToPx).coerceIn(0f, 1f)
-            } ?: 0f
-        }
-        toolbarTextView.setTextColorAlpha((tbAlpha * 255).roundToInt())
+    /** The page shows it already, but it's kept for the animations between pages and for accessibility */
+    private fun hideToolbarTitle() {
+        if (isControllerVisible) activityBinding?.toolbar?.toolbarTitle?.setTextColorAlpha(0)
     }
 
     private fun downloadChapters(choice: Int) {
@@ -1789,7 +1760,6 @@ class MangaDetailsController :
 
     // In case the recycler is at the bottom and collapsing the header makes it unscrollable
     override fun updateScroll() {
-        updateToolbarTitleAlpha()
         if (!binding.recycler.canScrollVertically(-1)) {
             getHeader()?.binding?.backdrop?.translationY = 0f
             activityBinding?.appBar?.y = 0f

@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.base
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Path
 import android.graphics.RectF
 import android.os.Build
@@ -45,18 +44,13 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
         set(value) {
             if (field == value) return
             field = value
-            updateTitleMargins()
             // Lines the glass up with the content of the page
             val sidePadding = if (value) GLASS_SIDE_PADDING.dpToPx.roundToInt() else 0
             updatePaddingRelative(start = sidePadding, end = sidePadding)
             updateBlurState()
         }
 
-    private val controlsGlass = Glass(isButton = true)
-
-    /** On its own, since it fades along with the title */
-    private val titleGlass = Glass(isButton = false)
-    private var titleAlpha = 0
+    private val glass = Glass()
 
     private var isShownToUser = false
 
@@ -130,23 +124,7 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
                 after.minOfOrNull { it.left - GLASS_GAP.dpToPx } ?: field.right.toFloat(),
             )
         }
-        val hasTitle = toolbarTitle.parent === this && toolbarTitle.isVisible && toolbarTitle.width > 0 &&
-            !toolbarTitle.text.isNullOrEmpty()
-        val newTitleAlpha =
-            if (hasTitle) (Color.alpha(toolbarTitle.currentTextColor) * toolbarTitle.alpha).roundToInt() else 0
-        val titleAreas = if (newTitleAlpha > 0) {
-            listOf(
-                capsule(toolbarTitle.left - TITLE_INSET.dpToPx, toolbarTitle.right + TITLE_INSET.dpToPx),
-            )
-        } else {
-            emptyList()
-        }
-        if (newTitleAlpha != titleAlpha) {
-            titleAlpha = newTitleAlpha
-            invalidate()
-        }
-        controlsGlass.update(areas)
-        titleGlass.update(titleAreas)
+        glass.update(areas)
     }
 
     private val View.centerX get() = (left + right) / 2f
@@ -158,8 +136,7 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
 
     override fun dispatchDraw(canvas: Canvas) {
         if (isFloating) {
-            controlsGlass.draw(canvas, 255)
-            titleGlass.draw(canvas, titleAlpha)
+            glass.draw(canvas)
         }
         super.dispatchDraw(canvas)
     }
@@ -172,18 +149,9 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
         toolbarTitle.compoundDrawablePadding = if (!onRoot) 6.dpToPx else 0
     }
 
-    /** Leaves room for the glass of the title between the ones of the buttons */
-    private fun updateTitleMargins() {
-        val margin = if (isFloating) TITLE_INSET.dpToPx.roundToInt() else 0
-        toolbarTitle.updateLayoutParams<LayoutParams> {
-            marginStart = margin
-            marginEnd = margin
-        }
-    }
-
     /** Capsules that are drawn together */
-    private inner class Glass(isButton: Boolean) {
-        private val surface = GlassSurface(this@CenteredToolbar, isButton)
+    private inner class Glass {
+        private val surface = GlassSurface(this@CenteredToolbar, isButton = true)
         private val path = Path()
         private val bounds = RectF()
         private var areas = emptyList<RectF>()
@@ -214,11 +182,8 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
             surface.record(source, bounds, -x, -y)
         }
 
-        fun draw(canvas: Canvas, alpha: Int) {
-            if (bounds.isEmpty || alpha <= 0) return
-            val layer = if (alpha < 255) canvas.saveLayerAlpha(bounds, alpha) else null
-            surface.draw(canvas, path, backdropSource)
-            layer?.let(canvas::restoreToCount)
+        fun draw(canvas: Canvas) {
+            if (!bounds.isEmpty) surface.draw(canvas, path, backdropSource)
         }
     }
 
@@ -226,8 +191,5 @@ class CenteredToolbar@JvmOverloads constructor(context: Context, attrs: Attribut
         const val GLASS_RADIUS = 22f
         const val GLASS_GAP = 6f
         const val GLASS_SIDE_PADDING = 10f
-
-        /** From the ends of the glass to the title */
-        const val TITLE_INSET = 14f
     }
 }

@@ -93,7 +93,6 @@ import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
-import eu.kanade.tachiyomi.widget.fitTabsToText
 import eu.kanade.tachiyomi.widget.setBehindPanel
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
@@ -976,7 +975,6 @@ class RecentsController(bundle: Bundle? = null) :
                             viewType == selectedTab,
                         )
                     }
-                    tabs.fitTabsToText()
                     tabs.addOnTabSelectedListener(
                         object : TabLayout.OnTabSelectedListener {
                             override fun onTabSelected(tab: TabLayout.Tab?) {

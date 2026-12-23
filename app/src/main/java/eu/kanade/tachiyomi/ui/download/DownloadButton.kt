@@ -45,9 +45,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
         ContextCompat.getDrawable(context, R.drawable.ic_arrow_downward_24dp)?.mutate()
     }
     private val notDownloadedDrawable by lazy {
-        ContextCompat.getDrawable(context, R.drawable.ic_download_line_24dp)?.mutate()?.apply {
-            setTintList(context.getColorStateList(R.color.panel_secondary_text))
-        }
+        ContextCompat.getDrawable(context, R.drawable.ic_download_line_24dp)?.mutate()
     }
     private val checkDrawable by lazy {
         ContextCompat.getDrawable(context, R.drawable.ic_check_24dp)?.mutate()
@@ -94,11 +92,13 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
                 binding.downloadProgress.isVisible = false
                 binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadIcon.setImageDrawable(notDownloadedDrawable)
+                binding.downloadIcon.drawable.setTint(accentColor)
             }
 
             Download.State.QUEUE -> {
                 binding.downloadBorder.isVisible = false
                 binding.downloadProgress.isVisible = false
+                binding.downloadProgressIndeterminate.setIndicatorColor(accentColor)
                 binding.downloadProgressIndeterminate.isVisible = true
                 binding.downloadProgress.isIndeterminate = true
                 binding.downloadIcon.drawable.setTint(disabledColor)
@@ -112,7 +112,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
                 binding.downloadProgress.isIndeterminate = false
                 binding.downloadProgress.progress = progress
                 binding.downloadBorder.drawable.setTint(progressBGColor)
-                binding.downloadProgress.progressDrawable?.setTint(downloadedColor)
+                binding.downloadProgress.setIndicatorColor(downloadedColor)
                 binding.downloadIcon.drawable.setTint(disabledColor)
                 // Checking the animator's actual isRunning state (rather than a separately
                 // tracked flag) matters here: this view is recycled by the chapter list's
