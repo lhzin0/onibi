@@ -3,7 +3,7 @@ name: CodeQL
 on:
   push:
     branches:
-      - master
+      - main
     paths:
       - '**'
       - '!**.md'
@@ -14,7 +14,7 @@ on:
       - 'i18n/src/commonMain/moko-resources/base/plurals.xml'
   pull_request:
     branches:
-      - master
+      - main
     paths:
       - '**'
       - '!**.md'

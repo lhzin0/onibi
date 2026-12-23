@@ -3,10 +3,10 @@ set -e
 
 adb install app-smoke-test.apk
 adb logcat -c
-adb shell am start -n app.rokku/eu.kanade.tachiyomi.ui.main.MainActivity
+adb shell am start -n app.onibi/eu.kanade.tachiyomi.ui.main.MainActivity
 sleep 20
 
-if ! adb shell pidof app.rokku > /dev/null; then
+if ! adb shell pidof app.onibi > /dev/null; then
   echo "::error::App process is not running 20s after launch - it likely crashed on startup."
   adb logcat -d | tail -n 200
   exit 1
