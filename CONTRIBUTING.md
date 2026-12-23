@@ -1,5 +1,16 @@
 # Contributing
 
+Thanks for helping Onibi. Found a bug or have an idea? Open an issue with the template that fits.
+For larger changes, please open an issue first, so the approach is agreed on before the work.
+
+## Setup
+
+You need JDK 21, the Android SDK, and basic knowledge of Android and Kotlin. Before a pull request, run:
+
+```bash
+./gradlew :app:testStandardDebugUnitTest lintKotlin
+```
+
 ## Commit messages
 
 Commits follow [Conventional Commits](https://www.conventionalcommits.org/): `type(scope): summary`,
@@ -27,22 +38,13 @@ run `git-cliff --unreleased` locally; it's a manual spot-check tool, not somethi
 
 ## Translations
 
-Rokku's UI strings are translated via [Weblate](https://hosted.weblate.org/projects/rokku/).
-Source strings live in `i18n/src/commonMain/moko-resources/base/` (`strings.xml` and
-`plurals.xml`); translated locales live alongside them in the same module.
+Source strings live in `i18n/src/commonMain/moko-resources/base/` (`strings.xml` and `plurals.xml`),
+and each language has its own folder next to it. Pull requests with translations are welcome:
+change only the files of your language and leave out what you did not translate.
 
-**Do not open PRs with hand-edited translation files.** Add or fix a translation on
-Weblate instead — it keeps a single source of truth and avoids merge conflicts with
-what Weblate pushes back automatically.
+Many translations come from [Rokku](https://hosted.weblate.org/projects/rokku/) and the projects before it.
 
-### How the sync works
+## Fixes that belong to the base
 
-- **GitHub → Weblate**: on every push to `master`, GitHub notifies Weblate so it can
-  pull the latest source strings and update the translation base.
-- **Weblate → GitHub**: translations made on Weblate are pushed back to the repository
-  as a pull request for review before merging.
-
-This is wired up via the [Hosted Weblate GitHub App](https://github.com/apps/hosted-weblate),
-installed on the `thiago8rocha/rokku` repository. No webhook or deploy key needs to be
-maintained by hand — the app manages both directions (pull notifications and translation
-push-back) through its own installation token.
+If a bug also happens in [Rokku](https://github.com/rokku-app/rokku), it helps everyone to report it there
+too. Problems with an extension go to the people who maintain that extension.

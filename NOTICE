@@ -1,0 +1,25 @@
+Onibi
+Copyright 2026 lhzin0
+
+This product is a modified version of Rokku and includes software from the
+projects below, all under the Apache License, Version 2.0 (see LICENSE).
+
+Direct lineage, oldest first:
+  Tachiyomi       Copyright 2015 Javier Tomás          https://github.com/tachiyomiorg
+  TachiyomiJ2K    by Jays2Kings, since 2019            https://github.com/Jays2Kings/tachiyomiJ2K
+  Yōkai           Copyright 2024 null2264              https://github.com/null2264/yokai
+  Rokku           Copyright 2026 Thiago Rocha          https://github.com/rokku-app/rokku
+
+Code or ideas also came from:
+  Mihon           Copyright 2024 Mihon Open Source Project
+                                                       https://github.com/mihonapp/mihon
+  TachiyomiSY     https://github.com/jobobby04/TachiyomiSY
+  TachiyomiEH     https://github.com/NerdNumber9/TachiyomiEH
+  Komikku         https://github.com/komikku-app/komikku
+  Neko            https://github.com/nekomangaorg/Neko
+
+Files were changed from the originals. The history of this repository shows
+who wrote and who changed each one.
+
+The names of these projects are used only to say where the code came from.
+None of them maintains or endorses Onibi.

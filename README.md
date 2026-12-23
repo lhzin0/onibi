@@ -1,189 +1,139 @@
-<div align="center">
+<p align="center">
+  <img src=".github/readme-images/banner.webp" alt="Onibi, a manga reader for Android" width="100%">
+</p>
 
-<a href="https://github.com/rokku-app/rokku">
-    <img src="./.github/readme-images/app-icon-round.png" alt="Rokku logo" height="200px" width="200px" />
-</a>
+<p align="center">
+  <b>English</b> · <a href="README.pt-BR.md">Português</a>
+</p>
 
-# Rokku
+<p align="center">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3f88ff?style=flat-square&labelColor=0b0e22" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/Android-8.0%2B-3f88ff?style=flat-square&labelColor=0b0e22" alt="Android 8.0 or newer">
+  <img src="https://img.shields.io/badge/Kotlin-Views%20%2B%20Compose-3f88ff?style=flat-square&labelColor=0b0e22" alt="Kotlin, with Views and Compose">
+  <img src="https://img.shields.io/badge/status-in%20development-ffb347?style=flat-square&labelColor=0b0e22" alt="Status: in development">
+</p>
 
-</div>
+**Onibi** (鬼火, the blue ghost fire of Japanese folklore) is a free and open source manga reader for Android. It takes the solid base of [Rokku](https://github.com/rokku-app/rokku), [Yōkai](https://github.com/null2264/yokai), TachiyomiJ2K and Tachiyomi, and gives it a new look: floating glass bars, pages that take the color of each cover, and fewer steps between you and the next chapter.
 
-<div align="center">
+> [!NOTE]
+> Onibi is getting ready for version 1.0.0. There is no public release yet: for now, [build it from the source](#build-it-yourself).
 
-A free and open source manga reader
+## See it move
 
-[![CI](https://github.com/rokku-app/rokku/actions/workflows/build_push.yml/badge.svg?labelColor=27303D)](https://github.com/rokku-app/rokku/actions/workflows/build_push.yml)
-[![License: Apache-2.0](https://img.shields.io/github/license/rokku-app/rokku?labelColor=27303D&color=0877d2)](/LICENSE)
-[![GitHub downloads](https://img.shields.io/github/downloads/rokku-app/rokku/total?label=downloads&labelColor=27303D&color=0D1117&logo=github&logoColor=FFFFFF&style=flat)](https://github.com/rokku-app/rokku/releases)
-[![Translation status](https://img.shields.io/weblate/progress/rokku?labelColor=27303D&color=946300)](https://hosted.weblate.org/engage/rokku/)
+<table>
+  <tr>
+    <th width="33%">Recents</th>
+    <th width="33%">Manga page</th>
+    <th width="33%">Reader</th>
+  </tr>
+  <tr>
+    <td><img src=".github/readme-images/recents.gif" alt="New chapters of a title open inside the list, then the tab changes to Updates"></td>
+    <td><img src=".github/readme-images/manga.gif" alt="The manga page scrolls, with buttons and background in the color of the cover"></td>
+    <td><img src=".github/readme-images/reader.gif" alt="The reader bar is dragged up and becomes the chapter list"></td>
+  </tr>
+  <tr>
+    <td>New chapters come grouped by title. Open the group to read, download or mark each one.</td>
+    <td>The buttons and the background take their color from the cover.</td>
+    <td>Drag the bar up and it turns into the chapter list, without leaving the page.</td>
+  </tr>
+</table>
 
-<img src="./.github/readme-images/screens.gif" alt="Rokku screenshots" />
+## Dark, light, or your own color
 
-## Download
+<img src=".github/readme-images/dark-light.webp" alt="Recents and the manga page in pure black and in the light theme" width="100%">
 
-[![Rokku Stable](https://img.shields.io/github/v/release/rokku-app/rokku?maxAge=3600&label=Stable&labelColor=06599d&color=043b69&filter=v*)](https://github.com/rokku-app/rokku/releases)
-[![Rokku Nightly](https://img.shields.io/github/v/release/rokku-app/rokku-nightly?maxAge=3600&label=Nightly&labelColor=2c2c47&color=1c1c39&include_prereleases)](https://github.com/rokku-app/rokku-nightly/releases)
+<table>
+  <tr>
+    <td width="33%"><img src=".github/readme-images/themes.gif" alt="The same screen in six themes"></td>
+    <td>
+      <h3>One look, many moods</h3>
+      <ul>
+        <li>Pick any color and the app builds a full palette around it.</li>
+        <li>Ready-made light and dark themes, plus Material You on Android 12 or newer.</li>
+        <li>Pure black for AMOLED screens.</li>
+        <li>Glass from off to strong, on every floating bar and panel.</li>
+        <li>Twelve launcher icons.</li>
+        <li>A live preview shows each choice before you leave the settings.</li>
+      </ul>
+    </td>
+  </tr>
+</table>
 
-*Requires Android 8.0 or higher.*
+## What it does
 
-## About Fork
+<img src=".github/readme-images/screens.webp" alt="Library, reader and appearance settings" width="100%">
 
-Rokku is a fork of [Yokai](https://github.com/null2264/yokai), which is itself a fork of [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K) and [Mihon](https://github.com/mihonapp/mihon) (formerly Tachiyomi).
+| Find | Read | Keep |
+|---|---|---|
+| Library with categories, filters and dynamic groups | Paged and long strip readers, with automatic scrolling | Backups, on demand or on a schedule |
+| Recents in three tabs: all, history and updates | Two pages side by side on large screens | Library kept in step between devices through a file you control |
+| Search in all your sources at once | Chapter list and an end-of-chapter page inside the reader | Notes for each title, saved in the backups |
+| Move titles from one source to another, one by one or in bulk | Downloads that resume, and the next chapters ahead of time | Reading statistics with a weekly summary |
+| Local files, with ComicInfo support | "Continue reading" widget on the home screen | MyAnimeList, AniList, Kitsu, MangaUpdates, Shikimori, Bangumi and more |
 
-This fork was created for personal use, after Yokai fell behind on the current Keiyoushi extension ecosystem, dependencies, and various other fixes.
+Onibi has no content of its own. It opens files on your device and works with extensions from repositories that you choose to add.
 
-Updates are sporadic, sometimes fast, sometimes slow.
+## Build it yourself
 
-The name is a play on the developer's surname (Rocha, "rock" in Portuguese): 岩 (*iwa*), the kanji used as the project's symbol, is the traditional Japanese word for rock — used for natural rock formations, mountains, rock climbing, and geology. "Rokku" (ロック) is the same word in its more modern/loanword sense, closer to pop culture and "rock" as in rock 'n' roll.
+You need JDK 21 and the Android SDK (Android Studio brings both).
 
-## Features
+```bash
+./gradlew :app:assembleStandardDebug
+```
 
-<div align="left">
+The APKs go to `app/build/outputs/apk/standard/debug`. The debug app installs next to other versions, with its own data.
 
-<details open="">
-    <summary><h3>From Rokku</h3></summary>
+> [!IMPORTANT]
+> Until 1.0.0, builds still use some services of Rokku, the base project: the app ID, the update address, tracker registrations, crash reports and usage statistics. They will be replaced or removed before the first public release.
 
-* Downloads now resume interrupted pages instead of restarting them.
-* Manga details FAB now shrinks/extends on scroll instead of overlapping the chapter list.
-* Added support for extension-lib 1.6.
-* Added support for Android's native "App info" settings shortcut.
+## Where it comes from
 
-</details>
+Onibi exists because each of these projects kept its code open.
 
-<details open="">
-    <summary><h3>From Komikku</h3></summary>
+```mermaid
+flowchart LR
+    T["<b>Tachiyomi</b><br/>Javier Tomás · 2015"] --> J["<b>TachiyomiJ2K</b><br/>Jays2Kings · 2019"]
+    J --> Y["<b>Yōkai</b><br/>null2264 · 2024"]
+    Y --> R["<b>Rokku</b><br/>Thiago Rocha · 2026"]
+    R --> O["<b>Onibi</b><br/>2026"]
+```
 
-* Library update errors screen: keeps a persistent, selectable list of manga that failed to update instead of a one-off log file.
-* Bulk-migrate selected failed manga to another source directly from that list.
+| Project | What Onibi owes to it |
+|---|---|
+| Tachiyomi, by Javier Tomás and contributors | The reader, the library, the extension system and the trackers. The original repository is no longer online. |
+| [TachiyomiJ2K](https://github.com/Jays2Kings/tachiyomiJ2K), by Jays2Kings | The redesigned library, Recents, covers that color the page, and much of the reader. |
+| [Yōkai](https://github.com/null2264/yokai), by null2264 | Years of upkeep, extension repositories, and new screens in Compose. |
+| [Rokku](https://github.com/rokku-app/rokku), by Thiago Rocha | The direct base: current extensions, downloads that resume, and the update error list. |
 
-</details>
+It also has code or ideas from [Mihon](https://github.com/mihonapp/mihon), [TachiyomiSY](https://github.com/jobobby04/TachiyomiSY), [TachiyomiEH](https://github.com/NerdNumber9/TachiyomiEH), [Komikku](https://github.com/komikku-app/komikku) and [Neko](https://github.com/nekomangaorg/Neko). The same credits are in the app, in **Settings → About → Credits**, and in [NOTICE](NOTICE).
 
-<details open="">
-    <summary><h3>From Yōkai</h3></summary>
-
-* NSFW/SFW library filter (taken from [TachiyomiSY](https://github.com/jobobby04/TachiyomiSY)).
-* Fix backup incompatibility with upstream.
-* New theme.
-* Local Source chapters now reads ComicInfo.xml for chapter title, number, and scanlator.
-
-</details>
-
-<details open="">
-    <summary><h3>From upstream (Tachiyomi/Mihon)</h3></summary>
-
-* Local reading of downloaded content.
-* A configurable reader with multiple viewers, reading directions and other settings.
-* Tracker support:
-  [MyAnimeList](https://myanimelist.net/),
-  [AniList](https://anilist.co/),
-  [Kitsu](https://kitsu.app/explore/anime),
-  [Manga Updates](https://www.mangaupdates.com/),
-  [Shikimori](https://shikimori.io),
-  and [Bangumi](https://bgm.tv/) support.
-* Categories to organize your library.
-* Light and dark themes.
-* Schedule updating your library for new chapters.
-* Create backups locally to read offline or to your desired cloud service.
-
-</details>
-
-<details open="">
-    <summary><h3>From J2K</h3></summary>
-
-* UI redesign.
-* New Manga details screens, themed by their manga covers.
-* Combine 2 pages while reading into a single one for a better tablet experience.
-* An expanded toolbar for easier one handed use (with the option to reduce the size back down).
-* Floating searchbar to easily start a search in your library or while browsing.
-* Library redesigned as a single list view: See categories listed in a vertical view, that can be collasped or expanded with a tap.
-* Staggered Library grid.
-* Drag & Drop Sorting in Library.
-* Dynamic Categories: Group your library automatically by the tags, tracking status, source, and more.
-* New Recents page: Providing quick access to newly added manga, new chapters, and to continue where you left on in a series.
-* Stats Page.
-* New Themes.
-* Dynamic Shortcuts: open the latest chapter of what you were last reading right from your homescreen.
-* [New material snackbar](.github/readme-images/material%20snackbar.png): Removing manga now auto deletes chapters and has an undo button in case you change your mind.
-* Batch Auto-Source Migration (taken from [TachiyomiEH](https://github.com/NerdNumber9/TachiyomiEH)).
-* [Share sheets upgrade for Android 10](.github/readme-images/share%20menu.png)
-* View all chapters right in the reader.
-* A lot more Material Design You additions.
-* Android 12 features such as automatic extension and app updates.
-* Copy/paste manga covers via a long-press context menu.
-* Vertical page seekbar option for webtoon/vertical reading modes.
-* Manga descriptions render inline images and auto-link URLs.
-* Floating search toolbar now has a drop shadow.
-
-</details>
-
-</div>
+Onibi is an independent project. None of the projects above maintains or endorses it, so please report problems with Onibi here and not to them.
 
 ## Contributing
 
-Pull requests are welcome. For major changes, please open an issue first to discuss what you would like to change.
+Bug reports and ideas are welcome in the issues. Before a pull request, read [CONTRIBUTING.md](CONTRIBUTING.md).
 
-<div align="left">
+## Disclaimer
 
-<details><summary>Issues</summary>
+The developers of this app have no affiliation with the content providers available, and the app hosts no content. The titles, covers and pages in the images above are fictional and were drawn for this page.
 
-**Before reporting a new issue, take a look at the [FAQ](https://rokku-app.github.io/docs/faq/general), the [changelog](https://github.com/rokku-app/rokku/releases) and the already opened [issues](https://github.com/rokku-app/rokku/issues).**
+## License
 
-</details>
-
-<details><summary>Bugs</summary>
-
-* Include version (**Settings → About → Version**).
-  * If not latest, try updating, it may have already been solved.
-  * Dev version is equal to the number of commits as seen in the main page.
-* Include steps to reproduce (if not obvious from description).
-* Include screenshot (if needed).
-* If it could be device-dependent, try reproducing on another device (if possible).
-* For large logs use [Pastebin](https://pastebin.com/) (or similar).
-* Don't group unrelated requests into one issue.
-- **DO**: [Example #1](https://git.mihon.tech/tachiyomi/tachiyomi/issues/24), [Example #2](https://git.mihon.tech/tachiyomi/tachiyomi/issues/71).
-- **DON'T**: [Example #1](https://git.mihon.tech/tachiyomi/tachiyomi/issues/75).
-
-</details>
-
-<details><summary>Feature Requests</summary>
-
-* Write a detailed issue, explaning what it should do or how.
-  * Avoid writing just "like X app does"
-* Include screenshot (if needed).
-
-</details>
-
-</div>
-
-### Credits
-
-Thank you to all the people who have contributed!
-
-<a href="https://github.com/rokku-app/rokku/graphs/contributors">
-    <img src="https://contrib.rocks/image?repo=rokku-app/rokku" alt="Rokku contributors" title="Rokku contributors" width="600"/>
-</a>
-
-### Disclaimer
-
-The developer(s) of this application does not have any affiliation with the content providers available, and this application hosts zero content.
-
-### License
-
-<pre>
-Copyright © 2015 Javier Tomás
-Copyright © 2024 null2264
-Copyright © 2026 Thiago Rocha
+```
+Copyright 2015 Javier Tomás
+Copyright 2024 null2264
+Copyright 2026 Thiago Rocha
+Copyright 2026 lhzin0
 
 Licensed under the Apache License, Version 2.0 (the "License");
 you may not use this file except in compliance with the License.
 You may obtain a copy of the License at
 
-http://www.apache.org/licenses/LICENSE-2.0
+    http://www.apache.org/licenses/LICENSE-2.0
 
 Unless required by applicable law or agreed to in writing, software
 distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-</pre>
-</div>
+```
