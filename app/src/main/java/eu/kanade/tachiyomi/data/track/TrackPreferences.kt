@@ -36,6 +36,18 @@ class TrackPreferences(
 
     fun mangabakaScoreType() = preferenceStore.getString("mangabaka_score_type", MangaBaka.STEP_1)
 
+    private fun pendingLogin() = preferenceStore.getLong(Preference.privateKey("pref_tracker_pending_login"), -1L)
+
+    /** Notes that the browser was opened to log in to [sync]. Survives the app being closed meanwhile */
+    fun startLogin(sync: TrackService) = pendingLogin().set(sync.id)
+
+    /** Whether the user asked to log in to [sync]. True only once, any link can open the login result again */
+    fun finishLogin(sync: TrackService): Boolean {
+        if (pendingLogin().get() != sync.id) return false
+        pendingLogin().delete()
+        return true
+    }
+
     fun mangabakaOAuthVerifier() = preferenceStore.getString(Preference.privateKey("mangabaka_oauth_verifier"), "")
 
     fun mangabakaOAuthState() = preferenceStore.getString(Preference.privateKey("mangabaka_oauth_state"), "")

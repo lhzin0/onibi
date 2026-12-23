@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.data.track.mangabaka.MangaBakaApi
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi
 import eu.kanade.tachiyomi.data.track.shikimori.ShikimoriApi
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.add
 import eu.kanade.tachiyomi.ui.setting.defaultValue
@@ -26,8 +27,8 @@ import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
 import eu.kanade.tachiyomi.ui.setting.switchPreference
+import eu.kanade.tachiyomi.ui.setting.track.openTrackerLogin
 import eu.kanade.tachiyomi.util.system.launchIO
-import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.widget.preference.TrackLoginDialog
 import eu.kanade.tachiyomi.widget.preference.TrackLogoutDialog
@@ -42,6 +43,7 @@ import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 
 class SettingsTrackingLegacyController :
     SettingsLegacyController(),
+    SmallToolbarInterface,
     TrackLoginDialog.Listener,
     TrackLogoutDialog.Listener {
 
@@ -65,10 +67,10 @@ class SettingsTrackingLegacyController :
             titleRes = MR.strings.services
 
             trackPreference(trackManager.myAnimeList) {
-                activity?.openInBrowser(MyAnimeListApi.authUrl(), trackManager.myAnimeList.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.myAnimeList, MyAnimeListApi.authUrl())
             }
             trackPreference(trackManager.aniList) {
-                activity?.openInBrowser(AnilistApi.authUrl(), trackManager.aniList.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.aniList, AnilistApi.authUrl())
             }
             preference {
                 key = "update_anilist_scoring"
@@ -109,16 +111,16 @@ class SettingsTrackingLegacyController :
                 dialog.showDialog(router)
             }
             trackPreference(trackManager.shikimori) {
-                activity?.openInBrowser(ShikimoriApi.authUrl(), trackManager.shikimori.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.shikimori, ShikimoriApi.authUrl())
             }
             trackPreference(trackManager.bangumi) {
-                activity?.openInBrowser(BangumiApi.authUrl(), trackManager.bangumi.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.bangumi, BangumiApi.authUrl())
             }
             trackPreference(trackManager.mangaBaka) {
-                activity?.openInBrowser(MangaBakaApi.authUrl(), trackManager.mangaBaka.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.mangaBaka, MangaBakaApi.authUrl())
             }
             trackPreference(trackManager.hikka) {
-                activity?.openInBrowser(HikkaApi.authUrl(), trackManager.hikka.getLogoColor(), true)
+                activity?.openTrackerLogin(trackManager.hikka, HikkaApi.authUrl())
             }
             infoPreference(MR.strings.tracking_info)
         }

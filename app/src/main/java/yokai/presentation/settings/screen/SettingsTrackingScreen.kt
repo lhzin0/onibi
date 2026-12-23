@@ -59,7 +59,7 @@ import eu.kanade.tachiyomi.data.track.mangabaka.MangaBakaApi
 import eu.kanade.tachiyomi.data.track.myanimelist.MyAnimeListApi
 import eu.kanade.tachiyomi.data.track.shikimori.ShikimoriApi
 import eu.kanade.tachiyomi.source.SourceManager
-import eu.kanade.tachiyomi.util.system.openInBrowser
+import eu.kanade.tachiyomi.ui.setting.track.openTrackerLogin
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.collections.immutable.toImmutableList
@@ -119,7 +119,7 @@ object SettingsTrackingScreen : ComposableSettings() {
         fun oauth(service: TrackService, url: () -> Uri) = Preference.PreferenceItem.TrackerPreference(
             tracker = service,
             title = context.getString(service.nameRes()),
-            login = { context.openInBrowser(url(), service.getLogoColor(), true) },
+            login = { context.openTrackerLogin(service, url()) },
             logout = { dialog = LogoutDialog(service) },
         )
 
