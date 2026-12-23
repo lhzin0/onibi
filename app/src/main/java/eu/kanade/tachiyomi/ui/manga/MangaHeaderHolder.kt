@@ -757,7 +757,8 @@ class MangaHeaderHolder(
 
     fun updateTracking() {
         binding ?: return
-        showTracked(adapter.delegate.mangaPresenter().isTracked())
+        val presenter = adapter.delegate.mangaPresenter()
+        showTracked(presenter.isTracked() && !presenter.isLockedFromSearch)
     }
 
     private fun showTracked(tracked: Boolean) {

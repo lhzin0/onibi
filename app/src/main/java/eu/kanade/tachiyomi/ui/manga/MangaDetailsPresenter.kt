@@ -179,6 +179,7 @@ class MangaDetailsPresenter(
 
     private val loggedServices by lazy { Injekt.get<TrackManager>().services.filter { it.isLogged } }
     private var tracks = emptyList<Track>()
+    private var tracksAndNotesJob: Job? = null
 
     var trackList: List<TrackItem> = emptyList()
 
@@ -251,9 +252,14 @@ class MangaDetailsPresenter(
             getCategories.subscribe().collectLatest { allCategories = it }
         }
 
-        runBlocking {
+        // They only change a few parts of the header, so the page doesn't wait for them
+        tracksAndNotesJob = presenterScope.launchIO {
             tracks = getTrack.awaitAllByMangaId(mangaId)
             notes = getMangaNotes.await(mangaId)
+            withUIContext {
+                view?.refreshTracker()
+                view?.updateNotes()
+            }
         }
     }
 
@@ -295,6 +301,7 @@ class MangaDetailsPresenter(
                 controller.updateChapters()
             }
 
+            tracksAndNotesJob?.join()
             setTrackItems()
             // Must run after setTrackItems() populates trackList, otherwise this refreshes
             // against an empty list and silently does nothing.
