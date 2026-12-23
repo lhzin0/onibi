@@ -46,6 +46,7 @@ import eu.kanade.tachiyomi.util.manga.MangaCoverMetadata
 import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
+import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Dispatchers
@@ -119,8 +120,9 @@ class LibraryPresenter(
     private val forceUpdateEvent: Channel<Unit> = Channel(Channel.UNLIMITED)
 
     private val context = preferences.context
-    private val viewContext
-        get() = view?.view?.context
+
+    /** The items outlive the screen in [lastDisplayedLibrary], so they can't be given the context of the view */
+    private var itemContext = context
 
     private val loggedServices by lazy { trackManager.services.filter { it.isLogged } }
 
@@ -206,6 +208,7 @@ class LibraryPresenter(
 
     override fun onCreate() {
         super.onCreate()
+        itemContext = context.localeContext
 
         if (!controllerIsSubClass) {
             lastDisplayedLibrary?.let { libraryToDisplay = it }
@@ -316,7 +319,7 @@ class LibraryPresenter(
             LibraryPlaceholderItem.blank(
                 id,
                 LibraryHeaderItem({ actualCategories.getOrDefault(id) }, id),
-                viewContext,
+                itemContext,
             ),
         )
     }
@@ -438,7 +441,7 @@ class LibraryPresenter(
                         LibraryPlaceholderItem.blank(
                             catId,
                             LibraryHeaderItem({ this@LibraryPresenter.categories.getOrDefault(catId) }, catId),
-                            viewContext,
+                            itemContext,
                             realCount[catId] ?: 0,
                         ),
                     )
@@ -950,14 +953,14 @@ class LibraryPresenter(
             libraryManga
                 .asSequence()
                 .distinctBy { it.manga.id }
-                .map { LibraryMangaItem(it, catItemAll, viewContext) }
+                .map { LibraryMangaItem(it, catItemAll, itemContext) }
                 .groupBy { categoryAll }
         } else {
             val rt = libraryManga
                 .asSequence()
                 .mapNotNull {
                     val headerItem = headerItems[it.category] ?: return@mapNotNull null
-                    LibraryMangaItem(it, headerItem, viewContext)
+                    LibraryMangaItem(it, headerItem, itemContext)
                 }
                 .groupBy { it.header.catId }
 
@@ -982,7 +985,7 @@ class LibraryPresenter(
                             LibraryPlaceholderItem.hidden(
                                 catId,
                                 headerItem,
-                                viewContext,
+                                itemContext,
                                 mergedTitle,
                                 values,
                             ),
@@ -995,7 +998,7 @@ class LibraryPresenter(
                             LibraryPlaceholderItem.blank(
                                 catId,
                                 headerItem,
-                                viewContext,
+                                itemContext,
                             ),
                         )
                     }
@@ -1058,7 +1061,7 @@ class LibraryPresenter(
                         } ?: listOf(unknown)
                     }
                     tags.map {
-                        LibraryMangaItem(manga, makeOrGetHeader(it), viewContext)
+                        LibraryMangaItem(manga, makeOrGetHeader(it), itemContext)
                     }
                 }
 
@@ -1077,7 +1080,7 @@ class LibraryPresenter(
                     } else {
                         view?.view?.context?.getString(MR.strings.not_tracked) ?: ""
                     }
-                    listOf(LibraryMangaItem(manga, makeOrGetHeader(status), viewContext))
+                    listOf(LibraryMangaItem(manga, makeOrGetHeader(status), itemContext))
                 }
 
                 BY_SOURCE -> {
@@ -1086,14 +1089,14 @@ class LibraryPresenter(
                         LibraryMangaItem(
                             manga,
                             makeOrGetHeader("${source.name}$sourceSplitter${source.id}"),
-                            viewContext,
+                            itemContext,
                         ),
                     )
                 }
 
                 BY_AUTHOR -> {
                     if (manga.manga.artist.isNullOrBlank() && manga.manga.author.isNullOrBlank()) {
-                        listOf(LibraryMangaItem(manga, makeOrGetHeader(unknown), viewContext))
+                        listOf(LibraryMangaItem(manga, makeOrGetHeader(unknown), itemContext))
                     } else {
                         listOfNotNull(
                             manga.manga.author.takeUnless { it.isNullOrBlank() },
@@ -1104,7 +1107,7 @@ class LibraryPresenter(
                                 author.ifBlank { null }
                             }
                         }.flatten().distinct().map {
-                            LibraryMangaItem(manga, makeOrGetHeader(it, true), viewContext)
+                            LibraryMangaItem(manga, makeOrGetHeader(it, true), itemContext)
                         }
                     }
                 }
@@ -1123,14 +1126,14 @@ class LibraryPresenter(
                                     },
                                 ) ?: unknown,
                             ),
-                            viewContext,
+                            itemContext,
                         ),
                     )
                 }
 
                 // BY_STATUS
                 else -> listOf(
-                    LibraryMangaItem(manga, makeOrGetHeader(context.mapStatus(manga.manga.status)), viewContext),
+                    LibraryMangaItem(manga, makeOrGetHeader(context.mapStatus(manga.manga.status)), itemContext),
                 )
             }
         }.flatten().groupBy { it.header.catId }
@@ -1182,7 +1185,7 @@ class LibraryPresenter(
                             LibraryPlaceholderItem.hidden(
                                 catId,
                                 headerItem,
-                                viewContext,
+                                itemContext,
                                 mergedTitle,
                                 values,
                             ),
