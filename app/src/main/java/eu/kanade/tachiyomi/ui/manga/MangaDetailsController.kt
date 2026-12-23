@@ -825,6 +825,7 @@ class MangaDetailsController :
         activity?.window?.statusBarColor = Color.TRANSPARENT
         activityBinding?.toolbar?.isFloating = !isTablet
         activityBinding?.appBar?.setBackgroundColor(Color.TRANSPARENT)
+        activityBinding?.appBar?.lift = 0f
     }
 
     //endregion

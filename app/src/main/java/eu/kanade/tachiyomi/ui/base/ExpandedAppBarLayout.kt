@@ -66,6 +66,9 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
 
     var compactSearchMode = false
 
+    /** From 0, with the page at its top, to 1 once its content goes under the bar */
+    var lift = 0f
+
     /** Defines how the toolbar layout should be */
     private var toolbarMode = ToolbarState.EXPANDED
         set(value) {

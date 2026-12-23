@@ -14,11 +14,15 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults.topAppBarColors
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
@@ -26,12 +30,14 @@ import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.ui.main.MainActivity
 import yokai.i18n.MR
 import yokai.presentation.component.ToolTipButton
 import yokai.presentation.core.JayAppBarScrollBehavior
 import yokai.presentation.core.JayExpandedTopAppBar
 import yokai.presentation.core.JayTopAppBar
 import yokai.presentation.core.enterAlwaysAppBarScrollBehavior
+import kotlin.math.roundToInt
 
 @Composable
 fun YokaiScaffold(
@@ -65,7 +71,9 @@ fun YokaiScaffold(
     }
 
     Scaffold(
-        modifier = modifier.nestedScroll(scrollBehaviorOrDefault.nestedScrollConnection),
+        modifier = modifier
+            .nestedScroll(rememberStatusBarScroll())
+            .nestedScroll(scrollBehaviorOrDefault.nestedScrollConnection),
         floatingActionButton = fab,
         topBar = {
             when (appBarType) {
@@ -119,6 +127,20 @@ fun YokaiScaffold(
         snackbarHost = snackbarHost,
         content = content,
     )
+}
+
+/** Hides the clock along with the bar, the same as the pages made of views */
+@Composable
+private fun rememberStatusBarScroll(): NestedScrollConnection {
+    val statusBar = (LocalView.current.context as? MainActivity)?.statusBar
+    return remember(statusBar) {
+        object : NestedScrollConnection {
+            override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
+                statusBar?.onScrolled(-consumed.y.roundToInt())
+                return Offset.Zero
+            }
+        }
+    }
 }
 
 @Composable

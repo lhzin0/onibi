@@ -29,6 +29,16 @@
             android:importantForAccessibility="no" />
     </eu.kanade.tachiyomi.widget.BackdropSourceLayout>
 
+    <eu.kanade.tachiyomi.widget.TopShadeView
+        android:id="@+id/top_shade"
+        android:layout_width="0dp"
+        android:layout_height="0dp"
+        android:importantForAccessibility="no"
+        app:layout_constraintBottom_toBottomOf="@id/controller_container"
+        app:layout_constraintEnd_toEndOf="@id/controller_container"
+        app:layout_constraintStart_toStartOf="@id/controller_container"
+        app:layout_constraintTop_toTopOf="@id/controller_container" />
+
     <eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout
         android:id="@+id/app_bar"
         android:clipChildren="false"

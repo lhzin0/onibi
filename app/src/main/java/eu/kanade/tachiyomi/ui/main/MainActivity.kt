@@ -282,6 +282,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         super.attachBaseContext(newBase?.prepareSideNavContext())
     }
 
+    val statusBar by lazy { StatusBarOnScroll(this) { binding.topShade.statusBarShown = it } }
+
     val toolbarHeight: Int
         get() = maxOf(binding.toolbar.height, binding.cardFrame.height, binding.appBar.attrToolbarHeight)
 
@@ -585,6 +587,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         binding.toolbar.backdropSource = binding.controllerContainer
         binding.cardView.backdropSource = binding.controllerContainer
         binding.tabsCard.backdropSource = binding.controllerContainer
+        binding.topShade.backdropSource = binding.controllerContainer
+        binding.topShade.appBar = binding.appBar
+        statusBar.attach(findViewById(AR.id.content))
         nav.isVisible = false
         content.doOnApplyWindowInsetsCompat { v, insets, _ ->
             setNavBarColor(insets)
@@ -700,6 +705,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             object : MenuItem.OnActionExpandListener {
                 override fun onMenuItemActionExpand(item: MenuItem): Boolean {
                     glideSearchBar()
+                    statusBar.show()
                     val controller = router.backstack.lastOrNull()?.controller
                     binding.appBar.compactSearchMode =
                         binding.appBar.useLargeToolbar && resources.configuration.screenHeightDp < 600
@@ -761,6 +767,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     container: ViewGroup,
                     handler: ControllerChangeHandler,
                 ) {
+                    statusBar.show()
                     to?.view?.alpha = 1f
                     syncActivityViewWithController(to, from, isPush)
                     binding.appBar.isVisible = !hideAppBar
@@ -1057,6 +1064,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     }
 
     override fun startSupportActionMode(callback: ActionMode.Callback): ActionMode? {
+        statusBar.show()
         window?.statusBarColor = getResourceColor(R.attr.colorPrimaryVariant)
         actionMode = super.startSupportActionMode(callback)
         reEnableBackPressedCallBack()

@@ -32,7 +32,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
@@ -103,7 +106,7 @@ fun JayExpandedTopAppBar(
             .pointerInput(Unit) {},
     ) {
         Column(
-            modifier = Modifier.drawBehind { drawRect(color = appBarContainerColor()) },
+            modifier = Modifier.drawBehind { drawBar(appBarContainerColor(), colors.containerColor) },
         ) {
             Surface(
                 color = Color.Transparent,
@@ -270,7 +273,7 @@ fun JayTopAppBar(
                 if (textFieldState ==
                     null
                 ) {
-                    Modifier.drawBehind { drawRect(color = appBarContainerColor()) }
+                    Modifier.drawBehind { drawBar(appBarContainerColor(), colors.containerColor) }
                 } else {
                     Modifier
                 },
@@ -372,6 +375,25 @@ internal fun ProvideContentColorTextStyle(
         LocalTextStyle provides mergedStyle,
         content = content,
     )
+}
+
+/**
+ * At rest the bar is a part of the page. With content under it, it's a smoked glass that fades out
+ * a bit below the bar: a flat color would end in a line. The same as TopShadeView, for the pages made of views.
+ */
+private fun DrawScope.drawBar(color: Color, colorAtRest: Color) {
+    if (color == colorAtRest || color.alpha == 0f) {
+        drawRect(color)
+        return
+    }
+    val shade = Size(size.width, size.height + 32.dp.toPx())
+    val fadeStart = (1f - 56.dp.toPx() / shade.height).coerceIn(0f, 1f)
+    val stops = Array(17) {
+        val t = it / 16f
+        val opacity = 1f - t * t * t * (t * (t * 6f - 15f) + 10f)
+        fadeStart + (1f - fadeStart) * t to colorAtRest.copy(alpha = 0.9f * opacity)
+    }
+    drawRect(Brush.verticalGradient(*stops, endY = shade.height), size = shade)
 }
 
 internal val TitleAlphaEasing = CubicBezierEasing(.8f, 0f, .8f, .15f)

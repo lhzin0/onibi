@@ -71,6 +71,14 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
         }
     }
 
+    /** Only the blurred content, for a view with a tint of its own. @return whether there was any */
+    fun drawBackdrop(canvas: Canvas, source: BackdropSource?): Boolean {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || source?.isBackdropEnabled != true) return false
+        val node = blurNode?.takeIf { it.hasDisplayList() && canvas.isHardwareAccelerated } ?: return false
+        canvas.drawRenderNode(node)
+        return true
+    }
+
     /** @param solidity from 0, for the usual glass, to 1 for an opaque surface */
     fun draw(canvas: Canvas, shape: Path, source: BackdropSource?, solidity: Float = 0f) {
         var alpha = 255
