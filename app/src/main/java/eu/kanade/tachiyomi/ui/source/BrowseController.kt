@@ -127,7 +127,7 @@ class BrowseController :
 
     /** What stays visible of the sheet while collapsed */
     private fun sheetHeaderHeight(): Int =
-        binding.bottomSheet.quickRows.height.takeIf { it > 0 } ?: 60.dpToPx
+        binding.bottomSheet.quickRows.height.takeIf { it > 0 } ?: 68.dpToPx
 
     /** Space taken at the bottom by the collapsed sheet and everything below it */
     private val collapsedSheetSpace: Int
@@ -440,8 +440,6 @@ class BrowseController :
         binding.bottomSheet.tabs.alpha = headerAlpha
         binding.bottomSheet.tabs.isInvisible = headerAlpha == 0f
         binding.bottomSheet.sheetToolbar.alpha = headerAlpha
-        // Collapsed, there's only room for the quick actions
-        binding.bottomSheet.pill.alpha = progress * 0.25f
         binding.browseFrameLayout.setBehindPanel(progress)
         if (isControllerVisible) {
             activityBinding?.appBar?.alpha = (1 - progress * 3) + 0.5f

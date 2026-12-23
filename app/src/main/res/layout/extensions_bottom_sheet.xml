@@ -7,7 +7,7 @@
     android:layout_width="match_parent"
     android:layout_height="match_parent"
     android:orientation="vertical"
-    app:behavior_peekHeight="58dp"
+    app:behavior_peekHeight="66dp"
     app:layout_behavior="com.google.android.material.bottomsheet.BottomSheetBehavior">
 
     <androidx.constraintlayout.widget.ConstraintLayout
@@ -25,8 +25,8 @@
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
             android:layout_gravity="center"
-            android:layout_marginTop="5dp"
-            android:alpha="0.25"
+            android:layout_marginTop="6dp"
+            android:alpha="0.35"
             android:contentDescription="@string/drag_handle"
             android:src="@drawable/draggable_pill"
             app:layout_constraintEnd_toEndOf="parent"
@@ -93,7 +93,7 @@
             android:gravity="center_vertical"
             android:orientation="horizontal"
             android:paddingStart="8dp"
-            android:paddingTop="8dp"
+            android:paddingTop="16dp"
             android:paddingEnd="8dp"
             android:paddingBottom="8dp"
             app:layout_constraintEnd_toEndOf="parent"
