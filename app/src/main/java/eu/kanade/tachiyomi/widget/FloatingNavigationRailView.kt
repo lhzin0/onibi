@@ -73,7 +73,7 @@ class FloatingNavigationRailView @JvmOverloads constructor(
         descendants.filterIsInstance<NavigationBarItemView>().filter { it.isVisible }.forEach {
             itemBounds.set(0, 0, it.width, it.height)
             offsetDescendantRectToMyCoords(it, itemBounds)
-            capsule.union(RectF(itemBounds))
+            itemBounds.run { capsule.union(left.toFloat(), top.toFloat(), right.toFloat(), bottom.toFloat()) }
         }
         if (!capsule.isEmpty) capsule.inset(0f, -PADDING.dpToPx.toFloat())
         capsulePath.reset()

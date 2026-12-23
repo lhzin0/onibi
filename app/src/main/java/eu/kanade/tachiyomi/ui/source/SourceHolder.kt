@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.source
 
+import android.annotation.SuppressLint
 import android.content.res.ColorStateList
 import android.view.View
 import android.widget.ImageView
@@ -105,6 +106,8 @@ class PinnedSourceHolder(view: View, val adapter: SourceAdapter) :
         iconJob = binding.sourceImage.showIconOf(source, adapter.extensionManager)
     }
 
+    // The menu replaces what the adapter would do, which is to drag or select the item
+    @SuppressLint("MissingSuperCall")
     override fun onLongClick(view: View): Boolean {
         PopupMenu(view.context, view).apply {
             if (supportsLatest) {

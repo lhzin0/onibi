@@ -27,7 +27,10 @@
     <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS" />
-    <uses-permission android:name="android.permission.READ_APP_SPECIFIC_LOCALES" />
+    <!-- Only system apps get it, the others just go without -->
+    <uses-permission
+        android:name="android.permission.READ_APP_SPECIFIC_LOCALES"
+        tools:ignore="ProtectedPermissions" />
 
     <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove" />
     <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" tools:node="remove" />
@@ -433,12 +436,13 @@
             </intent-filter>
         </activity>
 
-        <!-- Discord OAuth (SDK) -->
+        <!-- Discord OAuth (SDK), which only builds with app/libs/discord_partner_sdk.aar have -->
         <activity
             android:name="com.discord.socialsdk.AuthenticationActivity"
             android:exported="true"
             android:launchMode="singleTask"
-            android:theme="@android:style/Theme.Translucent.NoTitleBar">
+            android:theme="@android:style/Theme.Translucent.NoTitleBar"
+            tools:ignore="MissingClass">
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -507,7 +511,10 @@
                 android:resource="@xml/continue_reading_widget_info" />
         </receiver>
 
-        <service android:name="com.discord.socialsdk.ForegroundService" tools:node="remove" />
+        <service
+            android:name="com.discord.socialsdk.ForegroundService"
+            tools:ignore="MissingClass"
+            tools:node="remove" />
 
         <service
             android:name="androidx.work.impl.foreground.SystemForegroundService"

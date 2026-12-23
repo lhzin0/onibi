@@ -57,6 +57,7 @@
             android:id="@+id/bookmark_image"
             android:layout_width="30dp"
             android:layout_height="30dp"
+            android:contentDescription="@null"
             android:layout_gravity="center"
             android:src="@drawable/ic_bookmark_border_24dp"
             app:tint="@color/material_on_background_disabled" />

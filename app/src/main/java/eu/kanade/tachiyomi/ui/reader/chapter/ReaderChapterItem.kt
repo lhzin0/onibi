@@ -14,6 +14,8 @@ import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import uy.kohesive.injekt.injectLazy
+import yokai.i18n.MR
+import yokai.util.lang.getString
 
 class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: Boolean) :
     AbstractItem<ReaderChapterItem.ViewHolder>(),
@@ -72,6 +74,10 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
                 } else {
                     R.drawable.ic_bookmark_border_24dp
                 },
+            )
+
+            binding.bookmarkButton.contentDescription = itemView.context.getString(
+                if (item.bookmark) MR.strings.bookmarked else MR.strings.not_bookmarked,
             )
 
             val drawableColor = ChapterUtil.bookmarkColor(itemView.context, item)

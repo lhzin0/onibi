@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.util.system
 
+import android.annotation.SuppressLint
 import android.app.Activity
 import android.content.Context
 import android.content.res.Configuration
@@ -425,6 +426,8 @@ object ImageUtil {
         return output
     }
 
+    // Both read the height of the window, which any thread can, and are called from background ones
+    @SuppressLint("ThreadConstraint")
     fun mergeBitmaps(
         iBitmap: Bitmap,
         iBitmap2: Bitmap,
@@ -487,6 +490,7 @@ object ImageUtil {
         return output
     }
 
+    @SuppressLint("ThreadConstraint")
     fun padSingleImage(
         imageBitmap: Bitmap,
         isLTR: Boolean,
