@@ -43,6 +43,12 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - Fixed the battery permission showing as not granted right after granting it
 - Fixes brought from Rokku:
   - Creating, checking and restoring backups no longer holds the whole library in memory
+  - The reader uses a maintained image decoder, ready for devices with 16 KB memory pages. "Custom display profile" was removed with the old one
+  - Pages that can't be opened no longer stop the reader from splitting double pages
+  - The library and the history load faster with many titles
+  - Extension repositories keep the full address of their list and are followed when they move it. The list shows the icon of each one
+  - Library updates always let extensions save their own data of each title. Covers and descriptions still only change with "Automatically refresh covers"
+  - Going back to an earlier version no longer closes the app because of a newer database. It works from this version on
   - Library updates skip the rest of a source after three of its entries in a row can't be reached, instead of waiting for each one
   - Recents loads faster on large libraries, and its search ignores the case of accented and non-Latin letters
   - The long strip reader no longer piles up progress updates for pages loaded more than once
