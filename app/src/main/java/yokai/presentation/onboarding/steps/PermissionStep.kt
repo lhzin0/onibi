@@ -2,6 +2,7 @@ package yokai.presentation.onboarding.steps
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.net.Uri
@@ -21,6 +22,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -29,13 +31,16 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.core.content.getSystemService
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.util.system.isShizukuInstalled
+import kotlinx.coroutines.delay
 import yokai.i18n.MR
 import yokai.presentation.component.Gap
 import yokai.presentation.settings.appearance.SettingTitle
 import yokai.presentation.theme.Size
+import kotlin.time.Duration.Companion.milliseconds
 
 internal class PermissionStep : OnboardingStep {
 
@@ -50,17 +55,15 @@ internal class PermissionStep : OnboardingStep {
     override fun Content() {
         val context = LocalContext.current
 
-        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-            installGranted =
-                context.packageManager.canRequestPackageInstalls() || context.isShizukuInstalled
-            notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
-                    PackageManager.PERMISSION_GRANTED
-            } else {
-                true
+        val lifecycleOwner = LocalLifecycleOwner.current
+        LaunchedEffect(lifecycleOwner) {
+            lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                // The system may take a moment to apply what was allowed after coming back from it
+                while (true) {
+                    updateGranted(context)
+                    delay(500.milliseconds)
+                }
             }
-            batteryGranted = context.getSystemService<PowerManager>()!!
-                .isIgnoringBatteryOptimizations(context.packageName)
         }
 
         Column(
@@ -117,6 +120,19 @@ internal class PermissionStep : OnboardingStep {
                 },
             )
         }
+    }
+
+    private fun updateGranted(context: Context) {
+        installGranted =
+            context.packageManager.canRequestPackageInstalls() || context.isShizukuInstalled
+        notificationGranted = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            context.checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) ==
+                PackageManager.PERMISSION_GRANTED
+        } else {
+            true
+        }
+        batteryGranted = context.getSystemService<PowerManager>()!!
+            .isIgnoringBatteryOptimizations(context.packageName)
     }
 
     @Composable

@@ -6,6 +6,9 @@ internal interface OnboardingStep {
 
     val isComplete: Boolean
 
+    /** Called when leaving for what comes after it */
+    fun onNext() {}
+
     @Composable
     fun Content()
 }

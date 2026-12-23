@@ -52,6 +52,7 @@ fun OnboardingScreen(
         ),
         canAccept = steps[currentStep].isComplete,
         onAcceptClick = {
+            steps[currentStep].onNext()
             if (isLastStep) {
                 onComplete()
             } else {

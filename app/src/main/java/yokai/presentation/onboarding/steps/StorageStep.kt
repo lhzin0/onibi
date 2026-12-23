@@ -10,18 +10,18 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
+import androidx.core.net.toUri
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.core.storage.AndroidStorageFolderProvider
+import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.helpUrl
 import eu.kanade.tachiyomi.util.system.toast
-import kotlinx.coroutines.flow.collectLatest
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.storage.StoragePreferences
 import yokai.i18n.MR
@@ -34,10 +34,16 @@ internal class StorageStep : OnboardingStep {
 
     private val storagePref: StoragePreferences by injectLazy()
 
-    private var _isComplete by mutableStateOf(false)
+    private val folderProvider: AndroidStorageFolderProvider by injectLazy()
+    private val suggestion by lazy { folderProvider.suggestedDirectory() }
 
-    override val isComplete: Boolean
-        get() = _isComplete
+    override val isComplete: Boolean = true
+
+    /** Goes with the suggested folder unless another one was picked */
+    override fun onNext() {
+        if (storagePref.baseStorageDirectory().isSet()) return
+        storagePref.baseStorageDirectory().set(folderProvider.create(suggestion).toUri().toString())
+    }
 
     @Composable
     override fun Content() {
@@ -45,6 +51,8 @@ internal class StorageStep : OnboardingStep {
         val handler = LocalUriHandler.current
 
         val pickStorageLocation = storageLocationPicker(storagePref.baseStorageDirectory())
+        val location by storagePref.baseStorageDirectory().collectAsState()
+        val isPicked = remember(location) { storagePref.baseStorageDirectory().isSet() }
 
         Column(
             modifier = Modifier.padding(Size.medium).fillMaxWidth(),
@@ -54,10 +62,22 @@ internal class StorageStep : OnboardingStep {
                 stringResource(
                     MR.strings.onboarding_storage_info,
                     stringResource(MR.strings.app_name),
-                    storageLocationText(storagePref.baseStorageDirectory()),
+                    if (isPicked) storageLocationText(storagePref.baseStorageDirectory()) else suggestion.path,
                 ),
                 style = MaterialTheme.typography.bodyMedium,
             )
+            if (!isPicked) {
+                Text(
+                    stringResource(
+                        if (AndroidStorageFolderProvider.isSuggestionKept) {
+                            MR.strings.onboarding_storage_suggestion
+                        } else {
+                            MR.strings.onboarding_storage_suggestion_temporary
+                        },
+                    ),
+                    style = MaterialTheme.typography.bodyMedium,
+                )
+            }
 
             Button(
                 modifier = Modifier.fillMaxWidth(),
@@ -69,7 +89,7 @@ internal class StorageStep : OnboardingStep {
                     }
                 },
             ) {
-                Text(stringResource(MR.strings.onboarding_storage_action_select))
+                Text(stringResource(if (isPicked) MR.strings.onboarding_storage_action_select else MR.strings.onboarding_storage_action_other))
             }
 
             Text(
@@ -86,12 +106,6 @@ internal class StorageStep : OnboardingStep {
                 },
             ) {
                 Text(stringResource(MR.strings.onboarding_storage_help_action))
-            }
-        }
-
-        LaunchedEffect(Unit) {
-            storagePref.baseStorageDirectory().changes().collectLatest {
-                _isComplete = storagePref.baseStorageDirectory().isSet()
             }
         }
     }
