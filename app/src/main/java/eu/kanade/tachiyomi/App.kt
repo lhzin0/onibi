@@ -51,6 +51,7 @@ import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.network.NetworkPreferences
 import eu.kanade.tachiyomi.ui.library.LibraryPresenter
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.ui.source.SourcePresenter
 import eu.kanade.tachiyomi.util.manga.MangaCoverMetadata
@@ -225,6 +226,7 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         if (!AuthenticatorUtil.isAuthenticating && preferences.lockAfter().get() >= 0) {
             SecureActivityDelegate.locked = true
         }
+        if (!AuthenticatorUtil.isAuthenticating) CategoryLock.closeAll()
     }
 
     override fun attachBaseContext(base: Context) {

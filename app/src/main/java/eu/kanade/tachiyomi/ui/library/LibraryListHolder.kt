@@ -61,6 +61,10 @@ class LibraryListHolder(
                     )
                 }
 
+                is LibraryPlaceholderItem.Type.Locked -> {
+                    binding.title.text = itemView.context.getString(MR.strings.category_is_locked)
+                }
+
                 is LibraryPlaceholderItem.Type.Hidden -> {
                     binding.title.text = null
                     binding.title.isVisible = false

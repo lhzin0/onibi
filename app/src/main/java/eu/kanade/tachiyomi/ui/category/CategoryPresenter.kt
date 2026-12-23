@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.category
 
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.ui.library.LibrarySort
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -105,6 +106,8 @@ class CategoryPresenter(
         val safeCategory = category?.id ?: return
         scope.launch {
             deleteCategories.awaitOne(safeCategory.toLong())
+            // The id may be given to another category later
+            CategoryLock.setLocked(safeCategory, false)
             categories.remove(category)
             withContext(Dispatchers.Main) {
                 controller.setCategories(categories.map(::toItem))

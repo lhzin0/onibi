@@ -14,6 +14,8 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.databinding.MangaCategoryDialogBinding
 import eu.kanade.tachiyomi.ui.base.controller.DialogController
 import eu.kanade.tachiyomi.ui.library.LibrarySort
+import eu.kanade.tachiyomi.ui.security.CategoryLock
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
@@ -130,6 +132,7 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
             preferences.libraryUpdateInterval().set(0)
             LibraryUpdateJob.setupTask(preferences.context, 0)
         }
+        if (binding.lock.isVisible) category.id?.let { CategoryLock.setLocked(it, binding.lock.isChecked) }
         updateLibrary?.invoke(category.id)
         return true
     }
@@ -149,6 +152,9 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
             binding.categoryTextLayout.isVisible = false
         }
         binding.editCategories.isVisible = category != null
+        // The default category is where titles go when they have none, so it always has to be there
+        binding.lock.isVisible = category?.id != 0 && binding.lock.context.isAuthenticationSupported()
+        binding.lock.isChecked = CategoryLock.isLocked(category?.id)
         binding.editCategories.setOnClickListener {
             router.popCurrentController()
             router.pushController(CategoryController().withFadeTransaction())

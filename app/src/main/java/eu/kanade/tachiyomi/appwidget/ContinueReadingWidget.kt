@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -71,8 +72,10 @@ class ContinueReadingWidget : GlanceAppWidget() {
         // Don't show anything when lock is active
         if (securityPreferences.useBiometrics().get()) return emptyList()
         val items = mutableListOf<ContinueReadingItem>()
+        val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
         for ((manga, lastRead) in getRecents.awaitBySeries(filterScanlators = true, isResuming = false)) {
             if (items.size == MAX_ITEMS) break
+            if (manga.id in hiddenTitles) continue
             // Series without anything left to read are skipped
             val chapter = (if (lastRead.read) RecentsPresenter.getNextChapter(manga) else lastRead) ?: continue
             items += ContinueReadingItem(

@@ -44,6 +44,7 @@ import androidx.core.view.marginTop
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
+import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -97,6 +98,7 @@ import eu.kanade.tachiyomi.ui.main.RootSearchInterface
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.ui.source.globalsearch.GlobalSearchController
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.moveCategories
@@ -810,7 +812,9 @@ open class LibraryController(
                 MaterialMenuSheet.MenuSheetItem(
                     category.order,
                     text = category.name +
-                        if (adapter.showNumber && adapter.itemsPerCategory[category.id] != null) {
+                        if (adapter.showNumber && adapter.itemsPerCategory[category.id] != null &&
+                            (category.isDynamic || !CategoryLock.isClosed(category.id))
+                        ) {
                             " (${adapter.itemsPerCategory[category.id]})"
                         } else {
                             ""
@@ -1686,6 +1690,11 @@ open class LibraryController(
      * @return true if the item should be selected, false otherwise.
      */
     override fun onItemClick(view: View?, position: Int): Boolean {
+        val placeholder = adapter.getItem(position) as? LibraryPlaceholderItem
+        if (placeholder?.type is LibraryPlaceholderItem.Type.Locked) {
+            presenter.categories.find { it.id == placeholder.category }?.let(::openLockedCategory)
+            return false
+        }
         val item = adapter.getItem(position) as? LibraryMangaItem ?: return false
         return if (adapter.mode == SelectableAdapter.Mode.MULTI) {
             snack?.dismiss()
@@ -1939,8 +1948,20 @@ open class LibraryController(
             showCategories(true)
             return
         }
-        val catId = (adapter.getItem(position) as? LibraryHeaderItem)?.category?.id ?: return
-        presenter.toggleCategoryVisibility(catId)
+        val category = (adapter.getItem(position) as? LibraryHeaderItem)?.category ?: return
+        val catId = category.id ?: return
+        if (!category.isDynamic && CategoryLock.isClosed(catId)) {
+            openLockedCategory(category)
+        } else {
+            presenter.toggleCategoryVisibility(catId)
+        }
+    }
+
+    private fun openLockedCategory(category: Category, onOpened: () -> Unit = {}) {
+        val activity = activity as? FragmentActivity ?: return
+        viewScope.launchUI {
+            if (CategoryLock.open(activity, category.id ?: return@launchUI, category.name)) onOpened()
+        }
     }
 
     /**
@@ -1959,9 +1980,12 @@ open class LibraryController(
     override fun manageCategory(position: Int) {
         val category = (adapter.getItem(position) as? LibraryHeaderItem)?.category ?: return
         if (!category.isDynamic) {
-            ManageCategoryDialog(category) {
-                presenter.updateLibrary()
-            }.showDialog(router)
+            // Otherwise anyone could take the lock off there
+            openLockedCategory(category) {
+                ManageCategoryDialog(category) {
+                    presenter.updateLibrary()
+                }.showDialog(router)
+            }
         }
     }
 

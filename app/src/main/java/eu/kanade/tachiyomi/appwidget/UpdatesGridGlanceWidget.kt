@@ -35,6 +35,7 @@ import eu.kanade.tachiyomi.appwidget.util.calculateRowAndColumnCount
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.MainScope
@@ -73,6 +74,7 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
         customAmount: Int = 0,
         getRecents: GetRecents = Injekt.get(),
     ): List<Pair<Manga, Long>> {
+        val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
         return getRecents
             .awaitUpdates(
                 limit = when {
@@ -80,6 +82,7 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
                     else -> 25L
                 },
             )
+            .filterNot { it.manga.id in hiddenTitles }
             .mapNotNull {
                 when {
                     it.chapter.read || it.chapter.id == null -> RecentsPresenter.getNextChapter(it.manga)

@@ -36,6 +36,7 @@ import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_E
 import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_IGNORE
 import eu.kanade.tachiyomi.ui.library.filter.FilterBottomSheet.Companion.STATE_INCLUDE
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
 import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.isLocal
@@ -424,6 +425,11 @@ class LibraryPresenter(
                             )
                         }
                     }
+                }
+
+                if (item is LibraryPlaceholderItem && item.type is LibraryPlaceholderItem.Type.Locked) {
+                    // A category that goes away with the filters would tell something about its titles
+                    return@f true
                 }
 
                 if (showAllCategories) {
@@ -869,8 +875,10 @@ class LibraryPresenter(
             getLibraryManga.subscribe().debounce(300).retry(1) { e -> e is NullPointerException },
             getPreferencesFlow(),
             forceUpdateEvent.receiveAsFlow(),
-        ) { dbCategories, libraryMangaList, prefs, _ ->
+            CategoryLock.closedFlow,
+        ) { dbCategories, allLibraryManga, prefs, _, closedCategories ->
             groupType = prefs.groupType
+            val libraryMangaList = allLibraryManga.filter { it.category !in closedCategories }
 
             val defaultCategory = createDefaultCategory()
 
@@ -883,6 +891,7 @@ class LibraryPresenter(
                     prefs.sortAscending,
                     prefs.showAllCategories,
                     prefs.collapsedCategories,
+                    closedCategories,
                     defaultCategory,
                 )
             } else {
@@ -920,6 +929,7 @@ class LibraryPresenter(
         isAscending: Boolean,
         showAll: Boolean,
         collapsedCategories: Set<String>,
+        closedCategories: Set<Int>,
         defaultCategory: Category,
     ): Triple<LibraryMap, List<Category>, List<LibraryItem>> {
         val categories = dbCategories.mapNotNull { if (it.id == null) null else it }.toMutableList()
@@ -971,6 +981,10 @@ class LibraryPresenter(
                     val catId = key.id!! // null check already handled by mapNotNull
                     val headerItem = headerItems[catId]!! // null check already handled by mapNotNull
 
+                    if (catId in closedCategories) {
+                        return@mapValues listOf(LibraryPlaceholderItem.locked(catId, headerItem, itemContext))
+                    }
+
                     // Hide category if "Show all categories" is enabled and there's more than 1 category
                     if (catId in categoriesHidden && showAll && categories.size > 1) {
                         val mergedTitle = values.joinToString("-") {
@@ -1002,7 +1016,9 @@ class LibraryPresenter(
                 }
         }.toMutableMap()
 
-        categories.forEach { it.isHidden = it.id in categoriesHidden && showAll && categories.size > 1 }
+        categories.forEach {
+            it.isHidden = it.id in categoriesHidden && showAll && categories.size > 1 && it.id !in closedCategories
+        }
 
         return Triple(
             map,

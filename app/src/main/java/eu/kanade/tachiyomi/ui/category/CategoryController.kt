@@ -9,6 +9,7 @@ import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.marginBottom
 import androidx.core.view.updateLayoutParams
+import androidx.fragment.app.FragmentActivity
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -19,7 +20,9 @@ import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGORY_ORDER
 import eu.kanade.tachiyomi.ui.main.MainActivity
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.doOnApplyWindowInsetsCompat
@@ -161,6 +164,27 @@ class CategoryController(bundle: Bundle? = null) :
     }
 
     override fun onItemDelete(position: Int) {
+        val category = adapter?.getItem(position)?.category ?: return
+        // Its titles go to the default category, where anyone would see them
+        viewScope.launchUI {
+            val activity = activity as? FragmentActivity ?: return@launchUI
+            if (CategoryLock.open(activity, category.id ?: 0, category.name)) confirmItemDelete(position)
+        }
+    }
+
+    override fun onItemLock(position: Int) {
+        val category = adapter?.getItem(position)?.category ?: return
+        val id = category.id ?: return
+        viewScope.launchUI {
+            val activity = activity as? FragmentActivity ?: return@launchUI
+            if (CategoryLock.open(activity, id, category.name)) {
+                CategoryLock.setLocked(id, !CategoryLock.isLocked(id))
+                adapter?.notifyItemChanged(position)
+            }
+        }
+    }
+
+    private fun confirmItemDelete(position: Int) {
         activity!!.materialAlertDialog()
             .setTitle(MR.strings.confirm_category_deletion)
             .setMessage(MR.strings.confirm_category_deletion_message)

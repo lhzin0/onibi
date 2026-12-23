@@ -45,6 +45,7 @@ class LibraryPlaceholderItem(
     sealed class Type {
         data class Hidden(val title: String, val hiddenItems: List<LibraryMangaItem>) : Type()
         data class Blank(val mangaCount: Int) : Type()
+        data object Locked : Type()
     }
 
     companion object {
@@ -56,6 +57,9 @@ class LibraryPlaceholderItem(
             hiddenItems: List<LibraryMangaItem>,
         ) =
             LibraryPlaceholderItem(category, Type.Hidden(title, hiddenItems), header, context)
+
+        fun locked(category: Int, header: LibraryHeaderItem, context: Context?) =
+            LibraryPlaceholderItem(category, Type.Locked, header, context)
 
         fun blank(category: Int, header: LibraryHeaderItem, context: Context?, mangaCount: Int = 0) =
             LibraryPlaceholderItem(category, Type.Blank(mangaCount), header, context)

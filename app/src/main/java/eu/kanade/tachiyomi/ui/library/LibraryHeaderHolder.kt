@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.databinding.LibraryCategoryHeaderItemBinding
 import eu.kanade.tachiyomi.source.icon
 import eu.kanade.tachiyomi.ui.base.MaterialMenuSheet
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
+import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -184,8 +185,9 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
             category.name
         }
 
+        val isClosed = !category.isDynamic && CategoryLock.isClosed(category.id)
         binding.categoryTitle.text = categoryName +
-            if (adapter.showNumber) {
+            if (adapter.showNumber && !isClosed) {
                 val filteredCount = adapter.currentItems.count {
                     it is LibraryMangaItem && it.header?.catId == item.catId
                 }
@@ -207,6 +209,11 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
         } else if (category.langId != null) {
             val icon = getFlagIcon(category.langId!!) ?: 0
             binding.categoryTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, icon, 0)
+        } else if (isClosed) {
+            val icon = ContextCompat.getDrawable(itemView.context, R.drawable.ic_lock_24dp)?.mutate()
+            icon?.setTint(binding.categoryTitle.currentTextColor)
+            icon?.setBounds(0, 0, 20.dpToPx, 20.dpToPx)
+            binding.categoryTitle.setCompoundDrawablesRelative(icon, null, null, null)
         } else {
             binding.categoryTitle.setCompoundDrawablesRelative(null, null, null, null)
         }
@@ -218,7 +225,7 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
         binding.categorySort.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, sortDrawable, 0)
         binding.categorySort.setText(category.sortRes())
         binding.collapseArrow.setImageResource(
-            if (category.isHidden) {
+            if (category.isHidden || isClosed) {
                 R.drawable.ic_expand_more_24dp
             } else {
                 R.drawable.ic_expand_less_24dp

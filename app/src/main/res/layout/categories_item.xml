@@ -72,6 +72,16 @@
         </FrameLayout>
 
         <ImageView
+            android:id="@+id/lock_button"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="@drawable/round_ripple"
+            android:scaleType="center"
+            android:visibility="gone"
+            tools:ignore="ContentDescription"
+            tools:src="@drawable/ic_lock_open_24dp" />
+
+        <ImageView
             android:id="@+id/edit_button"
             android:layout_width="48dp"
             android:layout_height="48dp"

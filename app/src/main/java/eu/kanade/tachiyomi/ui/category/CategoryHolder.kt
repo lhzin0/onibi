@@ -16,6 +16,8 @@ import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.databinding.CategoriesItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.category.CategoryPresenter.Companion.CREATE_CATEGORY_ORDER
+import eu.kanade.tachiyomi.ui.security.CategoryLock
+import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -34,7 +36,12 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
         binding.editButton.setOnClickListener {
             submitChanges()
         }
+        binding.lockButton.setOnClickListener {
+            adapter.categoryItemListener.onItemLock(flexibleAdapterPosition)
+        }
     }
+
+    private val canLock = itemView.context.isAuthenticationSupported()
 
     var createCategory = false
     private var regularDrawable: Drawable? = null
@@ -54,6 +61,18 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
             true
         }
         createCategory = category.order == CREATE_CATEGORY_ORDER
+        val isLocked = CategoryLock.isLocked(category.id)
+        binding.lockButton.setImageResource(if (isLocked) R.drawable.ic_lock_24dp else R.drawable.ic_lock_open_24dp)
+        binding.lockButton.imageTintList = ColorStateList.valueOf(
+            if (isLocked) {
+                itemView.context.getResourceColor(R.attr.colorSecondary)
+            } else {
+                itemView.context.getColor(R.color.panel_secondary_text)
+            },
+        )
+        binding.lockButton.contentDescription = itemView.context.getString(
+            if (isLocked) MR.strings.remove_category_lock else MR.strings.lock_with_fingerprint,
+        )
         // Until there's a new one being named, its row only says what can be done with the others
         binding.title.isVisible = !createCategory
         binding.subtitle.text = if (createCategory) {
@@ -86,6 +105,7 @@ class CategoryHolder(view: View, val adapter: CategoryAdapter) : BaseFlexibleVie
         binding.textLayout.isInvisible = editing
         binding.reorder.isVisible = editing || !createCategory
         binding.editButton.isVisible = editing || !createCategory
+        binding.lockButton.isVisible = !editing && !createCategory && canLock
         binding.editText.visibility = if (!editing) View.INVISIBLE else View.VISIBLE
         if (editing) {
             binding.editText.requestFocus()
