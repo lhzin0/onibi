@@ -710,12 +710,6 @@
         <item name="rippleColor">?colorControlHighlight</item>
     </style>
 
-    <style name="Theme.Widget.ImageBorderless.Secondary">
-        <item name="android:background">@drawable/item_background_borderless_on_secondary</item>
-        <item name="android:tint">?attr/colorOnSecondary</item>
-        <item name="rippleColor">@color/on_secondary_highlight</item>
-    </style>
-
     <style name="Theme.Widget.CustomImageButton">
         <item name="android:background">@drawable/round_ripple</item>
         <item name="android:clickable">true</item>
@@ -727,6 +721,8 @@
         <item name="checkedIconVisible">false</item>
         <item name="chipBackgroundColor">@color/filter_chip_background</item>
         <item name="chipEndPadding">8dp</item>
+        <item name="chipIconSize">18dp</item>
+        <item name="chipIconTint">@color/filter_chip_text</item>
         <item name="chipMinHeight">36dp</item>
         <item name="chipStartPadding">8dp</item>
         <item name="chipStrokeColor">@color/filter_chip_stroke</item>
@@ -758,16 +754,6 @@
         <item name="closeIconVisible">true</item>
         <item name="closeIcon">@drawable/ic_arrow_drop_down_24dp</item>
         <item name="closeIconTint">?attr/colorOnBackground</item>
-    </style>
-
-    <style name="Widget.Tachiyomi.Chip.AddTag" parent="Widget.Material3.Chip.Suggestion">
-        <item name="chipBackgroundColor">@android:color/transparent</item>
-        <item name="chipMinHeight">28dp</item>
-        <item name="android:textColor">?colorOnSurface</item>
-        <item name="android:textAppearance">@style/Theme.TextAppearance.Chip</item>
-        <item name="chipStrokeColor">?colorOnSurface</item>
-        <item name="chipStrokeWidth">1dp</item>
-        <item name="android:checkable">false</item>
     </style>
 
 

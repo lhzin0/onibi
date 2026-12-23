@@ -3,6 +3,8 @@ package yokai.presentation.manga.related
 import android.os.Bundle
 import android.view.LayoutInflater
 import android.view.View
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.SearchOff
 import androidx.core.os.bundleOf
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.GridLayoutManager
@@ -48,8 +50,6 @@ class RelatedMangaController(bundle: Bundle) :
         super.onViewCreated(view)
         binding.sectionTitle.text = activity?.getString(MR.strings.related_mangas_site_suggestions)
         binding.sectionTitle.isVisible = true
-        binding.sectionDividerTop.isVisible = true
-        binding.sectionDividerBottom.isVisible = true
         val cardAdapter = RelatedMangaCardAdapter(this)
         adapter = cardAdapter
         binding.recycler.layoutManager = GridLayoutManager(view.context, 3)
@@ -75,7 +75,11 @@ class RelatedMangaController(bundle: Bundle) :
     }
 
     fun setNoResultsFound(found: Boolean) {
-        binding.noResults.isVisible = found
+        if (found) {
+            binding.emptyView.show(Icons.Filled.SearchOff, MR.strings.no_related_mangas_found)
+        } else {
+            binding.emptyView.hide()
+        }
     }
 
     override fun onMangaClick(manga: Manga) {

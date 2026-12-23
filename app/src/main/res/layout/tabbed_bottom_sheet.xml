@@ -25,8 +25,7 @@
         android:gravity="center_vertical"
         android:orientation="horizontal"
         android:paddingStart="20dp"
-        android:paddingEnd="8dp"
-        android:visibility="gone">
+        android:paddingEnd="8dp">
 
         <com.google.android.material.textview.MaterialTextView
             android:id="@+id/title"
@@ -34,9 +33,23 @@
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_weight="1"
+            android:accessibilityHeading="true"
             android:ellipsize="end"
             android:maxLines="1"
+            tools:targetApi="28"
             tools:text="Recents filters" />
+
+        <ImageButton
+            android:id="@+id/menu"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
+            android:background="?attr/selectableItemBackgroundBorderless"
+            android:contentDescription="@string/settings"
+            android:tooltipText="@string/settings"
+            android:visibility="gone"
+            app:srcCompat="@drawable/ic_outline_settings_24dp"
+            app:tint="?attr/colorOnBackground"
+            tools:visibility="visible" />
 
         <ImageButton
             android:id="@+id/close"
@@ -48,41 +61,15 @@
             app:tint="?attr/colorOnBackground" />
     </LinearLayout>
 
-    <androidx.constraintlayout.widget.ConstraintLayout
+    <com.google.android.material.tabs.TabLayout
+        android:id="@+id/tabs"
+        style="@style/Theme.Widget.Tabs.Panel"
         android:layout_width="match_parent"
-        android:id="@+id/tabs_constraint"
-        android:layout_height="wrap_content">
-
-        <com.google.android.material.tabs.TabLayout
-            android:id="@+id/tabs"
-            style="@style/Theme.Widget.Tabs.Panel"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:layout_marginStart="16dp"
-            android:layout_marginTop="12dp"
-            android:layout_marginEnd="4dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toStartOf="@+id/menu"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintTop_toTopOf="parent"
-            app:layout_goneMarginEnd="16dp" />
-
-        <ImageButton
-            android:id="@+id/menu"
-            android:layout_width="0dp"
-            android:layout_height="wrap_content"
-            android:background="?selectableItemBackgroundBorderless"
-            android:contentDescription="@string/more"
-            android:layout_marginEnd="6dp"
-            android:paddingStart="10dp"
-            android:paddingEnd="10dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            app:layout_constraintTop_toTopOf="@id/tabs"
-            app:srcCompat="@drawable/ic_outline_settings_24dp"
-            app:tint="?attr/colorOnBackground" />
-
-    </androidx.constraintlayout.widget.ConstraintLayout>
+        android:layout_height="wrap_content"
+        android:layout_marginStart="16dp"
+        android:layout_marginTop="12dp"
+        android:layout_marginEnd="16dp"
+        app:tabMode="fixed" />
 
     <eu.kanade.tachiyomi.widget.MeasuredViewPager
         android:id="@+id/pager"

@@ -15,6 +15,7 @@ import eu.kanade.tachiyomi.util.view.checkHeightThen
 import eu.kanade.tachiyomi.util.view.numberOfRowsForValue
 import eu.kanade.tachiyomi.util.view.rowsForValue
 import eu.kanade.tachiyomi.widget.BaseLibraryDisplayView
+import eu.kanade.tachiyomi.widget.bindToPreference
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import kotlin.math.roundToInt
@@ -25,7 +26,16 @@ class LibraryDisplayView @JvmOverloads constructor(context: Context, attrs: Attr
     var mainView: View? = null
     override fun inflateBinding() = LibraryDisplayLayoutBinding.bind(this)
     override fun initGeneralPreferences() {
-        binding.displayGroup.bindToPreference(preferences.libraryLayout())
+        binding.displayGroup.filterTitle.text = context.getString(MR.strings.display_mode)
+        binding.displayGroup.filterChips.bindToPreference(
+            preferences.libraryLayout(),
+            listOf(
+                MR.strings.list,
+                MR.strings.compact_grid,
+                MR.strings.comfortable_grid,
+                MR.strings.cover_only_grid,
+            ).map { context.getString(it) },
+        )
         binding.uniformGrid.bindToPreference(uiPreferences.uniformGrid()) {
             binding.staggeredGrid.isEnabled = !it
         }

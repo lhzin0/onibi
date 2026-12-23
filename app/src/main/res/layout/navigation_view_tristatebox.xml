@@ -3,8 +3,8 @@
     android:layout_width="match_parent"
     android:layout_height="?attr/listPreferredItemHeightSmall"
     xmlns:tools="http://schemas.android.com/tools"
-    android:paddingStart="?attr/listPreferredItemPaddingStart"
-    android:paddingEnd="?attr/listPreferredItemPaddingEnd"
+    android:paddingStart="15dp"
+    android:paddingEnd="20dp"
     android:background="?attr/selectableItemBackground"
     android:focusable="true">
 

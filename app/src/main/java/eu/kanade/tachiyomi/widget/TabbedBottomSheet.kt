@@ -27,7 +27,7 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
     open var offset = -1
     init {
         val height = activity.window.decorView.rootWindowInsetsCompat!!.getInsets(systemBars()).top
-        binding.pager.maxHeight = availableHeight - height - 149.dpToPx
+        binding.pager.maxHeight = availableHeight - height - 201.dpToPx
 
         val adapter = TabbedSheetAdapter()
         binding.pager.offscreenPageLimit = 2
@@ -36,13 +36,15 @@ abstract class TabbedBottomSheetDialog(private val activity: Activity) :
         binding.tabs.setupWithViewPager(binding.pager)
     }
 
-    protected fun setPanelTitle(title: StringResource) {
-        binding.titleRow.isVisible = true
+    /** @param openSettings opens the rest of the settings, when the panel only has some of them */
+    protected fun setPanelTitle(title: StringResource, openSettings: (() -> Unit)? = null) {
         binding.title.text = activity.getString(title)
-        // As wide as the rest of the panel
-        binding.tabs.tabMode = TabLayout.MODE_FIXED
         binding.close.setOnClickListener { dismiss() }
-        binding.pager.maxHeight -= 52.dpToPx
+        binding.menu.isVisible = openSettings != null
+        binding.menu.setOnClickListener {
+            openSettings?.invoke()
+            dismiss()
+        }
     }
 
     override fun onStart() {

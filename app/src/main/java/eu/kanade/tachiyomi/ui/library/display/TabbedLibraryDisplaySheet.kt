@@ -8,12 +8,9 @@ import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.library.LibraryController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsLibraryController
-import eu.kanade.tachiyomi.util.system.contextCompatDrawable
-import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.TabbedBottomSheetDialog
 import yokai.i18n.MR
-import yokai.util.lang.getString
 
 open class TabbedLibraryDisplaySheet(val controller: Controller) :
     TabbedBottomSheetDialog(controller.activity!!) {
@@ -41,13 +38,10 @@ open class TabbedLibraryDisplaySheet(val controller: Controller) :
             categoryView.controller = libraryController
         }
         displayView.mainView = controller.view
-        binding.menu.isVisible = controller !is SettingsLibraryController
-        binding.menu.compatToolTipText = context.getString(MR.strings.more_library_settings)
-        binding.menu.setImageDrawable(context.contextCompatDrawable(R.drawable.ic_outline_settings_24dp))
-        binding.menu.setOnClickListener {
+        val openSettings = {
             controller.router.pushController(SettingsLibraryController().withFadeTransaction())
-            dismiss()
         }
+        setPanelTitle(MR.strings.display_options, openSettings.takeIf { controller !is SettingsLibraryController })
         categoryView.binding.addCategoriesButton.isVisible = controller is LibraryController
     }
 

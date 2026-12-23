@@ -2,10 +2,7 @@ package eu.kanade.tachiyomi.ui.reader.settings
 
 import android.content.Context
 import android.util.AttributeSet
-import android.view.LayoutInflater
 import androidx.core.view.isVisible
-import com.google.android.material.button.MaterialButton
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.orientationType
 import eu.kanade.tachiyomi.data.database.models.readingModeType
 import eu.kanade.tachiyomi.databinding.ReaderGeneralLayoutBinding
@@ -15,6 +12,7 @@ import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.lang.withSubtitle
 import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.widget.BaseReaderSettingsView
+import eu.kanade.tachiyomi.widget.addChip
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import kotlin.math.roundToInt
@@ -87,23 +85,18 @@ class ReaderGeneralView @JvmOverloads constructor(context: Context, attrs: Attri
             return currentMode.prefValue.toString() in modes
         }
 
+        binding.verticalSeekbarModes.filterTitle.text = context.getString(MR.strings.vertical_seekbar)
+        binding.verticalSeekbarModes.filterChips.isSingleSelection = false
         ReadingModeType.entries.filter { it != ReadingModeType.DEFAULT }.forEach { mode ->
-            val chip = LayoutInflater.from(context).inflate(
-                R.layout.filter_button,
-                binding.verticalSeekbarModes,
-                false,
-            ) as MaterialButton
-            chip.id = generateViewId()
-            chip.text = context.getString(mode.stringRes)
+            val chip = binding.verticalSeekbarModes.filterChips.addChip(context.getString(mode.stringRes))
             chip.isChecked = mode.prefValue.toString() in selectedModes
-            chip.addOnCheckedChangeListener { _, isChecked ->
+            chip.setOnCheckedChangeListener { _, isChecked ->
                 val current = modesPref.get().toMutableSet()
                 val key = mode.prefValue.toString()
                 if (isChecked) current.add(key) else current.remove(key)
                 modesPref.set(current)
                 binding.verticalSeekbarExtraSettings.isVisible = currentModeSelected(current)
             }
-            binding.verticalSeekbarModes.addView(chip)
         }
         binding.verticalSeekbarExtraSettings.isVisible = currentModeSelected(selectedModes)
 

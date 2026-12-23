@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.recents.options
 import android.view.View
 import android.view.View.inflate
 import androidx.annotation.IntRange
-import androidx.core.view.isVisible
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.recents.RecentsController
@@ -19,7 +18,6 @@ class TabbedRecentsOptionsSheet(val controller: RecentsController, @IntRange(fro
 
     init {
         setPanelTitle(MR.strings.recents_filters)
-        binding.menu.isVisible = false
         generalView.controller = controller
         historyView.controller = controller
         updatesView.controller = controller

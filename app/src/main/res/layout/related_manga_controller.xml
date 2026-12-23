@@ -6,34 +6,17 @@
     android:layout_height="match_parent"
     android:orientation="vertical">
 
-    <View
-        android:id="@+id/section_divider_top"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/strong_divider"
-        android:visibility="gone"
-        tools:visibility="visible" />
-
     <com.google.android.material.textview.MaterialTextView
         android:id="@+id/section_title"
-        style="?textAppearanceTitleSmall"
+        style="@style/TextAppearance.Tachiyomi.Section"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="16dp"
-        android:layout_marginTop="12dp"
-        android:layout_marginBottom="12dp"
-        android:gravity="center"
+        android:layout_marginStart="@dimen/row_side_margin"
+        android:layout_marginTop="8dp"
+        android:layout_marginEnd="@dimen/row_side_margin"
+        android:layout_marginBottom="8dp"
         android:visibility="gone"
         tools:text="Site suggestions"
-        tools:visibility="visible" />
-
-    <View
-        android:id="@+id/section_divider_bottom"
-        android:layout_width="match_parent"
-        android:layout_height="1dp"
-        android:background="@color/strong_divider"
-        android:visibility="gone"
         tools:visibility="visible" />
 
     <FrameLayout
@@ -57,15 +40,11 @@
             tools:visibility="visible"
             app:indicatorSize="100dp" />
 
-        <com.google.android.material.textview.MaterialTextView
-            android:id="@+id/no_results"
-            style="?textAppearanceBodyMedium"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            android:text="@string/no_related_mangas_found"
-            android:visibility="gone"
-            tools:visibility="visible" />
+        <eu.kanade.tachiyomi.widget.EmptyView
+            android:id="@+id/empty_view"
+            android:layout_width="match_parent"
+            android:layout_height="match_parent"
+            android:visibility="gone" />
 
     </FrameLayout>
 

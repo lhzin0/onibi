@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.reader.settings
 import android.animation.ValueAnimator
 import android.view.View
 import android.view.WindowManager
-import androidx.core.content.ContextCompat
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import com.google.android.material.tabs.TabLayout
@@ -18,7 +17,6 @@ import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.isCollapsed
 import eu.kanade.tachiyomi.widget.TabbedBottomSheetDialog
 import yokai.i18n.MR
-import yokai.util.lang.getString
 
 class TabbedReaderSettingsSheet(
     val readerActivity: ReaderActivity,
@@ -84,19 +82,8 @@ class TabbedReaderSettingsSheet(
             }
         }
 
-        binding.menu.isVisible = true
-        binding.tabs.tabMode = TabLayout.MODE_FIXED
-        binding.menu.tooltipText = context.getString(MR.strings.reader_settings)
-        binding.menu.setImageDrawable(
-            ContextCompat.getDrawable(
-                context,
-                R.drawable.ic_outline_settings_24dp,
-            ),
-        )
-        binding.menu.setOnClickListener {
-            val intent = SearchActivity.openReaderSettings(readerActivity)
-            readerActivity.startActivity(intent)
-            dismiss()
+        setPanelTitle(MR.strings.reader_settings) {
+            readerActivity.startActivity(SearchActivity.openReaderSettings(readerActivity))
         }
 
         val attrs = window?.attributes
@@ -120,7 +107,7 @@ class TabbedReaderSettingsSheet(
                     readerActivity.binding.appBar.isInvisible = tab?.position == filterTabIndex
                     if (tab?.position == 2) {
                         sheetBehavior.skipCollapsed = false
-                        sheetBehavior.peekHeight = 110.dpToPx
+                        sheetBehavior.peekHeight = 162.dpToPx
                         filterView.setWindowBrightness()
                     } else {
                         sheetBehavior.expand()

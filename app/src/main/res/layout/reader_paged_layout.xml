@@ -10,187 +10,215 @@
         android:id="@+id/filter_linear_layout"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
-        android:paddingStart="@dimen/material_component_dialogs_padding_around_content_area"
         android:orientation="vertical"
-        android:paddingTop="0dp"
-        android:paddingEnd="@dimen/material_component_dialogs_padding_around_content_area">
+        android:paddingTop="8dp"
+        android:paddingBottom="16dp">
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/pager_nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/tap_zones"
-            android:entries="@array/reader_nav" />
+            android:entries="@array/reader_nav"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/tap_zones" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/pager_invert"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/invert_tapping"
-            android:entries="@array/invert_tapping_mode" />
+            android:entries="@array/invert_tapping_mode"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/invert_tapping" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/scale_type"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/scale_type"
-            android:entries="@array/image_scale_type" />
+            android:entries="@array/image_scale_type"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/scale_type" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/landscape_zoom"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/zoom_double_page_spreads"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/zoom_double_page_spreads" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/navigate_pan"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/navigate_pan"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/navigate_pan" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/page_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/page_layout"
-            android:entries="@array/page_layouts" />
+            android:entries="@array/page_layouts"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/page_layout" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/extend_past_cutout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/cutout_area_behavior"
-            android:entries="@array/cutout_behavior" />
+            android:entries="@array/cutout_behavior"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/cutout_area_behavior" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/extend_past_cutout_landscape"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/cutout_area_behavior"
-            android:entries="@array/cutout_behavior_landscape" />
+            android:entries="@array/cutout_behavior_landscape"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/cutout_area_behavior" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/zoom_start"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/zoom_start_position"
-            android:entries="@array/zoom_start" />
+            android:entries="@array/zoom_start"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/zoom_start_position" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/invert_double_pages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/invert_double_pages"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/invert_double_pages" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/crop_borders"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/crop_borders"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/crop_borders" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/page_transitions"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/animate_page_transitions"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/animate_page_transitions" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/page_transition_effect"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/page_transition_effect"
-            android:entries="@array/page_transition_effects" />
+            android:entries="@array/page_transition_effects"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/page_transition_effect" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/page_transition_speed"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/page_transition_speed"
-            android:entries="@array/page_transition_speeds" />
+            android:entries="@array/page_transition_speeds"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/page_transition_speed" />
 
         <!-- Webtoon Prefs -->
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/webtoon_nav"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/tap_zones"
-            android:entries="@array/reader_nav" />
+            android:entries="@array/reader_nav"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/tap_zones" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/webtoon_invert"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/invert_tapping"
-            android:entries="@array/invert_tapping_mode" />
+            android:entries="@array/invert_tapping_mode"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/invert_tapping" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/webtoon_side_padding"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="4dp"
-            app:title="@string/pref_long_strip_side_padding"
-            android:entries="@array/webtoon_side_padding" />
+            android:entries="@array/webtoon_side_padding"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/pref_long_strip_side_padding" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/crop_borders_webtoon"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/crop_borders"
-            android:textColor="?attr/colorOnBackground"
-            app:layout_constraintTop_toTopOf="parent" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/crop_borders" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/webtoon_enable_zoom_out"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/enable_zoom_out"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/enable_zoom_out" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/webtoon_enable_double_tap_zoom"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/pref_double_tap_zoom"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/pref_double_tap_zoom" />
 
         <eu.kanade.tachiyomi.widget.MaterialSpinnerView
             android:id="@+id/webtoon_page_layout"
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            app:title="@string/page_layout"
-            android:entries="@array/webtoon_page_layouts" />
+            android:entries="@array/webtoon_page_layouts"
+            android:paddingBottom="6dp"
+            android:paddingEnd="20dp"
+            android:paddingStart="20dp"
+            android:paddingTop="6dp"
+            app:title="@string/page_layout" />
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/webtoon_invert_double_pages"
-            android:layout_width="match_parent"
-            android:layout_height="wrap_content"
-            android:layout_marginTop="16dp"
-            android:text="@string/invert_double_pages"
-            android:textColor="?attr/colorOnBackground" />
+            style="@style/Widget.Tachiyomi.PanelSwitch"
+            android:paddingStart="20dp"
+            android:paddingEnd="20dp"
+            android:text="@string/invert_double_pages" />
     </LinearLayout>
 </eu.kanade.tachiyomi.ui.reader.settings.ReaderPagedView>

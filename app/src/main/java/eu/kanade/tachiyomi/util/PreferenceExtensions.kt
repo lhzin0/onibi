@@ -2,8 +2,6 @@ package eu.kanade.tachiyomi.util
 
 import android.content.SharedPreferences
 import android.widget.CompoundButton
-import android.widget.RadioButton
-import android.widget.RadioGroup
 import android.widget.Spinner
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.widget.IgnoreFirstSpinnerListener
@@ -31,18 +29,6 @@ fun CompoundButton.bindToPreference(pref: Preference<Boolean>, block: ((Boolean)
     setOnCheckedChangeListener { _, isChecked ->
         pref.set(isChecked)
         block?.invoke(isChecked)
-    }
-}
-
-/**
- * Binds a radio group with a int preference.
- */
-fun RadioGroup.bindToPreference(pref: Preference<Int>, block: (() -> Unit)? = null) {
-    (getChildAt(pref.get()) as? RadioButton)?.isChecked = true
-    setOnCheckedChangeListener { _, checkedId ->
-        val index = indexOfChild(findViewById(checkedId))
-        pref.set(index)
-        block?.invoke()
     }
 }
 

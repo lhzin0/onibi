@@ -2,24 +2,20 @@ package eu.kanade.tachiyomi.ui.manga
 
 import android.app.Dialog
 import android.content.Context
-import android.content.res.ColorStateList
 import android.net.Uri
 import android.os.Bundle
 import android.view.ActionMode
-import android.view.LayoutInflater
 import android.view.Menu
 import android.view.MenuItem
 import android.view.View
 import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputMethodManager
-import androidx.core.graphics.ColorUtils
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import coil3.load
 import coil3.request.crossfade
 import com.google.android.material.chip.Chip
 import com.google.android.material.chip.ChipGroup
-import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.useCustomCover
 import eu.kanade.tachiyomi.data.database.models.seriesType
 import eu.kanade.tachiyomi.databinding.EditMangaDialogBinding
@@ -36,11 +32,11 @@ import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.clipboardHasImage
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getClipboardImageUri
-import eu.kanade.tachiyomi.util.system.getResourceColor
-import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.setPositiveButton
+import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
+import eu.kanade.tachiyomi.widget.addChip
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
@@ -85,6 +81,7 @@ class EditMangaDialog : DialogController {
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
         binding = EditMangaDialogBinding.inflate(activity!!.layoutInflater)
         val dialog = activity!!.materialAlertDialog().apply {
+            setTitle(MR.strings.edit)
             setView(binding.root)
             setNegativeButton(AR.string.cancel, null)
             setPositiveButton(MR.strings.save) { _, _ -> onPositiveButtonClick() }
@@ -282,48 +279,9 @@ class EditMangaDialog : DialogController {
             val addTagChip = binding.addTagChip
             val addTagEditText = binding.addTagEditText
             removeAllViews()
-            val dark = context.isInNightMode()
-            val amoled = infoController.presenter.preferences.themeDarkAmoled().get()
-            val baseTagColor = context.getResourceColor(R.attr.background)
-            val bgArray = FloatArray(3)
-            val accentArray = FloatArray(3)
-
-            ColorUtils.colorToHSL(baseTagColor, bgArray)
-            ColorUtils.colorToHSL(context.getResourceColor(R.attr.colorSecondary), accentArray)
-            val downloadedColor = ColorUtils.setAlphaComponent(
-                ColorUtils.HSLToColor(
-                    floatArrayOf(
-                        bgArray[0],
-                        bgArray[1],
-                        (
-                            when {
-                                amoled && dark -> 0.1f
-                                dark -> 0.225f
-                                else -> 0.85f
-                            }
-                            ),
-                    ),
-                ),
-                199,
-            )
-            val textColor = ColorUtils.HSLToColor(
-                floatArrayOf(
-                    accentArray[0],
-                    accentArray[1],
-                    if (dark) 0.945f else 0.175f,
-                ),
-            )
-            genres.map { genreText ->
-                val chip = LayoutInflater.from(binding.root.context).inflate(
-                    R.layout.genre_chip,
-                    this,
-                    false,
-                ) as Chip
-                val id = View.generateViewId()
-                chip.id = id
-                chip.chipBackgroundColor = ColorStateList.valueOf(downloadedColor)
-                chip.setTextColor(textColor)
-                chip.text = genreText
+            genres.forEach { genreText ->
+                val chip = addChip(genreText)
+                chip.isCheckable = false
                 chip.isCloseIconVisible = true
                 chip.setOnCloseIconClickListener { view ->
                     this.removeView(view)
@@ -336,7 +294,6 @@ class EditMangaDialog : DialogController {
                         ) - 1,
                     )
                 }
-                this.addView(chip)
             }
             addView(addTagChip)
             addView(addTagEditText)

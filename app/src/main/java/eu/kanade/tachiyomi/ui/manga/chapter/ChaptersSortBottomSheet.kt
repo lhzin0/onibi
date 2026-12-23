@@ -1,241 +1,240 @@
 package eu.kanade.tachiyomi.ui.manga.chapter
 
+import android.content.DialogInterface.BUTTON_POSITIVE
 import android.os.Bundle
 import android.view.LayoutInflater
-import android.view.View
 import androidx.appcompat.app.AlertDialog
-import androidx.core.view.isInvisible
-import androidx.core.view.isVisible
-import com.google.android.material.bottomsheet.BottomSheetBehavior
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import com.google.android.material.chip.Chip
+import dev.icerock.moko.resources.StringResource
+import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.database.models.bookmarkedFilter
+import eu.kanade.tachiyomi.data.database.models.downloadedFilter
 import eu.kanade.tachiyomi.data.database.models.hideChapterTitle
+import eu.kanade.tachiyomi.data.database.models.readFilter
 import eu.kanade.tachiyomi.databinding.ChapterSortBottomSheetBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
-import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
+import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.setNegativeStateItems
-import eu.kanade.tachiyomi.util.view.checkHeightThen
+import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.setNeutralButton
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.widget.E2EBottomSheetDialog
-import eu.kanade.tachiyomi.widget.SortTextView
+import eu.kanade.tachiyomi.widget.TriStateCheckBox
+import eu.kanade.tachiyomi.widget.addChip
+import eu.kanade.tachiyomi.widget.addChipGroup
 import yokai.i18n.MR
-import kotlin.math.max
+import yokai.util.lang.getString
 import android.R as AR
 
+/** How the chapters of a title are sorted and filtered. Every change is applied as it's made */
 class ChaptersSortBottomSheet(controller: MangaDetailsController) :
     E2EBottomSheetDialog<ChapterSortBottomSheetBinding>(controller.activity!!) {
 
-    val activity = controller.activity!!
-
     private val presenter = controller.presenter
 
+    private val sortChips = mutableMapOf<Int, Chip>()
+    private val filters = mutableListOf<ChapterFilter>()
+    private lateinit var hideTitles: Chip
+
     override fun createBinding(inflater: LayoutInflater) = ChapterSortBottomSheetBinding.inflate(inflater)
+
     init {
-        sheetBehavior.peekHeight = 470.dpToPx
-
-        sheetBehavior.addBottomSheetCallback(
-            object : BottomSheetBehavior.BottomSheetCallback() {
-                override fun onSlide(bottomSheet: View, progress: Float) {
-                    if (progress.isNaN()) {
-                        binding.pill.alpha = 0f
-                    } else {
-                        binding.pill.alpha = (1 - max(0f, progress)) * 0.25f
-                    }
-                }
-
-                override fun onStateChanged(p0: View, state: Int) {
-                    if (state == BottomSheetBehavior.STATE_EXPANDED) {
-                        sheetBehavior.skipCollapsed = true
-                    }
-                }
-            },
-        )
+        val statusBar =
+            controller.activity!!.window.decorView.rootWindowInsetsCompat?.getInsets(systemBars())?.top ?: 0
+        sheetBehavior.maxHeight = availableHeight - statusBar
     }
 
     override fun onStart() {
         super.onStart()
         sheetBehavior.skipCollapsed = true
+        sheetBehavior.expand()
     }
 
-    /**
-     * Called when the sheet is created. It initializes the listeners and values of the preferences.
-     */
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        initGeneralPreferences()
-        binding.settingsScrollView.checkHeightThen {
-            val isScrollable =
-                binding.settingsScrollView.height < binding.sortLayout.height +
-                    binding.settingsScrollView.paddingTop + binding.settingsScrollView.paddingBottom
-            // making the view gone somehow breaks the layout so lets make it invisible
-            binding.pill.isInvisible = isScrollable
+        addSortChips()
+        val preferences = presenter.preferences
+        addFilter(MR.strings.read_progress, MR.strings.unread, MR.strings.read) {
+            when (presenter.manga.readFilter(preferences)) {
+                Manga.CHAPTER_SHOW_UNREAD -> TriStateCheckBox.State.CHECKED
+                Manga.CHAPTER_SHOW_READ -> TriStateCheckBox.State.IGNORE
+                else -> TriStateCheckBox.State.UNCHECKED
+            }
+        }
+        addFilter(MR.strings.downloads, MR.strings.downloaded, MR.strings.not_downloaded) {
+            when (presenter.manga.downloadedFilter(preferences)) {
+                Manga.CHAPTER_SHOW_DOWNLOADED -> TriStateCheckBox.State.CHECKED
+                Manga.CHAPTER_SHOW_NOT_DOWNLOADED -> TriStateCheckBox.State.IGNORE
+                else -> TriStateCheckBox.State.UNCHECKED
+            }
+        }
+        addFilter(MR.strings.chapter_bookmarks, MR.strings.bookmarked, MR.strings.not_bookmarked) {
+            when (presenter.manga.bookmarkedFilter(preferences)) {
+                Manga.CHAPTER_SHOW_BOOKMARKED -> TriStateCheckBox.State.CHECKED
+                Manga.CHAPTER_SHOW_NOT_BOOKMARKED -> TriStateCheckBox.State.IGNORE
+                else -> TriStateCheckBox.State.UNCHECKED
+            }
+        }
+        addDisplayChips()
+        update()
+
+        binding.closeButton.setOnClickListener { dismiss() }
+        binding.resetButton.setOnClickListener {
+            if (!presenter.mangaSortMatchesDefault()) presenter.resetSortingToDefault()
+            if (!presenter.mangaFilterMatchesDefault()) presenter.resetFilterToDefault()
+            update()
+        }
+        binding.setAsDefaultButton.setOnClickListener {
+            if (!presenter.mangaSortMatchesDefault()) {
+                presenter.setGlobalChapterSort(presenter.manga.sorting, presenter.manga.sortDescending)
+            }
+            if (!presenter.mangaFilterMatchesDefault()) {
+                val (unread, downloaded, bookmarked) = filters.map { it.state }
+                presenter.setGlobalChapterFilters(unread, downloaded, bookmarked)
+            }
+            update()
         }
     }
 
-    private fun initGeneralPreferences() {
-        binding.chapterFilterLayout.root.setCheckboxes(presenter.manga, presenter.preferences)
-        checkIfFilterMatchesDefault(binding.chapterFilterLayout.root)
-        binding.chapterFilterLayout.root.setOnCheckedChangeListener(::setFilters)
-
-        binding.byChapterNumber.state = SortTextView.State.NONE
-        binding.byUploadDate.state = SortTextView.State.NONE
-        binding.bySource.state = SortTextView.State.NONE
-
-        val sortItem = when (presenter.sortingOrder()) {
-            Manga.CHAPTER_SORTING_NUMBER -> binding.byChapterNumber
-            Manga.CHAPTER_SORTING_UPLOAD_DATE -> binding.byUploadDate
-            else -> binding.bySource
+    private fun addSortChips() {
+        val group = binding.groups.addChipGroup(context.getString(MR.strings.sort))
+        group.isSelectionRequired = true
+        listOf(
+            Manga.CHAPTER_SORTING_SOURCE to MR.strings.sort_source_order,
+            Manga.CHAPTER_SORTING_NUMBER to MR.strings.sort_number,
+            Manga.CHAPTER_SORTING_UPLOAD_DATE to MR.strings.sort_upload_date,
+        ).forEach { (order, name) ->
+            val chip = group.addChip(context.getString(name))
+            sortChips[order] = chip
+            chip.setOnClickListener {
+                val isSelected = presenter.sortingOrder() == order
+                presenter.setSortOrder(order, if (isSelected) !presenter.sortDescending() else true)
+                update()
+            }
         }
+    }
 
-        sortItem.state = if (presenter.sortDescending()) {
-            SortTextView.State.DESCENDING
-        } else {
-            SortTextView.State.ASCENDING
+    /** The chapters may have what the first chip says, may not have it, or both when none is selected */
+    private fun addFilter(
+        title: StringResource,
+        with: StringResource,
+        without: StringResource,
+        current: () -> TriStateCheckBox.State,
+    ) {
+        val group = binding.groups.addChipGroup(context.getString(title))
+        val filter = ChapterFilter(
+            group.addChip(context.getString(with)),
+            group.addChip(context.getString(without)),
+            current,
+        )
+        filters.add(filter)
+        listOf(filter.with, filter.without).forEach { chip ->
+            chip.setOnClickListener {
+                val (unread, downloaded, bookmarked) = filters.map { it.state }
+                presenter.setFilters(unread, downloaded, bookmarked)
+                update()
+            }
         }
+    }
 
-        checkIfSortMatchesDefault()
-        binding.byChapterNumber.setOnSortChangeListener(::sortChanged)
-        binding.byUploadDate.setOnSortChangeListener(::sortChanged)
-        binding.bySource.setOnSortChangeListener(::sortChanged)
-
-        binding.hideTitles.isChecked = presenter.manga.hideChapterTitle(presenter.preferences)
-
-        binding.setAsDefaultSort.setOnClickListener {
-            presenter.setGlobalChapterSort(
-                presenter.manga.sorting,
-                presenter.manga.sortDescending,
-            )
-            binding.setAsDefaultSort.isInvisible = true
-            binding.resetAsDefaultSort.isInvisible = true
+    private fun addDisplayChips() {
+        val group = binding.groups.addChipGroup(context.getString(MR.strings.display))
+        group.isSingleSelection = false
+        hideTitles = group.addChip(context.getString(MR.strings.hide_chapter_titles))
+        hideTitles.setOnClickListener {
+            presenter.hideTitle(hideTitles.isChecked)
+            update()
         }
+        if (presenter.allChapterScanlators.size > 1) {
+            val groups = group.addChip(context.getString(MR.strings.filter_groups))
+            groups.isChecked = presenter.excludedScanlators.isNotEmpty()
+            groups.setOnClickListener {
+                // Selected for as long as there's a filter, which only the dialog changes
+                groups.isChecked = !groups.isChecked
+                openGroupsDialog { groups.isChecked = it }
+            }
+        }
+    }
 
-        binding.resetAsDefaultSort.setOnClickListener {
-            presenter.resetSortingToDefault()
+    /** Shows what's in use now, as the defaults may have been brought back */
+    private fun update() {
+        sortChips.forEach { (order, chip) ->
+            val isCurrent = presenter.sortingOrder() == order
+            // The group turns the previous one off
+            if (isCurrent) chip.isChecked = true
+            chip.isChipIconVisible = isCurrent
+            var direction: String? = null
+            if (isCurrent) {
+                val isDescending = presenter.sortDescending()
+                chip.setChipIconResource(
+                    if (isDescending) R.drawable.ic_arrow_downward_24dp else R.drawable.ic_arrow_upward_24dp,
+                )
+                direction = context.getString(if (isDescending) MR.strings.descending else MR.strings.ascending)
+            }
+            ViewCompat.setStateDescription(chip, direction)
+        }
+        filters.forEach { it.update() }
+        hideTitles.isChecked = presenter.manga.hideChapterTitle(presenter.preferences)
 
-            binding.byChapterNumber.state = SortTextView.State.NONE
-            binding.byUploadDate.state = SortTextView.State.NONE
-            binding.bySource.state = SortTextView.State.NONE
+        val isDefault = presenter.mangaSortMatchesDefault() && presenter.mangaFilterMatchesDefault()
+        listOf(binding.resetButton, binding.setAsDefaultButton).forEach {
+            it.isEnabled = !isDefault
+            it.alpha = if (isDefault) 0.5f else 1f
+        }
+    }
 
-            val sortItemNew = when (presenter.sortingOrder()) {
-                Manga.CHAPTER_SORTING_NUMBER -> binding.byChapterNumber
-                Manga.CHAPTER_SORTING_UPLOAD_DATE -> binding.byUploadDate
-                else -> binding.bySource
+    private fun openGroupsDialog(onFiltered: (Boolean) -> Unit) {
+        val scanlators = presenter.allChapterScanlators.toList()
+        val filteredScanlators =
+            presenter.excludedScanlators
+                .filter { it in scanlators }
+                .toMutableSet()
+        val preselected = scanlators.map { it in filteredScanlators }.toBooleanArray()
+        var alertDialog: AlertDialog? = null
+        context.materialAlertDialog()
+            .setNegativeStateItems(scanlators, preselected) { _, pos, checked ->
+                if (checked) {
+                    filteredScanlators.add(scanlators[pos])
+                } else {
+                    filteredScanlators.remove(scanlators[pos])
+                }
+                alertDialog?.getButton(BUTTON_POSITIVE)?.isEnabled =
+                    scanlators.size != filteredScanlators.size
+            }
+            .setTitle(MR.strings.filter_groups)
+            .setNegativeButton(AR.string.cancel, null)
+            .setPositiveButton(MR.strings.filter) { _, _ ->
+                presenter.setScanlatorFilter(filteredScanlators)
+                onFiltered(filteredScanlators.isNotEmpty())
+            }
+            .setNeutralButton(MR.strings.reset) { _, _ ->
+                presenter.setScanlatorFilter(emptySet())
+                onFiltered(false)
+            }
+            .show().apply {
+                alertDialog = this
+                setOnCancelListener { alertDialog = null }
+                setOnDismissListener { alertDialog = null }
+            }
+    }
+
+    private class ChapterFilter(val with: Chip, val without: Chip, private val current: () -> TriStateCheckBox.State) {
+        val state
+            get() = when {
+                with.isChecked -> TriStateCheckBox.State.CHECKED
+                without.isChecked -> TriStateCheckBox.State.IGNORE
+                else -> TriStateCheckBox.State.UNCHECKED
             }
 
-            sortItemNew.state = if (presenter.sortDescending()) {
-                SortTextView.State.DESCENDING
-            } else {
-                SortTextView.State.ASCENDING
-            }
-            binding.setAsDefaultSort.isInvisible = true
-            binding.resetAsDefaultSort.isInvisible = true
+        fun update() {
+            val state = current()
+            with.isChecked = state == TriStateCheckBox.State.CHECKED
+            without.isChecked = state == TriStateCheckBox.State.IGNORE
         }
-        setHideTitleListener()
-
-        binding.chapterFilterLayout.setAsDefaultFilter.setOnClickListener {
-            presenter.setGlobalChapterFilters(
-                binding.chapterFilterLayout.showUnread.state,
-                binding.chapterFilterLayout.showDownload.state,
-                binding.chapterFilterLayout.showBookmark.state,
-            )
-            binding.chapterFilterLayout.setAsDefaultFilter.isInvisible = true
-            binding.chapterFilterLayout.resetAsDefaultFilter.isInvisible = true
-        }
-
-        binding.chapterFilterLayout.resetAsDefaultFilter.setOnClickListener {
-            presenter.resetFilterToDefault()
-
-            binding.chapterFilterLayout.root.setCheckboxes(presenter.manga, presenter.preferences)
-            binding.hideTitles.setOnCheckedChangeListener { _, _ -> }
-            binding.hideTitles.isChecked = presenter.manga.hideChapterTitle(presenter.preferences)
-            setHideTitleListener()
-            binding.chapterFilterLayout.setAsDefaultFilter.isInvisible = true
-            binding.chapterFilterLayout.resetAsDefaultFilter.isInvisible = true
-        }
-        binding.filterGroupsButton.isVisible = presenter.allChapterScanlators.size > 1
-
-        binding.filterGroupsButton.setOnClickListener {
-            val scanlators = presenter.allChapterScanlators.toList()
-            val filteredScanlators =
-                presenter.excludedScanlators
-                    .filter { it in scanlators }
-                    .toMutableSet()
-            val preselected = scanlators.map { it in filteredScanlators }.toBooleanArray()
-            var alertDialog: AlertDialog? = null
-            activity.materialAlertDialog()
-                .setNegativeStateItems(scanlators, preselected) { _, pos, checked ->
-                    if (checked) {
-                        filteredScanlators.add(scanlators[pos])
-                    } else {
-                        filteredScanlators.remove(scanlators[pos])
-                    }
-                    alertDialog?.getButton(BUTTON_POSITIVE)?.isEnabled =
-                        scanlators.size != filteredScanlators.size
-                }
-                .setTitle(MR.strings.filter_groups)
-                .setNegativeButton(AR.string.cancel, null)
-                .setPositiveButton(MR.strings.filter) { _, _ ->
-                    presenter.setScanlatorFilter(filteredScanlators)
-                }
-                .setNeutralButton(MR.strings.reset) { _, _ ->
-                    presenter.setScanlatorFilter(emptySet())
-                }
-                .show().apply {
-                    alertDialog = this
-                    setOnCancelListener { alertDialog = null }
-                    setOnDismissListener { alertDialog = null }
-                }
-        }
-    }
-
-    private fun setHideTitleListener() {
-        binding.hideTitles.setOnCheckedChangeListener { _, isChecked ->
-            presenter.hideTitle(isChecked)
-            checkIfFilterMatchesDefault(binding.chapterFilterLayout.root)
-        }
-    }
-
-    private fun setFilters(filterLayout: ChapterFilterLayout) {
-        presenter.setFilters(
-            binding.chapterFilterLayout.showUnread.state,
-            binding.chapterFilterLayout.showDownload.state,
-            binding.chapterFilterLayout.showBookmark.state,
-        )
-        checkIfFilterMatchesDefault(filterLayout)
-    }
-
-    private fun checkIfFilterMatchesDefault(filterLayout: ChapterFilterLayout) {
-        val matches = presenter.mangaFilterMatchesDefault()
-        filterLayout.binding.setAsDefaultFilter.isInvisible = matches
-        filterLayout.binding.resetAsDefaultFilter.isInvisible = matches
-    }
-
-    private fun checkIfSortMatchesDefault() {
-        val matches = presenter.mangaSortMatchesDefault()
-        binding.setAsDefaultSort.isInvisible = matches
-        binding.resetAsDefaultSort.isInvisible = matches
-    }
-
-    private fun sortChanged(sortTextView: SortTextView, state: SortTextView.State) {
-        if (sortTextView != binding.byChapterNumber) {
-            binding.byChapterNumber.state = SortTextView.State.NONE
-        }
-        if (sortTextView != binding.byUploadDate) {
-            binding.byUploadDate.state = SortTextView.State.NONE
-        }
-        if (sortTextView != binding.bySource) {
-            binding.bySource.state = SortTextView.State.NONE
-        }
-        presenter.setSortOrder(
-            when (sortTextView) {
-                binding.byChapterNumber -> Manga.CHAPTER_SORTING_NUMBER
-                binding.byUploadDate -> Manga.CHAPTER_SORTING_UPLOAD_DATE
-                else -> Manga.CHAPTER_SORTING_SOURCE
-            },
-            state == SortTextView.State.DESCENDING,
-        )
-        checkIfSortMatchesDefault()
     }
 }

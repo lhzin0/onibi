@@ -13,8 +13,6 @@ import androidx.transition.ChangeBounds
 import androidx.transition.TransitionManager
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
-import eu.kanade.tachiyomi.databinding.ExpandedFilterChipBinding
-import eu.kanade.tachiyomi.databinding.ExpandedFilterItemBinding
 import eu.kanade.tachiyomi.databinding.ExpandedFilterSheetBinding
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
@@ -22,6 +20,8 @@ import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.widget.E2EBottomSheetDialog
+import eu.kanade.tachiyomi.widget.addChip
+import eu.kanade.tachiyomi.widget.addChipGroup
 import eu.kanade.tachiyomi.widget.useDecayFling
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
@@ -70,16 +70,12 @@ class ExpandedFilterSheet(
 
     /** Adds the options of [filters], of which only one can be selected */
     private fun addGroup(title: String, filters: List<LibraryFilter>): View {
-        val group = ExpandedFilterItemBinding.inflate(layoutInflater, binding.filterGroups, false)
-        group.filterTitle.text = title
+        val chips = binding.filterGroups.addChipGroup(title)
         filters.forEach { filter ->
             filter.filters.forEachIndexed { index, name ->
                 val state = index + 1
-                val chip = ExpandedFilterChipBinding.inflate(layoutInflater, group.filterChips, false).root
-                chip.id = View.generateViewId()
-                chip.text = name
+                val chip = chips.addChip(name)
                 chip.isChecked = filter.activeFilter == state
-                group.filterChips.addView(chip)
                 chip.setOnCheckedChangeListener { _, isChecked ->
                     if (isChecked) {
                         filter.activeFilter = state
@@ -91,8 +87,7 @@ class ExpandedFilterSheet(
                 }
             }
         }
-        binding.filterGroups.addView(group.root)
-        return group.root
+        return chips.parent as View
     }
 
     private fun updateTrackersGroup() {

@@ -2,15 +2,14 @@
 <FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools"
     android:layout_width="match_parent"
-    android:layout_height="?attr/listPreferredItemHeightSmall"
-    android:paddingStart="?attr/listPreferredItemPaddingStart"
-    android:paddingEnd="?attr/listPreferredItemPaddingEnd"
+    android:layout_height="52dp"
+    android:paddingStart="20dp"
+    android:paddingEnd="20dp"
     android:background="?attr/selectableItemBackground"
     android:focusable="true">
 
     <eu.kanade.tachiyomi.widget.MaterialSpinnerView
         android:id="@+id/nav_view_item"
-        android:layout_marginEnd="6dp"
         android:layout_width="match_parent"
         android:layout_height="match_parent"
         tools:entries="@array/viewers_selector"

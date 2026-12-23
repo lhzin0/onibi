@@ -4,6 +4,8 @@
     android:layout_height="?attr/listPreferredItemHeightSmall"
     xmlns:tools="http://schemas.android.com/tools"
     android:background="?attr/selectableItemBackground"
+    android:paddingStart="4dp"
+    android:paddingEnd="20dp"
     android:focusable="true">
 
     <eu.kanade.tachiyomi.widget.SortTextView

@@ -3,23 +3,27 @@ package eu.kanade.tachiyomi.ui.source.browse
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.ElevatedSuggestionChip
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SuggestionChip
 import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.unit.dp
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.SourceFilterSheetSavedSearchBinding
 import yokai.domain.source.browse.filter.models.SavedSearch
 import yokai.presentation.theme.YokaiTheme
@@ -62,19 +66,21 @@ class SavedSearchesAdapter(
 
             FlowRow(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 searches().forEach { search ->
                     val inputChipInteractionSource = remember { MutableInteractionSource() }
                     Box {
-                        ElevatedSuggestionChip(
+                        SuggestionChip(
                             label = { Text(search.name) },
                             onClick = { },
                             interactionSource = inputChipInteractionSource,
-                            colors = SuggestionChipDefaults.elevatedSuggestionChipColors().copy(
-                                containerColor = MaterialTheme.colorScheme.secondary.copy(alpha = 0.4f),
+                            shape = CircleShape,
+                            colors = SuggestionChipDefaults.suggestionChipColors(
+                                containerColor = colorResource(R.color.panel_card_surface),
                                 labelColor = MaterialTheme.colorScheme.onSurface,
                             ),
+                            border = BorderStroke(1.dp, colorResource(R.color.strong_divider)),
                         )
                         // Workaround to add long click to chips
                         Box(
