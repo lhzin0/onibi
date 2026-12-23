@@ -128,7 +128,6 @@
     <string name="ext_installer_shizuku_stopped">Shizuku चलिरहेको छैन</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Shizuku लाई एक्सटेन्शन इंस्टलरको रूपमा प्रयोग गर्न Shizuku स्थापना गर्नुहोस् र सुरु गर्नुहोस्।</string>
     <string name="untrusted_extension">अविश्वसनीय एक्सटेन्शन</string>
-    <string name="unofficial_extension_message">यो एक्सटेन्शन आधिकारिक ताचियोमीको एक्सटेन्शन सूचीबाट होइन।</string>
     <string name="nsfw_short">१८+</string>
     <string name="unofficial">अनौपचारिक</string>
     <string name="app_info">एप जानकारी</string>

@@ -155,9 +155,8 @@
 
         <com.google.android.material.textfield.TextInputLayout
             android:id="@+id/text_input_layout"
-            style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox.Dense"
+            style="@style/Widget.Tachiyomi.TextInputLayout.Dense"
             android:layout_width="match_parent"
-            app:boxStrokeColor="@color/text_box_stroke_selector"
             android:layout_height="wrap_content"
             android:layout_marginStart="16dp"
             android:layout_marginEnd="16dp"
@@ -167,8 +166,7 @@
             app:layout_constraintTop_toBottomOf="@id/search_frame_layout"
             android:hint="@string/title"
             app:endIconMode="clear_text"
-            app:hintEnabled="false"
-            app:hintTextColor="?colorSecondary">
+            app:hintEnabled="false">
 
             <eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
                 android:id="@+id/track_search"

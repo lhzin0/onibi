@@ -116,7 +116,7 @@ class EditMangaDialog : DialogController {
             if (manga.title != manga.url) {
                 binding.title.append(manga.title)
             }
-            binding.title.hint = "${context.getString(MR.strings.title)}: ${manga.url}"
+            binding.titleLayout.placeholderText = manga.url
             binding.mangaAuthor.append(manga.author ?: "")
             binding.mangaArtist.append(manga.artist ?: "")
             binding.mangaDescription.append(manga.description ?: "")
@@ -161,20 +161,10 @@ class EditMangaDialog : DialogController {
             binding.mangaAuthor.appendOriginalTextOnLongClick(manga.originalAuthor)
             binding.mangaArtist.appendOriginalTextOnLongClick(manga.originalArtist)
             binding.mangaDescription.appendOriginalTextOnLongClick(manga.originalDescription)
-            binding.title.hint = "${context.getString(MR.strings.title)}: ${manga.originalTitle}"
-            if (manga.originalAuthor != null) {
-                binding.mangaAuthor.hint = "${context.getString(MR.strings.author)}: ${manga.originalAuthor}"
-            }
-            if (manga.originalArtist != null) {
-                binding.mangaArtist.hint = "${context.getString(MR.strings.artist)}: ${manga.originalArtist}"
-            }
-            if (manga.originalDescription != null) {
-                binding.mangaDescription.hint =
-                    "${context.getString(MR.strings.description)}: ${manga.originalDescription?.replace(
-                        "\n",
-                        " ",
-                    )?.chop(20)}"
-            }
+            binding.titleLayout.placeholderText = manga.originalTitle
+            binding.mangaAuthorLayout.placeholderText = manga.originalAuthor
+            binding.mangaArtistLayout.placeholderText = manga.originalArtist
+            binding.mangaDescriptionLayout.placeholderText = manga.originalDescription?.replace("\n", " ")?.chop(100)
         }
         setGenreTags(manga.getGenres().orEmpty())
         if (!isLocal) {

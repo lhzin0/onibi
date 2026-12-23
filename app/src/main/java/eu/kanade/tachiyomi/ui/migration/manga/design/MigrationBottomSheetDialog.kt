@@ -58,9 +58,9 @@ class MigrationBottomSheetDialog(
             }
             binding.skipStep.layoutParams = params
 
-            val params2 = binding.extraSearchParamText.layoutParams as ConstraintLayout.LayoutParams
+            val params2 = binding.extraSearchParamLayout.layoutParams as ConstraintLayout.LayoutParams
             params2.bottomToBottom = binding.optionsLayout.id
-            binding.extraSearchParamText.layoutParams = params2
+            binding.extraSearchParamLayout.layoutParams = params2
 
             val params3 = binding.extraSearchParam.layoutParams as ConstraintLayout.LayoutParams
             params3.endToEnd = -1
@@ -111,9 +111,9 @@ class MigrationBottomSheetDialog(
             checkbox.setOnCheckedChangeListener { _, _ -> setFlags() }
         }
 
-        binding.extraSearchParamText.isVisible = false
+        binding.extraSearchParamLayout.isVisible = false
         binding.extraSearchParam.setOnCheckedChangeListener { _, isChecked ->
-            binding.extraSearchParamText.isVisible = isChecked
+            binding.extraSearchParamLayout.isVisible = isChecked
         }
         binding.sourceGroup.bindToPreference(preferences.useSourceWithMost())
 

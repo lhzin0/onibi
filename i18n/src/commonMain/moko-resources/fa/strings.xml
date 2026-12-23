@@ -312,7 +312,6 @@
     <string name="no_chapters_error">هیچ قسمتی پیدا نشد</string>
     <string name="badges">تعداد</string>
     <string name="last_used">آخرین استفاده</string>
-    <string name="unofficial_extension_message">این افزونه در لیست افزونه‌های رسمی تاچیومی نیست.</string>
     <string name="nsfw_short">18+</string>
     <string name="unofficial">غیررسمی</string>
     <string name="finished_chapter">تمام شده:</string>
@@ -421,7 +420,7 @@
     <string name="by_update_date">بر اساس تاریخ آپلود</string>
     <string name="channel_errors">خطاها</string>
     <string name="landscape">افقی</string>
-    <string name="webview_is_required">WebView برای Tachiyomi مورد نیاز است</string>
+    <string name="webview_is_required">WebView برای Onibi مورد نیاز است</string>
     <string name="no_pages_found">صفحه ای یافت نشد</string>
     <string name="name">نام</string>
     <string name="set_as_default">تنظیم به عنوان پیشفرض</string>
@@ -594,7 +593,7 @@
     <string name="shift_double_pages">انتقال دو صفحه</string>
     <string name="allow_notifications_recommended">برای این که کتابخانه شما همیشه به روز باشد، دست رسی دادن به علان ها پیشنهاد میشود.</string>
     <string name="notification_size_warning">به روز رسانی های بزرگ ممکن است باعث افزایش مصرف باطری و آهسته تر شدن منابع شود. برای اطلاعات بیشتر لمس کنید.</string>
-    <string name="download_queue_size_warning">هشدار: حجم زیاد بارگیری ممکن است باعث اهسته تر شدن سرعت ویا مسدود کردن Tachiyomi از منبع شود. برای اطلاعات بیشتر لمس کنید.</string>
+    <string name="download_queue_size_warning">هشدار: حجم زیاد بارگیری ممکن است باعث اهسته تر شدن سرعت ویا مسدود کردن Onibi از منبع شود. برای اطلاعات بیشتر لمس کنید.</string>
     <string name="notification_update_error">%1$d بروز رسانی ناموفق</string>
     <string name="notification_update_skipped">%1$d بزور رسانی رد شد</string>
     <string name="skipped_reason_not_caught_up">به دلیل وجود چپتر های خوانده نشده رد شد</string>

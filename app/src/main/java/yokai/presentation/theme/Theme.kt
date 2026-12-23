@@ -1,9 +1,12 @@
 package yokai.presentation.theme
 
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Shapes
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import com.google.accompanist.themeadapter.material3.createMdc3Theme
 
 @Composable
@@ -21,6 +24,8 @@ fun YokaiTheme(content: @Composable () -> Unit) {
 
     MaterialTheme(
         colorScheme = colourScheme!!,
+        // Text fields, menus, tooltips and snackbars
+        shapes = Shapes(extraSmall = RoundedCornerShape(16.dp)),
         content = content,
     )
 }

@@ -447,7 +447,6 @@
     <string name="does_not_prevent_unofficial_nsfw">Ini tidak mencegah ekstensi tidak resmi atau yang mungkin salah diberi label untuk menampilkan konten NSFW (18+) di dalam aplikasi</string>
     <string name="whats_new">Yang baru</string>
     <string name="file_picker_error">Aplikasi pemilih file tidak ditemukan</string>
-    <string name="unofficial_extension_message">Ekstensi ini bukan dari daftar ekstensi resmi Tachiyomi.</string>
     <string name="nsfw_short">18+</string>
     <string name="unofficial">Tidak resmi</string>
     <string name="may_contain_nsfw">Mungkin berisi konten NSFW (18+)</string>
@@ -545,7 +544,7 @@
     <string name="group_chapters_together">Kelompokkan bab</string>
     <string name="show_updated_time">Tampilkan waktu pembaruan</string>
     <string name="actions">Aksi</string>
-    <string name="webview_is_required">WebView diperlukan untuk Tachiyomi</string>
+    <string name="webview_is_required">WebView diperlukan untuk Onibi</string>
     <string name="release_page">Halaman rilis</string>
     <string name="no_chapters_to_delete">Tidak ada bab untuk dihapus</string>
     <string name="remove_all_downloads">Hapus semua unduhan\?</string>
@@ -796,7 +795,7 @@
     <string name="show_outline_around_covers">Tampilkan garis tepi di sekitar sampul</string>
     <string name="ext_installer_shizuku_stopped">Shizuku tidak berjalan</string>
     <string name="ext_installer_shizuku_unavailable_dialog">Pasang dan jalankan Shizuku untuk menggunakannya sebagai pemasang ekstensi</string>
-    <string name="download_queue_size_warning">Peringatan: mengunduh dalam jumlah besar sekaligus bisa membuat sumber jadi lambat dan/atau memblokir Tachiyomi. Ketuk untuk info selengkapnya.</string>
+    <string name="download_queue_size_warning">Peringatan: mengunduh dalam jumlah besar sekaligus bisa membuat sumber jadi lambat dan/atau memblokir Onibi. Ketuk untuk info selengkapnya.</string>
     <string name="every_3_days">Tiap 3 hari</string>
     <string name="save_chapters_as_cbz">Simpan sebagai arsip CBZ</string>
     <string name="classic_blue">Biru klasik</string>

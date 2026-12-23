@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.setting.controllers.database
 
+import android.content.res.ColorStateList
 import android.view.View
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
@@ -12,6 +13,7 @@ import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.icon
+import eu.kanade.tachiyomi.util.system.getResourceColor
 import yokai.i18n.MR
 import yokai.util.lang.getString
 
@@ -40,9 +42,12 @@ data class ClearDatabaseSourceItem(val source: Source, val mangaCount: Long) : A
             binding.description.text = itemView.context.getString(MR.strings.clear_database_source_item_count, count)
 
             itemView.post {
+                val isStub = source is SourceManager.StubSource
+                binding.thumbnail.imageTintList =
+                    if (isStub) ColorStateList.valueOf(itemView.context.getResourceColor(R.attr.colorSecondary)) else null
                 when {
                     source.id == LocalSource.ID -> binding.thumbnail.setImageResource(R.mipmap.ic_local_source)
-                    source is SourceManager.StubSource -> binding.thumbnail.setImageDrawable(null)
+                    isStub -> binding.thumbnail.setImageResource(R.drawable.ic_extension_24dp)
                     else -> binding.thumbnail.setImageDrawable(source.icon())
                 }
             }

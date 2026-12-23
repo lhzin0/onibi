@@ -90,20 +90,26 @@
             app:layout_constraintStart_toStartOf="@+id/sourceGroup"
             app:layout_constraintTop_toBottomOf="@+id/sourceGroup" />
 
-        <eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
-            android:id="@+id/extra_search_param_text"
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/extra_search_param_layout"
+            style="@style/Widget.Tachiyomi.TextInputLayout.Dense"
             android:layout_width="0dp"
             android:layout_height="wrap_content"
             android:layout_marginTop="8dp"
             android:layout_marginEnd="8dp"
-            android:ems="10"
             android:hint="@string/search_parameter_eg"
-            android:importantForAutofill="no"
-            android:inputType="textPersonName"
             app:layout_constraintEnd_toEndOf="parent"
             app:layout_constraintHorizontal_bias="0.0"
             app:layout_constraintStart_toStartOf="@+id/extra_search_param"
-            app:layout_constraintTop_toBottomOf="@+id/extra_search_param" />
+            app:layout_constraintTop_toBottomOf="@+id/extra_search_param">
+
+            <eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
+                android:id="@+id/extra_search_param_text"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:importantForAutofill="no"
+                android:inputType="textPersonName" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <com.google.android.material.materialswitch.MaterialSwitch
             android:id="@+id/skip_step"
@@ -115,7 +121,7 @@
             app:layout_constraintBottom_toBottomOf="parent"
             app:layout_constraintEnd_toEndOf="@+id/extra_search_param"
             app:layout_constraintStart_toStartOf="@+id/extra_search_param"
-            app:layout_constraintTop_toBottomOf="@+id/extra_search_param_text"/>
+            app:layout_constraintTop_toBottomOf="@+id/extra_search_param_layout" />
     </androidx.constraintlayout.widget.ConstraintLayout>
 
     <View

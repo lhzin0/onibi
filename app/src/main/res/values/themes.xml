@@ -81,6 +81,10 @@
         <item name="windowActionModeOverlay">true</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="popupMenuBackground">@drawable/bg_floating_menu</item>
+        <item name="snackbarStyle">@style/Widget.Tachiyomi.Snackbar</item>
+        <item name="snackbarTextViewStyle">@style/Widget.Tachiyomi.Snackbar.Text</item>
+        <item name="snackbarButtonStyle">@style/Widget.Tachiyomi.Snackbar.Button</item>
+        <item name="textInputStyle">@style/Widget.Tachiyomi.TextInputLayout</item>
         <item name="actionBarTheme">@style/Theme.ActionBar.DayNight</item>
         <item name="preferenceTheme">@style/Tachiyomi.PreferenceTheme</item>
         <item name="materialAlertDialogTheme">@style/Theme.Widget.Yokai.AlertDialog</item>

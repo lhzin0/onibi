@@ -23,6 +23,7 @@ import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.davidea.flexibleadapter.Payload
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.ClearDatabaseControllerBinding
+import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.base.controller.BaseCoroutineController
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
@@ -40,7 +41,8 @@ import android.R as AR
 class ClearDatabaseController :
     BaseCoroutineController<ClearDatabaseControllerBinding, ClearDatabasePresenter>(),
     FlexibleAdapter.OnItemClickListener,
-    FlexibleAdapter.OnUpdateListener {
+    FlexibleAdapter.OnUpdateListener,
+    SmallToolbarInterface {
 
     private var adapter: FlexibleAdapter<ClearDatabaseSourceItem>? = null
     private var menu: Menu? = null

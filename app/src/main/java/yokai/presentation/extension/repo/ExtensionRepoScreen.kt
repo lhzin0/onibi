@@ -10,7 +10,6 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ExtensionOff
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -24,7 +23,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.sp
 import androidx.core.content.getSystemService
 import cafe.adriel.voyager.core.model.rememberScreenModel
 import dev.icerock.moko.resources.compose.stringResource
@@ -79,7 +77,7 @@ class ExtensionRepoScreen(
                     toolTipLabel = stringResource(MR.strings.refresh),
                     icon = Icons.Outlined.Refresh,
                     buttonClicked = {
-                        context.toast("Refreshing...") // TODO: Should be loading animation instead
+                        context.toast(MR.strings.loading)
                         screenModel.refreshRepos()
                     },
                 )
@@ -208,22 +206,8 @@ class ExtensionRepoScreen(
         screenModel: ExtensionRepoScreenModel,
     ): Unit = dialog { cont ->
         AlertDialog(
-            title = {
-                Text(
-                    text = stringResource(MR.strings.confirm_delete_repo_title),
-                    fontStyle = MaterialTheme.typography.titleMedium.fontStyle,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    fontSize = 24.sp,
-                )
-            },
-            text = {
-                Text(
-                    text = stringResource(MR.strings.confirm_delete_repo, repoToDelete),
-                    fontStyle = MaterialTheme.typography.bodyMedium.fontStyle,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    fontSize = 14.sp,
-                )
-            },
+            title = { Text(text = stringResource(MR.strings.confirm_delete_repo_title)) },
+            text = { Text(text = stringResource(MR.strings.confirm_delete_repo, repoToDelete)) },
             onDismissRequest = { cont.cancel() },
             confirmButton = {
                 TextButton(
@@ -232,20 +216,12 @@ class ExtensionRepoScreen(
                         cont.cancel()
                     },
                 ) {
-                    Text(
-                        text = stringResource(MR.strings.delete),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
-                    )
+                    Text(text = stringResource(MR.strings.delete))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { cont.cancel() }) {
-                    Text(
-                        text = stringResource(MR.strings.cancel),
-                        color = MaterialTheme.colorScheme.primary,
-                        fontSize = 14.sp,
-                    )
+                    Text(text = stringResource(MR.strings.cancel))
                 }
             },
         )

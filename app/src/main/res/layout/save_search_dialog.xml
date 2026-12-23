@@ -10,16 +10,13 @@
 
     <com.google.android.material.textfield.TextInputLayout
         android:id="@+id/name_text_layout"
-        style="@style/Widget.MaterialComponents.TextInputLayout.OutlinedBox"
         android:layout_width="match_parent"
         android:layout_height="wrap_content"
         android:layout_marginStart="16dp"
         android:layout_marginEnd="16dp"
         android:hint="@string/name"
-        app:boxStrokeColor="@color/text_box_stroke_selector"
         app:endIconMode="clear_text"
-        app:hintEnabled="false"
-        app:hintTextColor="?attr/colorPrimary">
+        app:hintEnabled="false">
 
         <eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText
             android:id="@+id/name"

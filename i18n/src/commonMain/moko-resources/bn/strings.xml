@@ -482,7 +482,6 @@
     <string name="badges">প্রতীক গুলি</string>
     <string name="source_migration_guide">উৎস স্থানান্তর গাইড</string>
     <string name="file_picker_error">কোনো ফাইল বাছাইকারী অ্যাপ পাওয়া যায় নি</string>
-    <string name="unofficial_extension_message">এক্সটেনশনটি তাচিওমির অনুমোদিত এক্সটেনশন তালিকায় নেই।</string>
     <string name="nsfw_short">১৮+</string>
     <string name="unofficial">অনুমোদনহীন</string>
     <string name="next_page">পরের পৃষ্ঠা</string>

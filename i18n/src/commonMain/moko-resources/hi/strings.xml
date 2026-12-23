@@ -334,7 +334,6 @@
     <string name="no_chapters_error">कोई अध्याय नहीं मिला</string>
     <string name="badges">बैज</string>
     <string name="last_used">आखरी इस्त्तमाल किया गया</string>
-    <string name="unofficial_extension_message">यह एक्सटेंशन आधिकारिक ताचियोमी एक्सटेंशन सूची से नहीं है।</string>
     <string name="nsfw_short">18+</string>
     <string name="unofficial">अनौपचारिक</string>
     <string name="may_contain_nsfw">इसमें NSFW (18+) सामग्री हो सकती है</string>
@@ -427,7 +426,7 @@
     <string name="disabled">बंद करें</string>
     <string name="show_in_sources_and_extensions">स्रोतों और एक्सटेंशन सूचियों में दिखाएं</string>
     <string name="log_out_from_">%1$s से लॉगआउट करें\?</string>
-    <string name="webview_is_required">WebView के लिए आवश्यक है Tachiyomi</string>
+    <string name="webview_is_required">WebView के लिए आवश्यक है Onibi</string>
     <string name="include_">शामिल करें: %s</string>
     <string name="channel_errors">त्रुटियाँ</string>
     <string name="update_all">सभी अद्यतन करें</string>
