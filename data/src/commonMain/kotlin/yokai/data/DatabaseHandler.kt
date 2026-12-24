@@ -37,7 +37,13 @@ interface DatabaseHandler {
         block: suspend Database.() -> ExecutableQuery<T>,
     ): T?
 
-    fun <T : Any> subscribeToList(block: Database.() -> Query<T>): Flow<List<T>>
+    /**
+     * @param whenToRead receives each change to the data, and gives those after which to read it again
+     */
+    fun <T : Any> subscribeToList(
+        whenToRead: Flow<Query<T>>.() -> Flow<Query<T>> = { this },
+        block: Database.() -> Query<T>,
+    ): Flow<List<T>>
 
     fun <T : Any> subscribeToOne(block: Database.() -> Query<T>): Flow<T>
 

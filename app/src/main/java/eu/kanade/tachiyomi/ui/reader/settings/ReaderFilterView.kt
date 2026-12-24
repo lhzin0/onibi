@@ -11,9 +11,16 @@ import eu.kanade.tachiyomi.databinding.ReaderColorFilterBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.bindToPreference
 import eu.kanade.tachiyomi.widget.BaseReaderSettingsView
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.job
+import kotlinx.coroutines.plus
+import yokai.util.atMostEvery
 import kotlin.math.max
 
 class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
@@ -23,20 +30,26 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
     private val boundingBox: Rect = Rect()
     private val exclusions = listOf(boundingBox)
 
+    /** For as long as the sheet is open, as another view is made for the next time */
+    private lateinit var scope: CoroutineScope
+    private var brightnessJob: Job? = null
+    private var colorFilterJob: Job? = null
+
     override fun inflateBinding() = ReaderColorFilterBinding.bind(this)
     override fun initGeneralPreferences() {
         activity = context as? ReaderActivity ?: return
+        scope = activity.scope + SupervisorJob(activity.scope.coroutineContext.job) + Dispatchers.Main
         preferences.colorFilter().changes()
             .onEach { setColorFilter(it) }
-            .launchIn(activity.scope)
+            .launchIn(scope)
 
         preferences.colorFilterMode().changes()
             .onEach { setColorFilter(preferences.colorFilter().get()) }
-            .launchIn(activity.scope)
+            .launchIn(scope)
 
         preferences.customBrightness().changes()
             .onEach { setCustomBrightness(it) }
-            .launchIn(activity.scope)
+            .launchIn(scope)
 
         binding.grayscale.bindToPreference(preferences.grayscale())
         binding.invertedColors.bindToPreference(preferences.invertedColors())
@@ -151,15 +164,20 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
      * @param enabled determines if the subscription get (un)subscribed
      */
     private fun setCustomBrightness(enabled: Boolean) {
+        brightnessJob?.cancel()
         if (enabled) {
-            preferences.customBrightnessValue().changes()
-                .sample(100)
+            brightnessJob = preferences.customBrightnessValue().changes()
+                .atMostEvery(100)
                 .onEach { setCustomBrightnessValue(it) }
-                .launchIn(activity.scope)
+                .launchIn(scope)
         } else {
             setCustomBrightnessValue(0, true)
         }
         setCustomBrightnessSlider(enabled)
+    }
+
+    fun stopFollowing() {
+        if (::scope.isInitialized) scope.cancel()
     }
 
     fun setWindowBrightness() {
@@ -189,11 +207,12 @@ class ReaderFilterView @JvmOverloads constructor(context: Context, attrs: Attrib
      * @param view view of the dialog
      */
     private fun setColorFilter(enabled: Boolean) {
+        colorFilterJob?.cancel()
         if (enabled) {
-            preferences.colorFilterValue().changes()
-                .sample(100)
+            colorFilterJob = preferences.colorFilterValue().changes()
+                .atMostEvery(100)
                 .onEach { setColorFilterValue(it) }
-                .launchIn(activity.scope)
+                .launchIn(scope)
         }
         setColorFilterSlider(enabled)
     }

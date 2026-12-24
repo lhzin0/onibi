@@ -14,8 +14,9 @@ class GetLibraryManga(
 ) {
     suspend fun await(): List<LibraryManga> = mangaRepository.getLibraryManga()
 
-    fun subscribe(): Flow<List<LibraryManga>> {
-        return mangaRepository.getLibraryMangaAsFlow()
+    /** While not [isShown], what changes is left to be read once it is */
+    fun subscribe(isShown: Flow<Boolean>): Flow<List<LibraryManga>> {
+        return mangaRepository.getLibraryMangaAsFlow(isShown)
             // Mitigates a sqldelight NPE that can occur when the library view flow re-queries
             // while another write is in flight (e.g. a bulk favorite/delete). A short delay
             // gives the write time to settle before retrying, instead of giving up after a

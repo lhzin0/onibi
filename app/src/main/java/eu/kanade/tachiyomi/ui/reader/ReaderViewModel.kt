@@ -56,6 +56,7 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -166,6 +167,10 @@ class ReaderViewModel(
     /** The next chapter as of the last time that chapters were downloaded ahead */
     @Volatile
     private var downloadedAheadTo: Long? = null
+
+    /** Same as [downloadedAheadTo], for the ones that only follow a downloaded chapter */
+    @Volatile
+    private var downloadedAfter: Long? = null
 
     private val unfilteredChapterList by lazy {
         val manga = manga!!
@@ -469,10 +474,10 @@ class ReaderViewModel(
         return lastPage
     }
 
-    fun toggleRead(chapter: Chapter) {
+    fun toggleRead(chapter: Chapter): Job {
         chapter.read = !chapter.read
         val lastPageToSave = if (chapter.read) chapter.last_page_read.toLong() else 0L
-        viewModelScope.launchNonCancellableIO {
+        return viewModelScope.launchNonCancellableIO {
             updateChapter.await(
                 ChapterUpdate(
                     id = chapter.id!!,
@@ -484,9 +489,9 @@ class ReaderViewModel(
             )
         }
     }
-    fun toggleBookmark(chapter: Chapter) {
+    fun toggleBookmark(chapter: Chapter): Job {
         chapter.bookmark = !chapter.bookmark
-        viewModelScope.launchNonCancellableIO {
+        return viewModelScope.launchNonCancellableIO {
             updateChapter.await(
                 ChapterUpdate(
                     id = chapter.id!!,
@@ -574,9 +579,12 @@ class ReaderViewModel(
                 downloadChaptersAhead(manga, nextChapter.id, chaptersNumberToDownload)
                 return@launchNonCancellableIO
             }
+            // Every page gets here, and looking for the files of all those chapters takes a while
+            if (downloadedAfter == nextChapter.id) return@launchNonCancellableIO
             if (getCurrentChapter()?.pageLoader !is DownloadPageLoader) return@launchNonCancellableIO
             val isNextChapterDownloaded = downloadManager.isChapterDownloaded(nextChapter, manga)
             if (isNextChapterDownloaded) {
+                downloadedAfter = nextChapter.id
                 downloadAutoNextChapters(chaptersNumberToDownload, nextChapter.id)
             }
         }

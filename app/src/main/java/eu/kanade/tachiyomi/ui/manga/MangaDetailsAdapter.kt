@@ -4,6 +4,8 @@ import android.view.ActionMode
 import android.view.View
 import android.widget.TextView
 import androidx.recyclerview.widget.ItemTouchHelper
+import androidx.recyclerview.widget.RecyclerView
+import com.materialkolor.hct.Hct
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.davidea.flexibleadapter.items.IFlexible
@@ -11,6 +13,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterAdapter
+import eu.kanade.tachiyomi.ui.manga.chapter.ChapterHolder
 import eu.kanade.tachiyomi.ui.manga.chapter.ChapterItem
 import eu.kanade.tachiyomi.ui.manga.chapter.MissingChaptersItem
 import eu.kanade.tachiyomi.ui.reader.viewer.calculateChapterDifference
@@ -59,10 +62,29 @@ class MangaDetailsAdapter(
         )
     }
 
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        (holder as? ChapterHolder)?.catchUp()
+    }
+
     fun setChapters(items: List<ChapterItem>?) {
         this.items = items ?: emptyList()
         performFilter()
     }
+
+    /** The color of the cards of the chapters, kept as it takes long to find out for each one of them */
+    fun chapterCardColor(accent: Int, page: Int, isNight: Boolean): Int {
+        cardColor?.takeIf { it.accent == accent && it.page == page && it.isNight == isNight }?.let { return it.color }
+        val base = Hct.fromInt(page)
+        val tone = (base.tone + if (isNight) -4 else 4).coerceIn(0.0, 100.0)
+        val color = Hct.from(Hct.fromInt(accent).hue, base.chroma, tone).toInt()
+        cardColor = CardColor(accent, page, isNight, color)
+        return color
+    }
+
+    private class CardColor(val accent: Int, val page: Int, val isNight: Boolean, val color: Int)
+
+    private var cardColor: CardColor? = null
 
     fun indexOf(item: ChapterItem): Int {
         return items.indexOf(item)

@@ -8,7 +8,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Done
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -22,6 +21,7 @@ import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.data.connections.ConnectionsService
 import yokai.i18n.MR
 import yokai.presentation.component.ConnectionsLogoIcon
+import yokai.presentation.component.LoadingRing
 import yokai.presentation.component.preference.LocalPreferenceHighlighted
 
 @Composable
@@ -58,12 +58,7 @@ fun ConnectionsPreferenceWidget(
 
             when {
                 isLoading -> {
-                    CircularProgressIndicator(
-                        modifier = Modifier
-                            .padding(4.dp)
-                            .size(24.dp),
-                        strokeWidth = 2.dp,
-                    )
+                    LoadingRing(modifier = Modifier.padding(4.dp), size = 24.dp)
                 }
 
                 checked -> {

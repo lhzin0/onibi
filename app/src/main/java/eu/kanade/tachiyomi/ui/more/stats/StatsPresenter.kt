@@ -52,9 +52,7 @@ class StatsPresenter(
         return runBlocking { getLibraryManga.await() }.toMutableList()
     }
 
-    fun getTracks(manga: Manga): MutableList<Track> {
-        return runBlocking { getTrack.awaitAllByMangaId(manga.id) }.toMutableList()
-    }
+    fun getTracksByManga(): Map<Long, List<Track>> = runBlocking { getTrack.awaitAllByManga() }
 
     fun getLoggedTrackers(): List<TrackService> {
         return trackManager.services.filter { it.isLogged }

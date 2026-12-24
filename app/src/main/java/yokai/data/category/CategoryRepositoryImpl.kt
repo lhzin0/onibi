@@ -14,6 +14,11 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
     override suspend fun getAllByMangaId(mangaId: Long): List<Category> =
         handler.awaitList { categoriesQueries.findAllByMangaId(mangaId, Category::mapper) }
 
+    override suspend fun getIdsByManga(): Map<Long, Set<Int>> =
+        handler.awaitList { mangas_categoriesQueries.findAll() }
+            .groupingBy { it.manga_id }
+            .fold({ _, _ -> mutableSetOf() }) { _, ids, title -> ids.apply { add(title.category_id.toInt()) } }
+
     override suspend fun getTitleCounts(): Map<Long, Long> =
         handler.awaitList { mangas_categoriesQueries.countTitles() }
             .associate { it.category_id to it.title_count }
@@ -25,7 +30,7 @@ class CategoryRepositoryImpl(private val handler: DatabaseHandler) : CategoryRep
         handler.subscribeToList { categoriesQueries.findAll(Category::mapper) }
 
     override suspend fun insert(category: Category): Long? =
-        handler.awaitOneOrNullExecutable {
+        handler.awaitOneOrNullExecutable(inTransaction = true) {
             categoriesQueries.insert(
                 name = category.name,
                 mangaOrder = category.mangaOrderToString(),

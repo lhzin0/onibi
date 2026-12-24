@@ -39,6 +39,11 @@ getAllChaptersByMangaId:
 SELECT * FROM chapters
 WHERE manga_id = :manga_id;
 
+getLatestChapterNumberByMangaId:
+SELECT coalesce(max(chapter_number), -1.0)
+FROM chapters
+WHERE manga_id = :manga_id;
+
 getChaptersById:
 SELECT * FROM chapters
 WHERE _id = :id;
@@ -76,27 +81,37 @@ AND (
     :apply_filter = 0 OR ES.scanlator IS NULL
 );
 
+-- Finds out which chapters are in the page before reading everything about them, as sorting all of the
+-- chapters of the library along with their titles takes longer
 getRecents:
 SELECT
     M.*,
     C.*
-FROM mangas AS M
+FROM (
+    SELECT C2._id AS chapter_id
+    FROM mangas AS M2
+    JOIN chapters AS C2
+    ON M2._id = C2.manga_id
+    LEFT JOIN excluded_scanlators AS ES
+    ON C2.manga_id = ES.manga_id
+    AND C2.scanlator = ES.scanlator
+    WHERE M2.favorite = 1
+    AND C2.date_fetch > M2.date_added
+    AND lower(M2.title) LIKE '%' || :search || '%'
+    AND (
+        :apply_filter = 0 OR ES.scanlator IS NULL
+    )
+    AND (
+        :apply_category_filter = 0 OR M2._id IN (SELECT manga_id FROM mangas_categories WHERE category_id IN :categoryIds)
+    )
+    ORDER BY C2.date_fetch DESC, C2._id
+    LIMIT :limit OFFSET :offset
+) AS page
 JOIN chapters AS C
+ON C._id = page.chapter_id
+JOIN mangas AS M
 ON M._id = C.manga_id
-LEFT JOIN excluded_scanlators AS ES
-ON C.manga_id = ES.manga_id
-AND C.scanlator = ES.scanlator
-WHERE M.favorite = 1
-AND C.date_fetch > M.date_added
-AND lower(M.title) LIKE '%' || :search || '%'
-AND (
-    :apply_filter = 0 OR ES.scanlator IS NULL
-)
-AND (
-    :apply_category_filter = 0 OR M._id IN (SELECT manga_id FROM mangas_categories WHERE category_id IN :categoryIds)
-)
-ORDER BY C.date_fetch DESC
-LIMIT :limit OFFSET :offset;
+ORDER BY C.date_fetch DESC, C._id;
 
 getScanlatorsByMangaId:
 SELECT scanlator
@@ -124,9 +139,9 @@ UPDATE chapters SET
     memo = coalesce(:memo, memo)
 WHERE _id = :chapterId;
 
-fixSourceOrder:
+updateSourceOrder:
 UPDATE chapters SET source_order = :sourceOrder
-WHERE url = :url AND manga_id = :mangaId;
+WHERE _id = :chapterId;
 
 insert:
 INSERT INTO chapters (manga_id, url, name, scanlator, read, bookmark, last_page_read, pages_left, chapter_number, source_order, date_fetch, date_upload, memo)

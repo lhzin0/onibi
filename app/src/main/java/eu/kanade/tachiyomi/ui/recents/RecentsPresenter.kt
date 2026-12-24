@@ -124,13 +124,14 @@ class RecentsPresenter(
         super.onCreate()
         // It used to be a tab of its own
         if (viewType == RecentsViewType.UngroupedAll) recentsPreferences.groupRecentsByType().set(false)
-        presenterScope.launchUI {
+        restartFollowing()
+        followingScope.launchUI {
             downloadManager.statusFlow().collect(::onStatusChange)
         }
-        presenterScope.launchUI {
+        followingScope.launchUI {
             downloadManager.progressFlow().collect(::onProgressUpdate)
         }
-        presenterScope.launchIO {
+        followingScope.launchIO {
             downloadManager.queueState.collectLatest {
                 if (recentItems.isNotEmpty()) setDownloadedChapters(recentItems, it)
                 withUIContext {
@@ -139,8 +140,8 @@ class RecentsPresenter(
                 }
             }
         }
-        downloadManager.isDownloaderRunning.onEach(::downloadStatusChanged).launchIn(presenterScope)
-        LibraryUpdateJob.updateFlow.debounce(300).onEach(::onUpdateManga).launchIn(presenterScope)
+        downloadManager.isDownloaderRunning.onEach(::downloadStatusChanged).launchIn(followingScope)
+        LibraryUpdateJob.updateFlow.debounce(300).onEach(::onUpdateManga).launchIn(followingScope)
         if (lastRecents != null) {
             if (recentItems.isEmpty()) {
                 recentItems = lastRecents ?: emptyList()
@@ -157,16 +158,16 @@ class RecentsPresenter(
             it.changes()
                 .drop(1)
                 .onEach { restart() }
-                .launchIn(presenterScope)
+                .launchIn(followingScope)
         }
         CategoryLock.closedFlow
             .drop(1)
             .onEach { restart() }
-            .launchIn(presenterScope)
+            .launchIn(followingScope)
         recentsPreferences.groupRecentsByType().changes()
             .drop(1)
             .onEach { if (viewType.isAll) toggleGroupRecents(RecentsViewType.allType(it)) }
-            .launchIn(presenterScope)
+            .launchIn(followingScope)
     }
 
     /** @param isAwaited when it's what the user has just asked for */
@@ -270,10 +271,10 @@ class RecentsPresenter(
                             } else {
                                 recentItems.size
                             }
-                            val existingItem = recentItems.takeLast(lastAmount).find {
-                                val date = Date(it.mch.history.last_read)
-                                key == it.manga_id to dateFormat.format(date)
-                            }?.takeIf { updatePageCount }
+                            val (mangaId, day) = key
+                            val existingItem = recentItems.takeIf { updatePageCount }?.takeLast(lastAmount)?.find {
+                                it.manga_id == mangaId && dateFormat.format(Date(it.mch.history.last_read)) == day
+                            }
                             val sort = Comparator<ChapterHistory> { c1, c2 ->
                                 c2.history!!.last_read.compareTo(c1.history!!.last_read)
                             }
@@ -312,10 +313,10 @@ class RecentsPresenter(
                         val chapters = mcs.map { ChapterHistory(it.chapter) }
                         extraCount += mcs.size - chapters.size
                         if (chapters.isEmpty()) return@mapNotNull null
-                        val existingItem = recentItems.takeLast(ENDLESS_LIMIT).find {
-                            val date = Date(it.chapter.date_fetch)
-                            key == it.manga_id to dateFormat.format(date)
-                        }?.takeIf { updatePageCount }
+                        val (mangaId, day) = key
+                        val existingItem = recentItems.takeIf { updatePageCount }?.takeLast(ENDLESS_LIMIT)?.find {
+                            it.manga_id == mangaId && dateFormat.format(Date(it.chapter.date_fetch)) == day
+                        }
                         val sort: Comparator<ChapterHistory> =
                             ChapterSort(manga, chapterFilter, preferences)
                                 .sortComparator(true)
@@ -357,15 +358,16 @@ class RecentsPresenter(
                 true
             }
         }
-        val pairs: List<Pair<MangaChapterHistory, Chapter>> = mangaList.mapNotNull {
+        val firstRows = HashMap<Long?, Int>()
+        mangaList.forEachIndexed { index, mch -> firstRows.getOrPut(mch.manga.id) { index } }
+
+        suspend fun withChapter(index: Int, it: MangaChapterHistory): Pair<MangaChapterHistory, Chapter>? {
             val chapter: Chapter? = when {
                 // If the chapter is read in history/all or this mch is for a newly added manga
                 (it.chapter.read && !viewType.isUpdates) || it.chapter.id == null -> {
                     val unreadChapterIsAlreadyInList by lazy {
-                        val fIndex = mangaList.indexOfFirst { item -> item.manga.id == it.manga.id }
-                        (
-                            updatePageCount && recentItems.any { item -> item.mch.manga.id == it.manga.id }
-                            ) || fIndex < mangaList.indexOf(it)
+                        firstRows.getValue(it.manga.id) < index ||
+                            (updatePageCount && recentItems.any { item -> item.mch.manga.id == it.manga.id })
                     }
                     if (viewType.isHistory && unreadChapterIsAlreadyInList) {
                         it.chapter
@@ -392,7 +394,7 @@ class RecentsPresenter(
 
                 else -> it.chapter
             }
-            if (chapter == null) {
+            return if (chapter == null) {
                 if ((query.isNotEmpty() || !viewType.isAll) && it.chapter.id != null) {
                     Pair(it, it.chapter)
                 } else {
@@ -402,6 +404,8 @@ class RecentsPresenter(
                 Pair(it, chapter)
             }
         }
+
+        val pairs = mangaList.mapIndexedNotNull { index, mch -> withChapter(index, mch) }
         val newItems = if (query.isEmpty() && !isUngrouped) {
             val nChaptersItems =
                 pairs.asSequence()
@@ -545,11 +549,12 @@ class RecentsPresenter(
         chapters: List<RecentMangaItem>,
         queue: List<Download> = downloadManager.queueState.value,
     ) {
+        val downloads = queue.associateBy { it.chapter.id }
         for (item in chapters.filter { it.chapter.id != null }) {
             if (downloadManager.isChapterDownloaded(item.chapter, item.mch.manga)) {
                 item.status = Download.State.DOWNLOADED
             } else if (queue.isNotEmpty()) {
-                item.download = queue.find { it.chapter.id == item.chapter.id }
+                item.download = downloads[item.chapter.id]
                 item.status = item.download?.status ?: Download.State.default
             }
 
@@ -559,7 +564,7 @@ class RecentsPresenter(
                 if (downloadManager.isChapterDownloaded(chapter, item.mch.manga)) {
                     downloadInfo.status = Download.State.DOWNLOADED
                 } else if (queue.isNotEmpty()) {
-                    downloadInfo.download = queue.find { it.chapter.id == chapter.id }
+                    downloadInfo.download = downloads[chapter.id]
                     downloadInfo.status = downloadInfo.download?.status ?: Download.State.default
                 }
                 downloadInfo

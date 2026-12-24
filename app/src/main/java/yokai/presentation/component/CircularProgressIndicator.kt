@@ -1,16 +1,20 @@
 package yokai.presentation.component
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Button
-import androidx.compose.material3.CircularWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
@@ -22,7 +26,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.tooling.preview.Preview
+import androidx.compose.ui.unit.dp
 
 @Composable
 fun CombinedCircularProgressIndicator(
@@ -34,21 +41,23 @@ fun CombinedCircularProgressIndicator(
         transitionSpec = { fadeIn() togetherWith fadeOut() },
         label = "progressState",
     ) { indeterminate ->
-        if (indeterminate) {
-            // Indeterminate
-            CircularWavyProgressIndicator(
-                color = if (isInverted()) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary,
-                amplitude = 0f,
-            )
-        } else {
-            // Determinate
-            CircularWavyProgressIndicator(
-                progress = progress,
-                color = if (isInverted()) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary,
-            )
-        }
+        val color = if (isInverted()) MaterialTheme.colorScheme.inversePrimary else MaterialTheme.colorScheme.primary
+        if (indeterminate) LoadingRing(size = RING_SIZE, color = color) else ProgressRing(progress, color)
     }
 }
+
+@Composable
+private fun ProgressRing(progress: () -> Float, color: Color) {
+    val shown by animateFloatAsState(progress(), tween(200, easing = LinearOutSlowInEasing), label = "progress")
+    val track = remember(color) { SolidColor(color.copy(alpha = 0.16f)) }
+    val ring = remember(color) { SolidColor(color) }
+    Canvas(Modifier.size(RING_SIZE)) {
+        drawRing(track, startAngle = 0f, sweepAngle = 360f)
+        drawRing(ring, startAngle = -90f, sweepAngle = 360f * shown)
+    }
+}
+
+private val RING_SIZE = 40.dp
 
 @Preview
 @Composable

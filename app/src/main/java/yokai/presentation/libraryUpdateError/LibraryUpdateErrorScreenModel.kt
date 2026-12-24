@@ -68,7 +68,7 @@ class LibraryUpdateErrorScreenModel(
         val ids = takeSelected()
         // Leaving the screen can't leave it half done
         screenModelScope.launchNonCancellableIO {
-            val mangas = ids.mapNotNull { getManga.awaitById(it) }
+            val mangas = getManga.awaitByIds(ids)
             updateManga.awaitAll(ids.map { MangaUpdate(it, favorite = false) })
             libraryUpdateErrorRepository.deleteByMangaIds(ids)
             mangas.forEach { manga ->

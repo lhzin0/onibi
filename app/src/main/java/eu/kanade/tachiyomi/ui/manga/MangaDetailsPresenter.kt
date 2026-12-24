@@ -12,13 +12,13 @@ import coil3.request.SuccessResult
 import com.hippo.unifile.UniFile
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.data.cache.CoverCache
+import eu.kanade.tachiyomi.data.coil.onlySave
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.bookmarkedFilter
 import eu.kanade.tachiyomi.data.database.models.chapterOrder
-import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.downloadedFilter
 import eu.kanade.tachiyomi.data.database.models.prepareCoverUpdate
 import eu.kanade.tachiyomi.data.database.models.readFilter
@@ -77,6 +77,7 @@ import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
@@ -101,8 +102,8 @@ import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.manga.interactor.GetRelatedMangaCache
-import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.InvalidateRelatedMangaCache
+import yokai.domain.manga.interactor.NetworkToLocalManga
 import yokai.domain.manga.interactor.SetExcludedScanlators
 import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.SetRelatedMangaCache
@@ -124,6 +125,7 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.io.OutputStream
 import java.util.Locale
+import java.util.concurrent.atomic.AtomicReference
 
 class MangaDetailsPresenter(
     val mangaId: Long,
@@ -138,7 +140,7 @@ class MangaDetailsPresenter(
     private val getCategories: GetCategories by injectLazy()
     private val getChapter: GetChapter by injectLazy()
     private val getManga: GetManga by injectLazy()
-    private val insertManga: InsertManga by injectLazy()
+    private val networkToLocalManga: NetworkToLocalManga by injectLazy()
     private val updateChapter: UpdateChapter by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
     private val setExcludedScanlators: SetExcludedScanlators by injectLazy()
@@ -170,7 +172,10 @@ class MangaDetailsPresenter(
 
     var isLockedFromSearch = false
     var isLoading = false
-    var scrollType = 0
+    private var lazyScrollType = lazyOf(0)
+
+    /** What the scroll bar groups the chapters by. Takes a look at all their names, but only once it's dragged */
+    val scrollType: Int get() = lazyScrollType.value
 
     private val loggedServices by lazy { Injekt.get<TrackManager>().services.filter { it.isLogged } }
     private var tracks = emptyList<Track>()
@@ -183,6 +188,9 @@ class MangaDetailsPresenter(
 
     var allChapters: List<ChapterItem> = emptyList()
         private set
+
+    /** See [readChaptersAhead] */
+    private val chaptersAhead = AtomicReference<Deferred<List<Chapter>>>()
 
     var allHistory: List<History> = emptyList()
         private set
@@ -220,6 +228,14 @@ class MangaDetailsPresenter(
     override val progressJobs: MutableMap<Download, Job> = mutableMapOf()
     override val queueListenerScope get() = presenterScope
 
+    /**
+     * The page needs its chapters to open, so they are read while its views are made instead of after that. Only the
+     * first one to ask for the chapters gets these, as they get old.
+     */
+    fun readChaptersAhead() {
+        chaptersAhead.set(presenterScope.async { getChapter.awaitAll(mangaId, false) })
+    }
+
     override fun onCreate() {
         val controller = view ?: return
 
@@ -227,23 +243,24 @@ class MangaDetailsPresenter(
         if (!::manga.isInitialized || manga.description == null) runBlocking { refreshMangaFromDb() }
         syncData()
 
-        presenterScope.launchUI {
+        restartFollowing()
+        followingScope.launchUI {
             downloadManager.statusFlow()
                 .filter { it.manga.id == mangaId }
                 .catch { error -> Logger.e(error) }
                 .collect(::onStatusChange)
         }
-        presenterScope.launchUI {
+        followingScope.launchUI {
             downloadManager.progressFlow()
                 .filter { it.manga.id == mangaId }
                 .catch { error -> Logger.e(error) }
                 .collect(::onQueueUpdate)
         }
-        presenterScope.launchIO {
+        followingScope.launchIO {
             downloadManager.queueState
                 .collectLatest(::onQueueUpdate)
         }
-        presenterScope.launchIO {
+        followingScope.launchIO {
             getCategories.subscribe().collectLatest { allCategories = it }
         }
 
@@ -265,6 +282,10 @@ class MangaDetailsPresenter(
         }
     }
 
+    // The view is made again when the screen rotates, which is no reason to go online again
+    private var hasRefreshedTracking = false
+    private var relatedMangaJob: Job? = null
+
     /**
      * onCreate but executed after UI layout is ready otherwise it'd only show blank screen
      */
@@ -274,7 +295,7 @@ class MangaDetailsPresenter(
         LibraryUpdateJob.updateFlow
             .filter { it == mangaId }
             .onEach { onUpdateManga() }
-            .launchIn(presenterScope)
+            .launchIn(followingScope)
 
         val fetchMangaNeeded = !manga.initialized
         val fetchChaptersNeeded = runBlocking { getChaptersNow() }.isEmpty()
@@ -303,7 +324,10 @@ class MangaDetailsPresenter(
             setTrackItems()
             // Must run after setTrackItems() populates trackList, otherwise this refreshes
             // against an empty list and silently does nothing.
-            refreshTracking(false)
+            if (!hasRefreshedTracking) {
+                hasRefreshedTracking = true
+                refreshTracking(false)
+            }
 
             // Runs after updateChapters() so the manga header (and its related-manga section) has
             // already been created - otherwise the first push from here can be dropped because
@@ -336,15 +360,15 @@ class MangaDetailsPresenter(
     }
 
     private fun fetchRelatedManga() {
-        if (!isRelatedMangaEnabled()) return
+        if (!isRelatedMangaEnabled() || relatedMangaJob?.isActive == true) return
         val currentSource = source
         val currentMangaId = mangaId
         val currentMangaUrl = manga.url
 
-        presenterScope.launchIO {
+        relatedMangaJob = presenterScope.launchIO {
             val cachedIds = getRelatedMangaCache.await(currentMangaId)
             if (cachedIds != null) {
-                relatedMangaItem.mangas = cachedIds.mapNotNull { getManga.awaitById(it) }
+                relatedMangaItem.mangas = getManga.awaitByIds(cachedIds)
                 relatedMangaItem.isLoading = false
                 withUIContext { view?.updateRelatedManga() }
                 return@launchIO
@@ -369,7 +393,7 @@ class MangaDetailsPresenter(
                         .take(MAX_RELATED_MANGA - results.size)
                     if (newOnes.isEmpty()) return@getRelatedMangaList
                     newOnes.forEach { seenUrls.add(it.url) }
-                    val converted = newOnes.map { networkToLocalManga(it, currentSource.id) }
+                    val converted = networkToLocalManga.await(newOnes, currentSource.id)
                     results.addAll(converted)
                     relatedMangaItem.mangas = results.toList()
                     withUIContext { view?.updateRelatedManga() }
@@ -401,27 +425,9 @@ class MangaDetailsPresenter(
     fun refreshRelatedMangaFavorites() {
         if (relatedMangaItem.mangas.isEmpty()) return
         presenterScope.launchIO {
-            val refreshed = relatedMangaItem.mangas.mapNotNull { it.id?.let { id -> getManga.awaitById(id) } }
-            relatedMangaItem.mangas = refreshed
+            relatedMangaItem.mangas = getManga.awaitByIds(relatedMangaItem.mangas.mapNotNull { it.id })
             withUIContext { view?.updateRelatedManga() }
         }
-    }
-
-    /**
-     * Returns a manga from the database for the given manga from network, creating a new entry
-     * if it doesn't exist yet. Mirrors BrowseSourcePresenter's version of the same helper.
-     */
-    private suspend fun networkToLocalManga(sManga: SManga, sourceId: Long): Manga {
-        var localManga = getManga.awaitByUrlAndSource(sManga.url, sourceId)
-        if (localManga == null) {
-            val newManga = Manga.create(sManga.url, sManga.title, sourceId)
-            newManga.copyFrom(sManga)
-            newManga.id = insertManga.await(newManga)
-            localManga = newManga
-        } else if (!localManga.favorite) {
-            localManga.title = sManga.title
-        }
-        return localManga
     }
 
     fun fetchChapters(andTracking: Boolean = true) {
@@ -454,11 +460,17 @@ class MangaDetailsPresenter(
 
     private suspend fun getChapters(queue: List<Download> = downloadManager.queueState.value) {
         excludedScanlators = getExcludedScanlators.await(mangaId)
-        val chapters = getChapter.awaitAll(mangaId, isScanlatorFiltered()).map { it.toModel() }
-        allChapters = if (!isScanlatorFiltered()) chapters else getChapter.awaitAll(mangaId, false).map { it.toModel() }
+        val downloads = downloadManager.queueState.value.associateBy { it.chapter.id }
+        val saved = chaptersAhead.getAndSet(null)?.await() ?: getChapter.awaitAll(mangaId, false)
+        allChapters = saved.map { it.toModel(downloads) }
+        val chapters = if (isScanlatorFiltered()) {
+            allChapters.filter { it.scanlator !in excludedScanlators }
+        } else {
+            allChapters
+        }
 
-        // Find downloaded chapters
-        setDownloadedChapters(chapters, queue)
+        // Find downloaded chapters, hidden ones included, as all the downloads can be removed at once
+        setDownloadedChapters(allChapters, queue)
         allChapterScanlators = allChapters.mapNotNull { it.chapter.scanlator }.toSet()
 
         this.chapters = applyChapterFilters(chapters)
@@ -474,26 +486,28 @@ class MangaDetailsPresenter(
      * @param chapters the list of chapter from the database.
      */
     private fun setDownloadedChapters(chapters: List<ChapterItem>, queue: List<Download>) {
+        val downloads = queue.associateBy { it.chapter.id }
         for (chapter in chapters) {
             if (downloadManager.isChapterDownloaded(chapter, manga)) {
                 chapter.status = Download.State.DOWNLOADED
             } else if (queue.isNotEmpty()) {
-                chapter.status = queue.find { it.chapter.id == chapter.id }
-                    ?.status ?: Download.State.default
+                chapter.status = downloads[chapter.id]?.status ?: Download.State.default
             }
         }
     }
 
     /**
      * Converts a chapter from the database to an extended model, allowing to store new fields.
+     *
+     * @param downloads the active ones, by the id of their chapter
      */
-    private fun Chapter.toModel(): ChapterItem {
+    private fun Chapter.toModel(downloads: Map<Long?, Download>): ChapterItem {
         // Create the model object.
         val model = ChapterItem(this, manga)
         model.isLocked = isLockedFromSearch
 
         // Find an active download for this chapter.
-        val download = downloadManager.queueState.value.find { it.chapter.id == id }
+        val download = downloads[id]
 
         if (download != null) {
             // If there's an active download, assign it.
@@ -518,7 +532,7 @@ class MangaDetailsPresenter(
         if (isLockedFromSearch) {
             return chapterList
         }
-        getScrollType(chapterList)
+        lazyScrollType = lazy { getScrollType(chapterList) }
         return chapterSort.getChaptersSorted(chapterList)
     }
 
@@ -537,13 +551,11 @@ class MangaDetailsPresenter(
             }
     }
 
-    private fun getScrollType(chapters: List<ChapterItem>) {
-        scrollType = when {
-            ChapterUtil.hasMultipleVolumes(chapters) -> MULTIPLE_VOLUMES
-            ChapterUtil.hasMultipleSeasons(chapters) -> MULTIPLE_SEASONS
-            ChapterUtil.hasTensOfChapters(chapters) -> TENS_OF_CHAPTERS
-            else -> 0
-        }
+    private fun getScrollType(chapters: List<ChapterItem>) = when {
+        ChapterUtil.hasMultipleVolumes(chapters) -> MULTIPLE_VOLUMES
+        ChapterUtil.hasMultipleSeasons(chapters) -> MULTIPLE_SEASONS
+        ChapterUtil.hasTensOfChapters(chapters) -> TENS_OF_CHAPTERS
+        else -> 0
     }
 
     /**
@@ -710,7 +722,7 @@ class MangaDetailsPresenter(
         presenterScope.launchNonCancellableIO {
             val request =
                 ImageRequest.Builder(preferences.context).data(manga.cover())
-                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .onlySave()
                     .diskCachePolicy(CachePolicy.WRITE_ONLY)
                     .build()
 
@@ -728,7 +740,8 @@ class MangaDetailsPresenter(
             if (manga.shouldDownloadNewChapters(preferences) && manualFetch) {
                 downloadChapters(
                     added.sortedBy { it.chapter_number }
-                        .map { it.toModel() },
+                        // Just found, so none of them is being downloaded yet
+                        .map { it.toModel(downloads = emptyMap()) },
                 )
             }
             view?.view?.context?.let { mangaShortcutManager.updateShortcuts(it) }

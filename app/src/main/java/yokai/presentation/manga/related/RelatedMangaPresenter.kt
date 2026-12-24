@@ -1,10 +1,8 @@
 package yokai.presentation.manga.related
 
 import co.touchlab.kermit.Logger
-import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.SourceManager
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsPresenter.Companion.MAX_RELATED_MANGA
 import eu.kanade.tachiyomi.util.system.e
@@ -15,7 +13,7 @@ import kotlinx.coroutines.flow.collectLatest
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.GetRelatedMangaCache
-import yokai.domain.manga.interactor.InsertManga
+import yokai.domain.manga.interactor.NetworkToLocalManga
 import yokai.domain.manga.interactor.SetRelatedMangaCache
 import yokai.util.isLewd
 
@@ -26,7 +24,7 @@ class RelatedMangaPresenter(
 ) : BaseCoroutinePresenter<RelatedMangaController>() {
 
     private val getManga: GetManga by injectLazy()
-    private val insertManga: InsertManga by injectLazy()
+    private val networkToLocalManga: NetworkToLocalManga by injectLazy()
     private val sourceManager: SourceManager by injectLazy()
     private val getRelatedMangaCache: GetRelatedMangaCache by injectLazy()
     private val setRelatedMangaCache: SetRelatedMangaCache by injectLazy()
@@ -39,9 +37,7 @@ class RelatedMangaPresenter(
             presenterScope.launchIO {
                 // Subscribed (rather than a one-shot fetch) so favorite/library status shown on each
                 // card stays in sync if it changes elsewhere while this screen is open.
-                getManga.subscribeAll().collectLatest { allMangas ->
-                    val byId = allMangas.associateBy { it.id }
-                    val mangas = initialMangaIds.mapNotNull { byId[it] }
+                getManga.subscribeByIds(initialMangaIds).collectLatest { mangas ->
                     withUIContext { view?.setMangas(mangas) }
                 }
             }
@@ -57,7 +53,7 @@ class RelatedMangaPresenter(
         presenterScope.launchIO {
             val cachedIds = getRelatedMangaCache.await(mangaId)
             if (cachedIds != null) {
-                val cached = cachedIds.mapNotNull { getManga.awaitById(it) }
+                val cached = getManga.awaitByIds(cachedIds)
                 withUIContext {
                     view?.setMangas(cached)
                     view?.setNoResultsFound(cached.isEmpty())
@@ -85,7 +81,7 @@ class RelatedMangaPresenter(
                         .take(MAX_RELATED_MANGA - results.size)
                     if (newOnes.isEmpty()) return@getRelatedMangaList
                     newOnes.forEach { seenUrls.add(it.url) }
-                    val converted = newOnes.map { networkToLocalManga(it, currentSource.id) }
+                    val converted = networkToLocalManga.await(newOnes, currentSource.id)
                     results.addAll(converted)
                     withUIContext { view?.setMangas(results.toList()) }
                 }
@@ -106,22 +102,5 @@ class RelatedMangaPresenter(
                 }
             }
         }
-    }
-
-    /**
-     * Returns a manga from the database for the given manga from network, creating a new entry
-     * if it doesn't exist yet. Mirrors MangaDetailsPresenter's version of the same helper.
-     */
-    private suspend fun networkToLocalManga(sManga: SManga, sourceId: Long): Manga {
-        var localManga = getManga.awaitByUrlAndSource(sManga.url, sourceId)
-        if (localManga == null) {
-            val newManga = Manga.create(sManga.url, sManga.title, sourceId)
-            newManga.copyFrom(sManga)
-            newManga.id = insertManga.await(newManga)
-            localManga = newManga
-        } else if (!localManga.favorite) {
-            localManga.title = sManga.title
-        }
-        return localManga
     }
 }

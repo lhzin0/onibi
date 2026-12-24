@@ -46,6 +46,11 @@ class CoverCache(val context: Context) {
     /** Cache directory used for custom cover cache management.*/
     private val customCoverCacheDir = getCacheDir(CUSTOM_COVERS_DIR)
 
+    /** Names of the files in [customCoverCacheDir], so that the disk isn't asked about every cover that gets on the screen */
+    private val customCovers by lazy {
+        ConcurrentHashMap.newKeySet<String>().apply { addAll(customCoverCacheDir.list().orEmpty()) }
+    }
+
     /** Cache directory used for covers not in library management.*/
     private val onlineCoverDirectory = File(context.cacheDir, ONLINE_COVERS_DIR).also { it.mkdirs() }
 
@@ -65,7 +70,7 @@ class CoverCache(val context: Context) {
                 return@mapNotNull DiskUtil.hashKeyForDisk(url)
             }
             null
-        }
+        }.toSet()
         val files = cacheDir.listFiles()?.iterator() ?: return
         while (files.hasNext()) {
             val file = files.next()
@@ -120,6 +125,9 @@ class CoverCache(val context: Context) {
         return File(customCoverCacheDir, DiskUtil.hashKeyForDisk(mangaId.toString()))
     }
 
+    fun hasCustomCover(mangaId: Long?): Boolean =
+        customCovers.isNotEmpty() && DiskUtil.hashKeyForDisk(mangaId.toString()) in customCovers
+
     /**
      * Saves the given stream as the manga's custom cover to cache.
      *
@@ -171,7 +179,8 @@ class CoverCache(val context: Context) {
             bitmap.recycle()
             bitmap = scaledBitmap
         }
-        getCustomCoverFile(manga).outputStream().use {
+        val file = getCustomCoverFile(manga)
+        file.outputStream().use {
             @Suppress("DEPRECATION")
             bitmap.compress(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
@@ -184,6 +193,7 @@ class CoverCache(val context: Context) {
             )
             bitmap.recycle()
         }
+        customCovers.add(file.name)
     }
 
     /**
@@ -215,9 +225,9 @@ class CoverCache(val context: Context) {
      * @return whether the cover was deleted.
      */
     fun deleteCustomCover(manga: Manga): Boolean {
-        val result = getCustomCoverFile(manga).let {
-            it.exists() && it.delete()
-        }
+        val file = getCustomCoverFile(manga)
+        val result = file.exists() && file.delete()
+        customCovers.remove(file.name)
         return result
     }
 

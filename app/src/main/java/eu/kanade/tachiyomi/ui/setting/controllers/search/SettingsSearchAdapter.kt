@@ -5,8 +5,8 @@ import android.os.Parcelable
 import android.util.SparseArray
 import androidx.core.os.BundleCompat
 import androidx.recyclerview.widget.RecyclerView
+import com.bluelinelabs.conductor.Controller
 import eu.davidea.flexibleadapter.FlexibleAdapter
-import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 
 /**
  * Adapter that holds the search cards.
@@ -76,7 +76,7 @@ class SettingsSearchAdapter(val controller: SettingsSearchController) :
     }
 
     interface OnTitleClickListener {
-        fun onTitleClick(ctrl: SettingsLegacyController)
+        fun onTitleClick(ctrl: Controller)
     }
 
     private companion object {

@@ -33,6 +33,7 @@ import eu.kanade.tachiyomi.appwidget.components.UpdatesWidget
 import eu.kanade.tachiyomi.appwidget.util.appWidgetBackgroundRadius
 import eu.kanade.tachiyomi.appwidget.util.calculateRowAndColumnCount
 import eu.kanade.tachiyomi.core.security.SecurityPreferences
+import eu.kanade.tachiyomi.data.database.models.MangaChapterHistory
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 import eu.kanade.tachiyomi.ui.security.CategoryLock
@@ -75,6 +76,7 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
         getRecents: GetRecents = Injekt.get(),
     ): List<Pair<Manga, Long>> {
         val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
+        val titles = HashSet<Long?>()
         return getRecents
             .awaitUpdates(
                 limit = when {
@@ -83,22 +85,21 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
                 },
             )
             .filterNot { it.manga.id in hiddenTitles }
-            .mapNotNull {
-                when {
-                    it.chapter.read || it.chapter.id == null -> RecentsPresenter.getNextChapter(it.manga)
-                    it.history.id == null -> RecentsPresenter.getFirstUpdatedChapter(it.manga, it.chapter)
-                    else -> it.chapter
-                } ?: return@mapNotNull null
-                it
-            }
+            // Each title is shown once, and it takes reading its chapters to know whether there's any left
+            .filter { it.manga.id !in titles && it.hasChapterToRead() && titles.add(it.manga.id) }
             .asSequence()
-            .distinctBy { it.manga.id }
             .sortedByDescending { it.history.last_read }
             // nChapterItems + nAdditionalItems + cReadingItems
             .take((RecentsPresenter.UPDATES_CHAPTER_LIMIT * 2) + RecentsPresenter.UPDATES_READING_LIMIT_LOWER)
             .filter { it.manga.id != null }
             .map { it.manga to it.history.last_read }
             .toList()
+    }
+
+    private suspend fun MangaChapterHistory.hasChapterToRead(): Boolean = when {
+        chapter.read || chapter.id == null -> RecentsPresenter.getNextChapter(manga) != null
+        history.id == null -> RecentsPresenter.getFirstUpdatedChapter(manga, chapter) != null
+        else -> true
     }
 
     fun loadData(list: List<Pair<Manga, Long>>? = null) {

@@ -4,76 +4,82 @@ import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
 import androidx.preference.Preference
-import androidx.preference.PreferenceCategory
 import androidx.preference.PreferenceGroup
 import androidx.preference.PreferenceManager
-import eu.kanade.tachiyomi.ui.setting.SettingsComposeController
-import eu.kanade.tachiyomi.ui.setting.SettingsControllerInterface
+import com.bluelinelabs.conductor.Controller
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAppearanceController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsAppearanceMoreController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsBrowseController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsDataController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsDownloadController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsGeneralController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsLibraryController
 import eu.kanade.tachiyomi.ui.setting.controllers.SettingsReaderController
-import eu.kanade.tachiyomi.ui.setting.controllers.SettingsTrackingController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsReaderControlsController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsReaderPagedController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsReaderStripController
+import eu.kanade.tachiyomi.ui.setting.controllers.SettingsSecurityController
 import eu.kanade.tachiyomi.ui.setting.controllers.legacy.SettingsAdvancedLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.legacy.SettingsDataLegacyController
 import eu.kanade.tachiyomi.ui.setting.controllers.legacy.SettingsSecurityLegacyController
 import eu.kanade.tachiyomi.util.system.isLTR
-import eu.kanade.tachiyomi.util.system.launchNow
-import kotlin.reflect.KClass
-import kotlin.reflect.full.createInstance
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.yield
+import yokai.i18n.MR
+import yokai.util.lang.getString
 
 object SettingsSearchHelper {
-    private var prefSearchResultList: MutableList<SettingsSearchResult> = mutableListOf()
+    private var prefSearchResultList: List<SettingsSearchResult> = emptyList()
 
     /**
      * All subclasses of `SettingsController` should be listed here, in order to have their preferences searchable.
+     * The ones made with Compose can't be read this way, so it's their older versions that are.
      */
-    private val settingControllersList: List<KClass<out SettingsControllerInterface>> = listOf(
-        SettingsAdvancedLegacyController::class,
-        SettingsDataLegacyController::class,
-        // SettingsDataController::class,  // compose
-        SettingsBrowseController::class,
-        SettingsDownloadController::class,
-        SettingsGeneralController::class,
-        SettingsAppearanceController::class,
-        SettingsAppearanceMoreController::class,
-        SettingsSecurityLegacyController::class,
-        // SettingsSecurityController::class,  // compose
-        SettingsLibraryController::class,
-        SettingsReaderController::class,
-        SettingsTrackingController::class,
+    private val pages = listOf(
+        Page(::SettingsGeneralController),
+        Page(::SettingsAppearanceController),
+        Page(::SettingsAppearanceMoreController, parentRes = MR.strings.appearance),
+        Page(::SettingsLibraryController),
+        Page(::SettingsReaderController),
+        Page(::SettingsReaderPagedController, parentRes = MR.strings.reader),
+        Page(::SettingsReaderStripController, parentRes = MR.strings.reader),
+        Page(::SettingsReaderControlsController, parentRes = MR.strings.reader),
+        Page(::SettingsDownloadController),
+        Page(::SettingsBrowseController),
+        Page(::SettingsDataLegacyController, ::SettingsDataController),
+        Page(::SettingsSecurityLegacyController, ::SettingsSecurityController),
+        Page(::SettingsAdvancedLegacyController),
     )
 
     /**
-     * Must be called to populate `prefSearchResultList`
+     * Must be called from the main thread to populate `prefSearchResultList`. It makes every page of settings, so the
+     * screen gets to draw after each one of them.
      */
     @SuppressLint("RestrictedApi")
-    fun initPreferenceSearchResultCollection(context: Context) {
+    suspend fun loadPreferences(context: Context) {
         val preferenceManager = PreferenceManager(context)
-        prefSearchResultList.clear()
-
-        launchNow {
-            settingControllersList.forEach { kClass ->
-                when (val ctrl = kClass.createInstance()) {
-                    is SettingsLegacyController -> {
-                        val settingsPrefScreen =
-                            ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
-                        val prefCount = settingsPrefScreen.preferenceCount
-                        for (i in 0 until prefCount) {
-                            val rootPref = settingsPrefScreen.getPreference(i)
-                            if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
-                            getLegacySettingSearchResult(ctrl, rootPref, "${settingsPrefScreen.title}")
-                        }
-                    }
-
-                    is SettingsComposeController -> {
-                        // TODO: Impossible to achieve, require search to be composable
-                    }
+        prefSearchResultList = buildList {
+            pages.forEach { page ->
+                val ctrl = page.newReadController()
+                val settingsPrefScreen =
+                    ctrl.setupPreferenceScreen(preferenceManager.createPreferenceScreen(context))
+                val title = settingsPrefScreen.title.toString()
+                val breadcrumbs = if (page.parentRes == null) {
+                    title
+                } else {
+                    addLocalizedBreadcrumb(context.getString(page.parentRes), title, ctrl.resources)
                 }
+                val prefCount = settingsPrefScreen.preferenceCount
+                for (i in 0 until prefCount) {
+                    val rootPref = settingsPrefScreen.getPreference(i)
+                    if (rootPref.title == null) continue // no title, not a preference. (note: only info notes appear to not have titles)
+                    addLegacySettingSearchResult(page, ctrl.resources, rootPref, breadcrumbs)
+                }
+                // It's never shown, so nothing else would stop its rows from listening
+                ctrl.viewScope.cancel()
+                yield()
             }
         }
     }
@@ -89,31 +95,26 @@ object SettingsSearchHelper {
     }
 
     /**
-     * Extracts the data needed from a `Preference` to create a `SettingsSearchResult`, and then adds it to `prefSearchResultList`
+     * Extracts the data needed from a `Preference` to create a `SettingsSearchResult`, and then adds it to this list
      * Future enhancement: make bold the text matched by the search query.
      */
-    private fun getLegacySettingSearchResult(
-        ctrl: SettingsLegacyController,
+    private fun MutableList<SettingsSearchResult>.addLegacySettingSearchResult(
+        page: Page,
+        resources: Resources?,
         pref: Preference,
         breadcrumbs: String = "",
     ) {
-        val resources = ctrl.resources
         when {
             pref is PreferenceGroup -> {
-                val breadcrumbsStr = addLocalizedBreadcrumb(breadcrumbs, "${pref.title}", resources)
-
-                for (x in 0 until pref.preferenceCount) {
-                    val subPref = pref.getPreference(x)
-                    getLegacySettingSearchResult(ctrl, subPref, breadcrumbsStr) // recursion
+                val breadcrumbsStr = if (pref.title.isNullOrBlank()) {
+                    breadcrumbs
+                } else {
+                    addLocalizedBreadcrumb(breadcrumbs, "${pref.title}", resources)
                 }
-            }
-
-            pref is PreferenceCategory -> {
-                val breadcrumbsStr = addLocalizedBreadcrumb(breadcrumbs, "${pref.title}", resources)
 
                 for (x in 0 until pref.preferenceCount) {
                     val subPref = pref.getPreference(x)
-                    getLegacySettingSearchResult(ctrl, subPref, breadcrumbsStr) // recursion
+                    addLegacySettingSearchResult(page, resources, subPref, breadcrumbsStr) // recursion
                 }
             }
 
@@ -127,13 +128,13 @@ object SettingsSearchHelper {
                     ""
                 }
 
-                prefSearchResultList.add(
+                add(
                     SettingsSearchResult(
                         key = pref.key,
                         title = title,
                         summary = summary,
                         breadcrumb = breadcrumbs,
-                        searchController = ctrl,
+                        newController = page.newController,
                     ),
                 )
             }
@@ -155,6 +156,17 @@ object SettingsSearchHelper {
         val title: String,
         val summary: String,
         val breadcrumb: String,
-        val searchController: SettingsControllerInterface,
+        val newController: () -> Controller,
+    )
+
+    /**
+     * @param newReadController the page that the options are read from
+     * @param newController the one that opens
+     * @param parentRes page that it's opened from, when not from the main one
+     */
+    private class Page(
+        val newReadController: () -> SettingsLegacyController,
+        val newController: () -> Controller = newReadController,
+        val parentRes: StringResource? = null,
     )
 }

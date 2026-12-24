@@ -18,10 +18,10 @@ import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceFactory
 import eu.kanade.tachiyomi.util.lang.Hash
 import eu.kanade.tachiyomi.util.system.ChildFirstPathClassLoader
-import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.extension.interactor.TrustExtension
 import java.io.File
@@ -59,6 +59,12 @@ internal object ExtensionLoader {
         (if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) PackageManager.GET_SIGNING_CERTIFICATES else 0)
 
     private const val PRIVATE_EXTENSION_EXTENSION = "ext"
+
+    /**
+     * Loads a few at a time, which leaves enough for the app to open meanwhile. These threads are apart from the ones
+     * of [Dispatchers.IO], as all of those could be waiting for the extensions.
+     */
+    val dispatcher = Dispatchers.IO.limitedParallelism(4)
 
     private fun getPrivateExtensionDir(context: Context) = File(context.filesDir, "exts")
 
@@ -157,30 +163,16 @@ internal object ExtensionLoader {
      * Return a list of all the installed extensions initialized concurrently.
      *
      * @param context The application context.
-     */
-    fun loadExtensions(context: Context): List<LoadResult> {
-        val extPkgs = getExtensionsPackages(context)
-        // Load each extension concurrently and wait for completion
-        return runBlocking {
-            val deferred = extPkgs.map {
-                async { loadExtension(context, it) }
-            }
-            deferred.awaitAll()
-        }
-    }
-
-    /**
      * @param alreadyLoaded Extensions loaded by an earlier call. One whose apk is unchanged and which
      * still passes every check is returned as is, so its sources and update status are kept.
      */
-    suspend fun loadExtensionAsync(
+    suspend fun loadExtensions(
         context: Context,
         alreadyLoaded: Map<String, Extension.Installed> = emptyMap(),
     ): List<LoadResult> {
-        val extPkgs = getExtensionsPackages(context)
         // Load each extension concurrently and wait for completion
-        return withIOContext {
-            val deferred = extPkgs.map {
+        return withContext(dispatcher) {
+            val deferred = getExtensionsPackages(context).map {
                 async { loadExtension(context, it, alreadyLoaded[it.packageInfo.packageName]) }
             }
             deferred.awaitAll()

@@ -41,14 +41,6 @@ interface Chapter : SChapter, Serializable {
             chapter_number = -1f
         }
 
-        fun List<Chapter>.copy(): List<Chapter> {
-            return map {
-                ChapterImpl().apply {
-                    copyFrom(it)
-                }
-            }
-        }
-
         fun mapper(
             id: Long,
             mangaId: Long,

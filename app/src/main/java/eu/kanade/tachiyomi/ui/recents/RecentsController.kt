@@ -564,14 +564,13 @@ class RecentsController(bundle: Bundle? = null) :
 
     override fun onDestroy() {
         super.onDestroy()
-        if (isBindingInitialized) {
-            binding.downloadBottomSheet.root.onDestroy()
-        }
         snack?.dismiss()
         snack = null
     }
 
     override fun onDestroyView(view: View) {
+        // It belongs to the view, and another one is made along with the next
+        binding.downloadBottomSheet.root.onDestroy()
         super.onDestroyView(view)
         displaySheet?.dismiss()
         displaySheet = null
@@ -964,7 +963,8 @@ class RecentsController(bundle: Bundle? = null) :
     override fun onChangeStarted(handler: ControllerChangeHandler, type: ControllerChangeType) {
         super.onChangeStarted(handler, type)
         if (type.isEnter) {
-            if (type == ControllerChangeType.POP_ENTER) presenter.onCreate()
+            // The view stays while another screen is over this one, and so does all that the presenter follows
+            if (type == ControllerChangeType.POP_ENTER) refresh()
             binding.downloadBottomSheet.dlBottomSheet.dismiss()
             if (isControllerVisible) {
                 activityBinding?.mainTabs?.let { tabs ->

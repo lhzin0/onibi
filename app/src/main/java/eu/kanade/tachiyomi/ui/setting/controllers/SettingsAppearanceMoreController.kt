@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 import androidx.core.view.doOnNextLayout
 import androidx.core.view.isVisible
 import androidx.preference.PreferenceScreen
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.base.SmallToolbarInterface
 import eu.kanade.tachiyomi.ui.main.MainActivity
@@ -13,6 +14,7 @@ import eu.kanade.tachiyomi.ui.setting.defaultValue
 import eu.kanade.tachiyomi.ui.setting.intListPreference
 import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.system.SideNavMode
 import eu.kanade.tachiyomi.util.system.coverThemeOptions
@@ -37,6 +39,7 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
             titleRes = MR.strings.bars
 
             switchPreference {
+                rowIcon = R.drawable.ic_title_24dp
                 bindTo(preferences.useLargeToolbar())
                 titleRes = MR.strings.expanded_toolbar
 
@@ -62,12 +65,14 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
             }
 
             switchPreference {
+                rowIcon = R.drawable.ic_eye_off_24dp
                 key = Keys.hideBottomNavOnScroll
                 titleRes = MR.strings.hide_bottom_nav
                 defaultValue = true
             }
 
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_view_sidebar_24dp
                 key = Keys.sideNavMode
                 titleRes = MR.strings.use_side_navigation
                 val values = SideNavMode.entries
@@ -82,6 +87,7 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
             }
 
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_align_vertical_center_24dp
                 key = Keys.sideNavIconAlignment
                 titleRes = MR.strings.side_nav_icon_alignment
                 entriesRes = arrayOf(MR.strings.top, MR.strings.center, MR.strings.bottom)
@@ -98,17 +104,20 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
             titleRes = MR.strings.manga_page
 
             switchPreference {
+                rowIcon = R.drawable.ic_view_agenda_24dp
                 bindTo(preferences.groupedChapterCards())
                 titleRes = MR.strings.grouped_chapter_cards
             }
 
             switchPreference {
+                rowIcon = R.drawable.ic_outline_photo_24dp
                 key = Keys.renderDescriptionImages
                 titleRes = MR.strings.render_description_images
                 defaultValue = true
             }
 
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_appearance_outline_24dp
                 key = Keys.coverThemeStyle
                 titleRes = MR.strings.cover_theme_style
                 entriesRes = coverThemeOptions.map { it.labelRes() }.toTypedArray()
@@ -124,6 +133,7 @@ class SettingsAppearanceMoreController : SettingsLegacyController(), SmallToolba
             titleRes = MR.strings.colors
 
             switchPreference {
+                rowIcon = R.drawable.ic_drop_24dp
                 key = Keys.tintedControls
                 titleRes = MR.strings.tinted_controls
                 defaultValue = false

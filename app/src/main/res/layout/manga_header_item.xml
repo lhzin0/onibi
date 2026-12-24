@@ -287,94 +287,103 @@
         app:layout_constraintTop_toBottomOf="@id/sub_button_scroll"
         tools:text="About this manga" />
 
-    <TextView
-        android:id="@+id/manga_summary"
-        style="?textAppearanceBodySecondary"
-        android:textColor="@color/details_secondary_text"
-        android:layout_width="match_parent"
+    <eu.kanade.tachiyomi.widget.RevealLayout
+        android:id="@+id/description_layout"
+        android:layout_width="0dp"
         android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
         android:layout_marginTop="4dp"
-        android:layout_marginEnd="16dp"
-        android:clickable="true"
-        android:ellipsize="end"
-        android:focusable="true"
-        android:maxLines="3"
         app:layout_constraintEnd_toEndOf="parent"
         app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/manga_summary_label"
-        tools:maxLines="10"
-        tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum." />
+        app:layout_constraintTop_toBottomOf="@id/manga_summary_label">
 
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/more_button"
-        style="@style/Theme.Widget.Button.TextButton"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        android:layout_marginEnd="12dp"
-        android:drawableEnd="@drawable/ic_expand_more_24dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minWidth="0dp"
-        android:minHeight="40dp"
-        android:paddingStart="0dp"
-        android:paddingEnd="0dp"
-        android:text="@string/more"
-        android:textAlignment="viewEnd"
-        app:drawableTint="?colorSecondary"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/manga_summary"
-        app:rippleColor="@null" />
+        <TextView
+            android:id="@+id/manga_summary"
+            style="?textAppearanceBodySecondary"
+            android:textColor="@color/details_secondary_text"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="16dp"
+            android:clickable="true"
+            android:ellipsize="end"
+            android:focusable="true"
+            android:maxLines="3"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toTopOf="parent"
+            tools:maxLines="10"
+            tools:text="Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod tempor incididunt ut labore et dolore magna aliqua. Ut enim ad minim veniam, quis nostrud exercitation ullamco laboris nisi ut aliquip ex ea commodo consequat. Duis aute irure dolor in reprehenderit in voluptate velit esse cillum dolore eu fugiat nulla pariatur. Excepteur sint occaecat cupidatat non proident, sunt in culpa qui officia deserunt mollit anim id est laborum." />
 
-    <androidx.constraintlayout.widget.Group
-        android:id="@+id/more_button_group"
-        android:layout_width="wrap_content"
-        android:layout_height="wrap_content"
-        app:constraint_referenced_ids="more_button" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/more_button"
+            style="@style/Theme.Widget.Button.TextButton"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginEnd="12dp"
+            android:drawableEnd="@drawable/ic_expand_more_24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minWidth="0dp"
+            android:minHeight="40dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            android:text="@string/more"
+            android:textAlignment="viewEnd"
+            app:drawableTint="?colorSecondary"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/manga_summary"
+            app:rippleColor="@null" />
+
+        <androidx.constraintlayout.widget.Group
+            android:id="@+id/more_button_group"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            app:constraint_referenced_ids="more_button" />
+
+        <com.google.android.material.chip.ChipGroup
+            android:id="@+id/manga_genres_tags"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginTop="8dp"
+            app:chipSpacingVertical="-12dp"
+            android:layout_marginEnd="16dp"
+            android:visibility="gone"
+            app:layout_constrainedHeight="true"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/manga_summary"
+            tools:layout_height="100dp" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/less_button"
+            style="@style/Theme.Widget.Button.TextButton"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_marginStart="16dp"
+            android:layout_marginEnd="12dp"
+            android:text="@string/less"
+            android:textAlignment="textEnd"
+            android:drawableEnd="@drawable/ic_expand_less_24dp"
+            android:insetTop="0dp"
+            android:insetBottom="0dp"
+            android:minHeight="40dp"
+            android:paddingStart="0dp"
+            android:paddingEnd="0dp"
+            app:drawableTint="?colorSecondary"
+            android:visibility="gone"
+            app:layout_constraintEnd_toEndOf="parent"
+            app:layout_constraintStart_toStartOf="parent"
+            app:layout_constraintTop_toBottomOf="@id/manga_genres_tags"
+            app:rippleColor="@null"
+            tools:visibility="visible" />
+    </eu.kanade.tachiyomi.widget.RevealLayout>
 
     <androidx.constraintlayout.widget.Group
         android:id="@+id/sub_item_group"
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
-        app:constraint_referenced_ids="manga_summary,manga_summary_label,sub_button_scroll" />
-
-    <com.google.android.material.chip.ChipGroup
-        android:id="@+id/manga_genres_tags"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginTop="8dp"
-        app:chipSpacingVertical="-12dp"
-        android:layout_marginEnd="16dp"
-        android:visibility="gone"
-        app:layout_constrainedHeight="true"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/manga_summary"
-        tools:layout_height="100dp" />
-
-    <com.google.android.material.button.MaterialButton
-        android:id="@+id/less_button"
-        style="@style/Theme.Widget.Button.TextButton"
-        android:layout_width="0dp"
-        android:layout_height="wrap_content"
-        android:layout_marginStart="16dp"
-        android:layout_marginEnd="12dp"
-        android:text="@string/less"
-        android:textAlignment="textEnd"
-        android:drawableEnd="@drawable/ic_expand_less_24dp"
-        android:insetTop="0dp"
-        android:insetBottom="0dp"
-        android:minHeight="40dp"
-        android:paddingStart="0dp"
-        android:paddingEnd="0dp"
-        app:drawableTint="?colorSecondary"
-        android:visibility="gone"
-        app:layout_constraintEnd_toEndOf="parent"
-        app:layout_constraintStart_toStartOf="parent"
-        app:layout_constraintTop_toBottomOf="@id/manga_genres_tags"
-        app:rippleColor="@null"
-        tools:visibility="visible" />
+        app:constraint_referenced_ids="description_layout,manga_summary_label,sub_button_scroll" />
 
     <!-- The buttons and the synopsis are gone while searching the chapters -->
     <androidx.constraintlayout.widget.Barrier
@@ -383,7 +392,7 @@
         android:layout_height="wrap_content"
         app:barrierAllowsGoneWidgets="false"
         app:barrierDirection="bottom"
-        app:constraint_referenced_ids="cover_card,manga_source,sub_button_scroll,manga_summary,manga_genres_tags,more_button,less_button" />
+        app:constraint_referenced_ids="cover_card,manga_source,sub_button_scroll,description_layout" />
 
     <LinearLayout
         android:id="@+id/notes_section"
@@ -507,14 +516,11 @@
         app:layout_constraintStart_toStartOf="parent"
         app:layout_constraintTop_toBottomOf="@id/related_title_wrapper">
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
+        <eu.kanade.tachiyomi.widget.LoadingRing
             android:id="@+id/related_progress"
-            android:indeterminate="true"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:layout_gravity="center"
-            app:indicatorSize="16dp"
-            app:trackThickness="3dp" />
+            android:layout_width="20dp"
+            android:layout_height="20dp"
+            android:layout_gravity="center" />
 
         <androidx.recyclerview.widget.RecyclerView
             android:id="@+id/related_recycler"

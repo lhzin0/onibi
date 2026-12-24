@@ -11,7 +11,6 @@ import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.ui.migration.BaseMigrationPresenter
 import eu.kanade.tachiyomi.util.system.LocaleHelper
 import eu.kanade.tachiyomi.util.system.withUIContext
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.flow.collectLatest
@@ -19,7 +18,6 @@ import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.extension.repo.interactor.GetExtensionRepo
@@ -53,16 +51,11 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
 
         presenterScope.launch {
             val extensionJob = async {
+                // What's known so far is enough to look at while the new list comes
+                if (extensionManager.installedExtensionsFlow.value.isNotEmpty()) rebuildExtensions(updateController = false)
                 extensionManager.findAvailableExtensions()
-                loadRepoNames()
-                extensions = toItems(
-                    Triple(
-                        extensionManager.installedExtensionsFlow.value,
-                        extensionManager.untrustedExtensionsFlow.value,
-                        extensionManager.availableExtensionsFlow.value,
-                    ),
-                )
-                withContext(Dispatchers.Main) { view?.setExtensions(extensions, false) }
+                firstLoad = true
+                rebuildExtensions(updateController = false)
             }
             val migrationJob = async { firstTimeMigration() }
             listOf(migrationJob, extensionJob).awaitAll()
@@ -124,7 +117,7 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
         repoNames = getExtensionRepo.getAll().associate { it.baseUrl to (it.shortName ?: it.name) }
     }
 
-    private suspend fun rebuildExtensions() {
+    private suspend fun rebuildExtensions(updateController: Boolean = true) {
         loadRepoNames()
         extensions = toItems(
             Triple(
@@ -133,21 +126,11 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
                 extensionManager.availableExtensionsFlow.value,
             ),
         )
-        withUIContext { view?.setExtensions(extensions) }
+        withUIContext { view?.setExtensions(extensions, updateController) }
     }
 
     fun refreshExtensions() {
-        presenterScope.launch {
-            loadRepoNames()
-            extensions = toItems(
-                Triple(
-                    extensionManager.installedExtensionsFlow.value,
-                    extensionManager.untrustedExtensionsFlow.value,
-                    extensionManager.availableExtensionsFlow.value,
-                ),
-            )
-            withContext(Dispatchers.Main) { view?.setExtensions(extensions, false) }
-        }
+        presenterScope.launch { rebuildExtensions(updateController = false) }
     }
 
     @Synchronized
@@ -171,6 +154,16 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
 
         val updatesSorted = installed.filter { it.hasUpdate }.sortedBy { it.name }
         val sortOrder = InstalledExtensionsOrder.fromPreference(preferences)
+        // Asked to the system once for each extension, instead of on every comparison
+        val dates = when (sortOrder) {
+            InstalledExtensionsOrder.RecentlyUpdated ->
+                installed.associate { it.pkgName to ExtensionLoader.extensionUpdateDate(context, it) }
+
+            InstalledExtensionsOrder.RecentlyInstalled ->
+                installed.associate { it.pkgName to ExtensionLoader.extensionInstallDate(context, it) }
+
+            else -> emptyMap()
+        }
         val installedSorted = installed
             .filter { !it.hasUpdate }
             .sortedWith(
@@ -180,13 +173,9 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
                         when (sortOrder) {
                             InstalledExtensionsOrder.Name -> it.name
 
-                            InstalledExtensionsOrder.RecentlyUpdated ->
-                                Long.MAX_VALUE -
-                                    ExtensionLoader.extensionUpdateDate(context, it)
-
-                            InstalledExtensionsOrder.RecentlyInstalled ->
-                                Long.MAX_VALUE -
-                                    ExtensionLoader.extensionInstallDate(context, it)
+                            InstalledExtensionsOrder.RecentlyUpdated,
+                            InstalledExtensionsOrder.RecentlyInstalled,
+                            -> Long.MAX_VALUE - dates.getValue(it.pkgName)
 
                             InstalledExtensionsOrder.Language -> it.lang
                         }
@@ -195,11 +184,11 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
                 ),
             )
         val untrustedSorted = untrusted.sortedBy { it.name }
+        val knownPackages = (installed + untrusted).mapTo(HashSet()) { it.pkgName }
         val availableSorted = available
             // Filter out already installed extensions, disabled languages and disallowed content warnings
             .filter { avail ->
-                installed.none { it.pkgName == avail.pkgName } &&
-                    untrusted.none { it.pkgName == avail.pkgName } &&
+                avail.pkgName !in knownPackages &&
                     (avail.lang in activeLangs) &&
                     avail.contentWarning.name in enabledContentWarnings
             }
@@ -238,8 +227,11 @@ class ExtensionBottomPresenter : BaseMigrationPresenter<ExtensionBottomSheet>() 
             }
         }
         if (availableSorted.isNotEmpty()) {
+            // There are hundreds of extensions in just a few languages
+            val langNames = availableSorted.mapTo(HashSet()) { it.lang }
+                .associateWith { LocaleHelper.getSourceDisplayName(it, context) }
             val availableGroupedByLang = availableSorted
-                .groupBy { LocaleHelper.getSourceDisplayName(it.lang, context) }
+                .groupBy { langNames.getValue(it.lang) }
                 .toSortedMap()
 
             availableGroupedByLang

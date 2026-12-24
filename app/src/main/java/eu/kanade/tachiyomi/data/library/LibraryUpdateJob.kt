@@ -21,6 +21,7 @@ import coil3.imageLoader
 import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.data.cache.CoverCache
+import eu.kanade.tachiyomi.data.coil.onlySave
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
@@ -366,10 +367,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             if (thumbnailUrl != manga.manga.thumbnail_url) {
                 // load new covers in background
                 ImageRequest.Builder(context).data(manga.manga.cover())
-                    .memoryCachePolicy(CachePolicy.DISABLED).build()
+                    .onlySave().build()
             } else {
                 ImageRequest.Builder(context).data(manga.manga.cover())
-                    .memoryCachePolicy(CachePolicy.DISABLED)
+                    .onlySave()
                     .diskCachePolicy(CachePolicy.WRITE_ONLY)
                     .build()
             }

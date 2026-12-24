@@ -35,8 +35,8 @@ import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.data.DatabaseHandler
 import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.history.interactor.GetHistory
+import yokai.domain.history.models.TitleReading
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
@@ -53,7 +53,6 @@ class StatsDetailsPresenter(
 ) : BaseCoroutinePresenter<StatsDetailsController>() {
     private val handler: DatabaseHandler by injectLazy()
     private val getCategories: GetCategories by injectLazy()
-    private val getChapter: GetChapter by injectLazy()
     private val getLibraryManga: GetLibraryManga by injectLazy()
     private val getTrack: GetTrack by injectLazy()
     private val getHistory: GetHistory by injectLazy()
@@ -89,6 +88,10 @@ class StatsDetailsPresenter(
         add(Calendar.WEEK_OF_YEAR, 1)
     }
     private var daysRange = getDaysRange()
+
+    // Read once for each statistic, instead of once for each title of each of its groups
+    private var tracksByManga = emptyMap<Long, List<Track>>()
+    private var readingByManga = emptyMap<Long, TitleReading>()
 
     // Also from the database
     private var periodHistory = lazy { getMangaHistoryGroupedByDay() }
@@ -135,6 +138,10 @@ class StatsDetailsPresenter(
         }
 
         presenterScope.launchIO {
+            if (selectedStat != Stats.READ_DURATION) {
+                tracksByManga = getTrack.awaitAllByManga()
+                readingByManga = getHistory.awaitReadingByManga()
+            }
             when (selectedStat) {
                 Stats.SERIES_TYPE -> setupSeriesType()
                 Stats.STATUS -> setupStatus()
@@ -153,7 +160,7 @@ class StatsDetailsPresenter(
         }
     }
 
-    private suspend fun setupSeriesType() {
+    private fun setupSeriesType() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.manga.seriesType() }
 
@@ -173,7 +180,7 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupStatus() {
+    private fun setupStatus() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.manga.status }
 
@@ -193,7 +200,7 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupScores() {
+    private fun setupScores() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.getMeanScoreToInt() }
         val scoreMap = StatsHelper.SCORE_COLOR_MAP.plus(null to pieColorList[1])
@@ -215,7 +222,7 @@ class StatsDetailsPresenter(
         }
     }
 
-    private suspend fun setupLanguages() {
+    private fun setupLanguages() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.getLanguage() }
 
@@ -235,7 +242,7 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupLength() {
+    private fun setupLength() {
         currentStats = ArrayList()
         var mangaFiltered = mangasDistinct.filterByChip()
         StatsHelper.STATS_LENGTH.forEach { range ->
@@ -262,7 +269,7 @@ class StatsDetailsPresenter(
         }
     }
 
-    private suspend fun setupTrackers() {
+    private fun setupTrackers() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip()
             .map { it to getTracks(it.manga).ifEmpty { listOf(null) } }
@@ -292,7 +299,7 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupSources() {
+    private fun setupSources() {
         currentStats = ArrayList()
         val libraryFormat = mangasDistinct.filterByChip().groupBy { it.manga.source }
 
@@ -315,7 +322,7 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupCategories() {
+    private fun setupCategories() {
         currentStats = ArrayList()
         val libraryFormat = libraryMangas.filterByChip().groupBy { it.category }
         val categories = getCategories()
@@ -338,17 +345,17 @@ class StatsDetailsPresenter(
         sortCurrentStats()
     }
 
-    private suspend fun setupTags() {
+    private fun setupTags() {
         currentStats = ArrayList()
-        val mangaFiltered = mangasDistinct.filterByChip()
-        val tags = mangaFiltered.flatMap { it.manga.getTags() }.distinctBy { it.uppercase() }
-        val libraryFormat = tags.map { tag ->
-            tag to mangaFiltered.filter {
-                it.manga.getTags().any { mangaTag -> mangaTag.equals(tag, true) }
+        // The same tag may be written in more than one way, and the first one is what is shown
+        val libraryFormat = LinkedHashMap<String, Pair<String, MutableList<LibraryManga>>>()
+        mangasDistinct.filterByChip().forEach { manga ->
+            manga.manga.getTags().distinctBy { it.uppercase() }.forEach { tag ->
+                libraryFormat.getOrPut(tag.uppercase()) { tag to mutableListOf() }.second.add(manga)
             }
         }
 
-        libraryFormat.forEach { (tag, mangaList) ->
+        libraryFormat.values.forEach { (tag, mangaList) ->
             currentStats?.add(
                 StatsData(
                     color = pieColorList[1],
@@ -365,9 +372,9 @@ class StatsDetailsPresenter(
         currentStats = currentStats?.take(100)?.let { ArrayList(it) }
     }
 
-    private suspend fun setupStartYear() {
+    private fun setupStartYear() {
         currentStats = ArrayList()
-        val libraryFormat = mangasDistinct.filterByChip().groupBy { it.getStartYear() }
+        val libraryFormat = mangasDistinct.filterByChip().groupBy { readingByManga[it.manga.id]?.startYear }
 
         libraryFormat.forEach { (year, mangaList) ->
             currentStats?.add(
@@ -385,7 +392,7 @@ class StatsDetailsPresenter(
         }
     }
 
-    private suspend fun setupReadDuration(day: Calendar? = null) {
+    private fun setupReadDuration(day: Calendar? = null) {
         currentStats = ArrayList()
 
         historyByDayAndManga = history.mapValues { h ->
@@ -522,7 +529,7 @@ class StatsDetailsPresenter(
     /**
      * Get mean score rounded to two decimal of a list of manga
      */
-    private suspend fun List<LibraryManga>.getMeanScoreRounded(): Double? {
+    private fun List<LibraryManga>.getMeanScoreRounded(): Double? {
         val mangaTracks = this.map { it to getTracks(it.manga) }
         val scoresList = mangaTracks.filter { it.second.isNotEmpty() }
             .mapNotNull { it.second.getMeanScoreByTracker() }
@@ -532,7 +539,7 @@ class StatsDetailsPresenter(
     /**
      * Get mean score rounded to int of a single manga
      */
-    private suspend fun LibraryManga.getMeanScoreToInt(): Int? {
+    private fun LibraryManga.getMeanScoreToInt(): Int? {
         val mangaTracks = getTracks(this.manga)
         val scoresList = mangaTracks.filter { it.score > 0 }
             .mapNotNull { it.get10PointScore() }
@@ -556,16 +563,6 @@ class StatsDetailsPresenter(
         return service?.get10PointScore(this.score)
     }
 
-    private suspend fun LibraryManga.getStartYear(): Int? {
-        if (getChapter.awaitAll(manga.id!!, false).any { it.read }) {
-            val chapters = getHistory.awaitAllByMangaId(manga.id!!).filter { it.last_read > 0 }
-            val date = chapters.minOfOrNull { it.last_read } ?: return null
-            val cal = Calendar.getInstance().apply { timeInMillis = date }
-            return if (date <= 0L) null else cal.get(Calendar.YEAR)
-        }
-        return null
-    }
-
     fun getStatsArray(): Array<String> {
         return Stats.entries.map { context.getString(it.resourceId) }.toTypedArray()
     }
@@ -579,9 +576,7 @@ class StatsDetailsPresenter(
         return StatsSort.entries.sorted().map { context.getString(it.resourceId) }.toTypedArray()
     }
 
-    suspend fun getTracks(manga: Manga): MutableList<Track> {
-        return getTrack.awaitAllByMangaId(manga.id).toMutableList()
-    }
+    private fun getTracks(manga: Manga): List<Track> = tracksByManga[manga.id].orEmpty()
 
     fun updateLibrary() {
         presenterScope.launch { library = getLibrary().let { lazyOf(it to it.distinct()) } }
@@ -595,8 +590,8 @@ class StatsDetailsPresenter(
         return runBlocking { getCategories.await() }.toMutableList()
     }
 
-    private suspend fun List<LibraryManga>.getReadDuration(): Long {
-        return sumOf { manga -> getHistory.awaitAllByMangaId(manga.manga.id!!).sumOf { it.time_read } }
+    private fun List<LibraryManga>.getReadDuration(): Long {
+        return sumOf { manga -> readingByManga[manga.manga.id]?.timeRead ?: 0L }
     }
 
     /**
@@ -608,18 +603,21 @@ class StatsDetailsPresenter(
                 historyQueries.getPerPeriod(startDate.timeInMillis, endDate.timeInMillis, MangaChapterHistory::mapper)
             }
         }
-        val calendar = Calendar.getInstance().apply {
-            timeInMillis = startDate.timeInMillis
+        val calendar = Calendar.getInstance()
+        val historyByDay = history.groupBy {
+            calendar.timeInMillis = it.history.last_read
+            calendar.day
         }
 
+        calendar.timeInMillis = startDate.timeInMillis
         return (0 until daysRange).associate { _ ->
-            Calendar.getInstance().apply { timeInMillis = calendar.timeInMillis } to history.filter {
-                val calH = Calendar.getInstance().apply { timeInMillis = it.history.last_read }
-                calH.get(Calendar.DAY_OF_YEAR) == calendar.get(Calendar.DAY_OF_YEAR) &&
-                    calH.get(Calendar.YEAR) == calendar.get(Calendar.YEAR)
-            }.also { calendar.add(Calendar.DAY_OF_WEEK, 1) }
+            val day = calendar.clone() as Calendar
+            calendar.add(Calendar.DAY_OF_WEEK, 1)
+            day to historyByDay[day.day].orEmpty()
         }
     }
+
+    private val Calendar.day get() = get(Calendar.YEAR) to get(Calendar.DAY_OF_YEAR)
 
     fun getCalendarShortDay(calendar: Calendar): String {
         return if (history.size > 14) {

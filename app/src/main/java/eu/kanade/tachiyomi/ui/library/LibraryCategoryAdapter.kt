@@ -14,9 +14,6 @@ import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.withDefContext
 import kotlinx.coroutines.runBlocking
 import uy.kohesive.injekt.injectLazy
-import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -165,7 +162,10 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
             }
             updateDataSet(mangas)
         } else {
-            val filteredManga = withDefContext { mangas.filter { it.filter(s) } }
+            val allManga = mangas
+            val filteredManga = withDefContext { allManga.filter { it.filter(s) } }
+            // Whatever changed the search or the list in the meantime shows its own results
+            if (s != searchQuery || allManga !== mangas) return
             if (filteredManga.isEmpty() && controller?.presenter?.showAllCategories == false) {
                 val catId = (mangas.firstOrNull() as? LibraryMangaItem)?.let { it.header?.catId ?: it.manga.category }
                 val blankItem = catId?.let { controller.presenter.blankItem(it) }
@@ -191,10 +191,6 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
     }
 
     override fun onCreateBubbleText(position: Int): String {
-        val preferences: PreferencesHelper by injectLazy()
-        val getCategories: GetCategories by injectLazy()
-        val getChapter: GetChapter by injectLazy()
-        val getHistory: GetHistory by injectLazy()
         val context = recyclerView.context
         if (position == itemCount - 1) return context.getString(MR.strings.bottom)
         return when (val item: IFlexible<*>? = getItem(position)) {
@@ -212,11 +208,8 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                     when (getSort(position)) {
                         LibrarySort.DragAndDrop -> {
                             if (item.header.category.isDynamic && item.manga.manga.id != null) {
-                                // FIXME: Don't do blocking
-                                val category = runBlocking {
-                                    getCategories.awaitByMangaId(item.manga.manga.id!!)
-                                }.firstOrNull()?.name
-                                category ?: context.getString(MR.strings.default_value)
+                                controller?.presenter?.getCategoryName(item.manga.category)
+                                    ?: context.getString(MR.strings.default_value)
                             } else {
                                 val title = item.manga.manga.title
                                 if (preferences.removeArticles().get()) {
@@ -228,19 +221,11 @@ class LibraryCategoryAdapter(val controller: LibraryController?) :
                         }
 
                         LibrarySort.DateFetched -> {
-                            val id = item.manga.manga.id ?: return ""
-                            // FIXME: Don't do blocking
-                            val history = runBlocking { getChapter.awaitAll(id, false) }
-                            val last = history.maxOfOrNull { it.date_fetch }
-                            context.timeSpanFromNow(MR.strings.fetched_, last ?: 0)
+                            context.timeSpanFromNow(MR.strings.fetched_, item.manga.lastFetch)
                         }
 
                         LibrarySort.LastRead -> {
-                            val id = item.manga.manga.id ?: return ""
-                            // FIXME: Don't do blocking
-                            val history = runBlocking { getHistory.awaitAllByMangaId(id) }
-                            val last = history.maxOfOrNull { it.last_read }
-                            context.timeSpanFromNow(MR.strings.read_, last ?: 0)
+                            context.timeSpanFromNow(MR.strings.read_, item.manga.lastRead)
                         }
 
                         LibrarySort.Unread -> {

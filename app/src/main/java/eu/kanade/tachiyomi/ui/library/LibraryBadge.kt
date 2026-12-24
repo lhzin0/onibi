@@ -13,6 +13,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.UnreadDownloadBadgeBinding
 import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.flagOf
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.makeShapeCorners
 import yokai.i18n.MR
@@ -22,6 +23,17 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
     MaterialCardView(context, attrs) {
 
     private lateinit var binding: UnreadDownloadBadgeBinding
+
+    private var shown: Content? = null
+    private var hasContent = false
+
+    private data class Content(
+        val unread: Int,
+        val downloads: Int,
+        val showTotalChapters: Boolean,
+        val lang: String?,
+        val changeShape: Boolean,
+    )
 
     override fun onFinishInflate() {
         super.onFinishInflate()
@@ -37,6 +49,15 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
         lang: String?,
         changeShape: Boolean,
     ) {
+        // Set again for each cover that shows up while scrolling, and many of them have the same to say
+        val content = Content(unread, downloads, showTotalChapters, lang, changeShape)
+        if (content == shown) {
+            // The rows without a title hide the whole badge
+            isVisible = hasContent
+            return
+        }
+        shown = content
+
         // Update the unread count and its visibility.
 
         val unreadBadgeBackground = if (showTotalChapters) {
@@ -81,21 +102,7 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
         with(binding.langImage) {
             isVisible = !lang.isNullOrBlank()
             if (!lang.isNullOrBlank()) {
-                val flagId = resources.getIdentifier(
-                    "ic_flag_${lang.replace("-", "_")}",
-                    "drawable",
-                    context.packageName,
-                ).takeIf { it != 0 } ?: (
-                    if (lang.contains("-")) {
-                        resources.getIdentifier(
-                            "ic_flag_${lang.split("-").first()}",
-                            "drawable",
-                            context.packageName,
-                        ).takeIf { it != 0 }
-                    } else {
-                        null
-                    }
-                    )
+                val flagId = context.flagOf(lang)
                 if (flagId != null) {
                     setImageResource(flagId)
                 } else {
@@ -139,7 +146,8 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
         }
 
         // Show the badge card if unread or downloads exists
-        isVisible = visibleChildren.isNotEmpty()
+        hasContent = visibleChildren.isNotEmpty()
+        isVisible = hasContent
 
         // Show the angles divider if both unread and downloads exists
         binding.unreadAngle.isVisible =
@@ -169,6 +177,7 @@ class LibraryBadge @JvmOverloads constructor(context: Context, attrs: AttributeS
     }
 
     fun setInLibrary(inLibrary: Boolean) {
+        shown = null
         this.isVisible = inLibrary
         binding.unreadAngle.isVisible = false
         binding.unreadText.updatePaddingRelative(start = 5.dpToPx)

@@ -15,7 +15,7 @@ import eu.kanade.tachiyomi.util.system.dpToPx
 class RelatedMangaCardItem(val manga: Manga) : AbstractFlexibleItem<RelatedMangaCardHolder>() {
 
     override fun getLayoutRes(): Int {
-        return R.layout.related_manga_card_item
+        return R.layout.manga_compose_grid_item
     }
 
     override fun createViewHolder(view: View, adapter: FlexibleAdapter<IFlexible<RecyclerView.ViewHolder>>): RelatedMangaCardHolder {

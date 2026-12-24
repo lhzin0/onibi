@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.source
 
 import android.app.Application
 import android.content.Context
-import androidx.core.net.toFile
 import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.helpUrl
@@ -41,7 +40,6 @@ import yokai.domain.storage.StorageManager
 import yokai.i18n.MR
 import yokai.util.fillMetadata
 import yokai.util.lang.getString
-import java.io.FileInputStream
 import java.io.InputStream
 import java.nio.charset.StandardCharsets
 import java.time.DateTimeException
@@ -75,8 +73,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
                 val localDetails = getMangaDirs(context, manga.url)
                     .mapNotNull { dir ->
                         dir.listFiles().orEmpty()
-                            .filter { !it.isDirectory }
-                            .firstOrNull { it.name == COMIC_INFO_FILE }
+                            .firstOrNull { it.name == COMIC_INFO_FILE && !it.isDirectory }
                     }
                     .firstOrNull()
 
@@ -154,8 +151,9 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
          * Returns valid cover file inside [parent] directory.
          */
         private fun getCoverFile(parent: UniFile?): UniFile? {
+            // The names come along with the list, but what each one is has to be asked to the system
             return parent?.listFiles()
-                ?.filter { it.isFile && it.nameWithoutExtension.equals("cover", ignoreCase = true) }
+                ?.filter { it.nameWithoutExtension.equals("cover", ignoreCase = true) && it.isFile }
                 ?.firstOrNull { ImageUtil.isImage(it.name) { it.openInputStream() } }
         }
 
@@ -201,7 +199,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         var mangaDirs = getBaseDirectories(context).asSequence()
             .mapNotNull { it?.listFiles()?.toList() }
             .flatten()
-            .filter { it.isDirectory && !it.name.orEmpty().startsWith('.') }
+            .filter { !it.name.orEmpty().startsWith('.') && it.isDirectory }
             .distinctBy { it.name }
             .filter {
                 if (time == 0L && query.isBlank()) {
@@ -239,10 +237,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
                     url = mangaDir.name.orEmpty()
 
                     // Try to find the cover
-                    val cover = getCoverFile(mangaDir)
-                    if (cover != null && cover.exists()) {
-                        thumbnail_url = cover.uri.toString()
-                    }
+                    getCoverFile(mangaDir)?.let { thumbnail_url = it.uri.toString() }
                 }
             }
         }.toList().awaitAll()
@@ -273,9 +268,9 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
 
             // Scan all dirs for metadata files
             val metadataFiles = mangaDirs.map { dir ->
-                val files = dir.listFiles().orEmpty().filter { !it.isDirectory }
-                val info = files.firstOrNull { it.name.orEmpty() == COMIC_INFO_FILE }
-                val json = files.firstOrNull { it.extension.orEmpty().equals("json", true) }
+                val files = dir.listFiles().orEmpty()
+                val info = files.firstOrNull { it.name.orEmpty() == COMIC_INFO_FILE && !it.isDirectory }
+                val json = files.firstOrNull { it.extension.orEmpty().equals("json", true) && !it.isDirectory }
                 Pair(info, json)
             }
 
@@ -373,26 +368,25 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
 
         // 1. Gather files from ALL directories
         // 2. Distinct by name to merge duplicates (prioritizing based on directory order in base dirs)
-        val validFiles = dirs.asSequence()
+        val formats = dirs.asSequence()
             .flatMap { it.listFiles().orEmpty().asSequence() }
-            .filter {
-                it.isDirectory || isSupportedArchive(it.extension.orEmpty()) || it.extension.equals("epub", true)
-            }
-            .distinctBy { it.name }
+            .mapNotNull(::getFormatOrNull)
+            .distinctBy { it.file.name }
             .toList()
 
-        val chapters = validFiles
-            .map { chapterFile ->
+        val chapters = formats
+            .map { format ->
+                val chapterFile = format.file
                 SChapter.create().apply {
                     url = "${manga.url}/${chapterFile.name}"
-                    name = if (chapterFile.isDirectory) {
+                    name = if (format is Format.Directory) {
                         chapterFile.name.orEmpty()
                     } else {
                         chapterFile.nameWithoutExtension.orEmpty()
                     }
                     date_upload = chapterFile.lastModified()
 
-                    val success = updateMetadata(this, manga, chapterFile)
+                    val success = updateMetadata(this, manga, format)
                     if (!success) {
                         chapter_number =
                             ChapterRecognition.parseChapterNumber(this.name, manga.title, this.chapter_number)
@@ -441,13 +435,14 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         return getFormat(chapFile)
     }
 
-    private fun getFormat(file: UniFile) = with(file) {
-        when {
-            isDirectory -> Format.Directory(this)
-            isSupportedArchive(extension) -> Format.Archive(this)
-            extension.equals("epub", true) -> Format.Epub(this)
-            else -> throw Exception(context.getString(MR.strings.local_invalid_format))
-        }
+    private fun getFormat(file: UniFile) =
+        getFormatOrNull(file) ?: throw Exception(context.getString(MR.strings.local_invalid_format))
+
+    private fun getFormatOrNull(file: UniFile): Format? = when {
+        file.isDirectory -> Format.Directory(file)
+        isSupportedArchive(file.extension) -> Format.Archive(file)
+        file.extension.equals("epub", true) -> Format.Epub(file)
+        else -> null
     }
 
     private fun updateCover(chapter: SChapter, manga: SManga): UniFile? {
@@ -458,7 +453,7 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
                         ?.sortedWith { f1, f2 ->
                             f1.name.orEmpty().compareToCaseInsensitiveNaturalOrder(f2.name.orEmpty())
                         }
-                        ?.find { !it.isDirectory && ImageUtil.isImage(it.name) { FileInputStream(it.uri.toFile()) } }
+                        ?.find { !it.isDirectory && ImageUtil.isImage(it.name) { it.openInputStream() } }
 
                     entry?.let { updateCover(manga, it.openInputStream(), context) }
                 }
@@ -489,9 +484,9 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
         }
     }
 
-    private fun updateMetadata(chapter: SChapter, manga: SManga, chapterFile: UniFile? = null): Boolean {
+    private fun updateMetadata(chapter: SChapter, manga: SManga, format: Format): Boolean {
         return try {
-            when (val format = if (chapterFile != null) getFormat(chapterFile) else getFormat(chapter)) {
+            when (format) {
                 is Format.Directory -> {
                     val entry = format.file.findFile(COMIC_INFO_FILE) ?: return false
 
@@ -531,9 +526,11 @@ class LocalSource(private val context: Context) : CatalogueSource, UnmeteredSour
     )
 
     sealed class Format {
-        data class Directory(val file: UniFile) : Format()
-        data class Archive(val file: UniFile) : Format()
-        data class Epub(val file: UniFile) : Format()
+        abstract val file: UniFile
+
+        data class Directory(override val file: UniFile) : Format()
+        data class Archive(override val file: UniFile) : Format()
+        data class Epub(override val file: UniFile) : Format()
     }
 }
 

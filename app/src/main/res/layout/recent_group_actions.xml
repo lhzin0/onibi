@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    xmlns:tools="http://schemas.android.com/tools"
+    android:layout_width="match_parent"
+    android:layout_height="wrap_content"
+    android:paddingBottom="8dp">
+
+    <View
+        android:layout_width="2dp"
+        android:layout_height="match_parent"
+        android:layout_marginStart="46dp"
+        android:background="@color/panel_tonal_button" />
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="48dp"
+        android:layout_marginStart="88dp"
+        android:layout_marginEnd="8dp"
+        android:orientation="horizontal">
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/download_group"
+            style="@style/Widget.Tachiyomi.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:layout_marginEnd="4dp"
+            app:icon="@drawable/ic_download_line_24dp"
+            tools:text="Download all 3" />
+
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/mark_group_read"
+            style="@style/Widget.Tachiyomi.Button.Tonal"
+            android:layout_width="wrap_content"
+            android:layout_height="48dp"
+            android:text="@string/mark_group_read"
+            android:textColor="@color/panel_secondary_text"
+            app:backgroundTint="@android:color/transparent" />
+    </LinearLayout>
+</FrameLayout>

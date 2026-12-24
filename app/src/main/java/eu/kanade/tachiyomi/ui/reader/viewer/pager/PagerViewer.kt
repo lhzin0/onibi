@@ -202,6 +202,8 @@ abstract class PagerViewer(val activity: ReaderActivity) : BaseViewer {
     override fun destroy() {
         super.destroy()
         scope.cancel()
+        // Lets go of the images at once
+        pager.adapter = null
     }
 
     /**

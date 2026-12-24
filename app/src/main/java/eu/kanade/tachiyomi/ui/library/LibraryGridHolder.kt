@@ -25,6 +25,7 @@ import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.backgroundColor
 import eu.kanade.tachiyomi.util.view.setCards
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
+import yokai.util.coil.CoverSizeResolver
 import yokai.util.coil.loadManga
 
 /**
@@ -38,7 +39,7 @@ import yokai.util.coil.loadManga
 class LibraryGridHolder(
     private val view: View,
     adapter: LibraryCategoryAdapter,
-    compact: Boolean,
+    private val compact: Boolean,
     val fixedSize: Boolean,
 ) : LibraryHolder(view, adapter) {
 
@@ -72,7 +73,8 @@ class LibraryGridHolder(
         setCards(adapter.showOutline, binding.card, binding.unreadDownloadBadge.root)
         binding.playButton.transitionName = "library chapter $bindingAdapterPosition transition"
         binding.constraintLayout.isVisible = item.manga.manga.id != Long.MIN_VALUE
-        binding.title.text = item.manga.manga.title.highlightText(item.filter, color)
+        val title = item.manga.manga.title.highlightText(item.filter, color)
+        binding.title.text = title
         binding.behindTitle.text = item.manga.manga.title
         val mangaColor = item.manga.manga.dominantCoverColors
         binding.coverConstraint.backgroundColor =
@@ -92,14 +94,16 @@ class LibraryGridHolder(
         }
         binding.subtitle.text = authorArtist.highlightText(item.filter, color)
 
-        binding.compactTitle.text = binding.title.text?.toString()?.highlightText(item.filter, color)
+        binding.compactTitle.text = title
 
-        binding.title.post {
-            val hasAuthorInFilter =
-                item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-            binding.subtitle.isVisible =
-                (binding.title.lineCount <= 1 || hasAuthorInFilter) && authorArtist.isNotBlank()
-            binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
+        // The compact grid never shows these, and changing them would lay the row out once more
+        if (!compact) {
+            shareLines(
+                title = binding.title,
+                subtitle = binding.subtitle,
+                isSearched = item.filter.isNotBlank() && authorArtist.contains(item.filter, true),
+                hasSubtitle = authorArtist.isNotBlank(),
+            )
         }
 
         setUnreadBadge(binding.unreadDownloadBadge.badgeView, item)
@@ -148,8 +152,8 @@ class LibraryGridHolder(
             // again once it's rebound, e.g. by scrolling back over it a second time.
             crossfade(false)
             val hasRatio = binding.coverThumbnail.layoutParams.height != ViewGroup.LayoutParams.WRAP_CONTENT
-            if (!fixedSize && !hasRatio) {
-                scale(Scale.FIT)
+            if (!fixedSize) {
+                if (hasRatio) size(CoverSizeResolver(binding.coverThumbnail)) else scale(Scale.FIT)
             }
             listener(
                 onSuccess = { _, _ ->

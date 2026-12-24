@@ -5,8 +5,11 @@ import eu.kanade.tachiyomi.core.preference.PreferenceStore
 class NetworkPreferences(
     private val preferenceStore: PreferenceStore,
     private val verboseLogging: Boolean,
-    private val fallbackUserAgent: String = DEFAULT_USER_AGENT,
+    fallbackUserAgent: () -> String = { DEFAULT_USER_AGENT },
 ) {
+
+    // The system is asked for the version of the WebView, and the first one to get here is opening the app
+    private val fallbackUserAgent by lazy(fallbackUserAgent)
 
     fun verboseLogging() = preferenceStore.getBoolean("verbose_logging", verboseLogging)
 

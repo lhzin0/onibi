@@ -29,6 +29,9 @@ class WindowBackdrop private constructor(private val activity: Activity) {
     private var isCopying = false
     private var isOutdated = false
 
+    /** What the activity is copied to, kept as there may be ten copies a second */
+    private var copyTarget: Bitmap? = null
+
     /** Null until the first copy is done */
     var bitmap: Bitmap? = null
         private set
@@ -51,6 +54,7 @@ class WindowBackdrop private constructor(private val activity: Activity) {
         mainHandler.removeCallbacks(copyRunnable)
         isOutdated = false
         bitmap = null
+        copyTarget = null
     }
 
     /** Has a copy ready, if possible, by the time a window that's about to open is drawn */
@@ -75,7 +79,8 @@ class WindowBackdrop private constructor(private val activity: Activity) {
         if (width < BLUR_SCALE || height < BLUR_SCALE || !decorView.isAttachedToWindow) return
         isCopying = true
         copiedAt = SystemClock.uptimeMillis()
-        val copy = createBitmap(width, height)
+        val copy = copyTarget?.takeIf { it.width == width && it.height == height }
+            ?: createBitmap(width, height).also { copyTarget = it }
         try {
             PixelCopy.request(
                 activity.window,
@@ -108,7 +113,7 @@ class WindowBackdrop private constructor(private val activity: Activity) {
         /** The copy is reduced in two steps, so that thin lines don't flicker as they move */
         private const val COPY_SCALE = 4
         private const val BLUR_SCALE = 3
-        private const val BLUR_RADIUS = 2
+        private const val BLUR_RADIUS = 3
         private const val MIN_INTERVAL = 100L
         private const val MAX_AGE = 300L
 
@@ -132,6 +137,7 @@ class WindowBackdrop private constructor(private val activity: Activity) {
             val height = small.height
             var pixels = IntArray(width * height)
             small.getPixels(pixels, 0, width, 0, 0, width, height)
+            small.recycle()
             // Three passes are about as smooth as a gaussian blur
             repeat(3) {
                 pixels = blurRows(pixels, width, height, BLUR_RADIUS)

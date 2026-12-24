@@ -4,7 +4,6 @@ import co.touchlab.kermit.Logger
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.davidea.flexibleadapter.items.ISectionable
 import eu.kanade.tachiyomi.data.cache.CoverCache
-import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.removeCover
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -13,7 +12,6 @@ import eu.kanade.tachiyomi.source.CatalogueSource
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Filter
 import eu.kanade.tachiyomi.source.model.FilterList
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.ui.source.filter.CheckboxItem
 import eu.kanade.tachiyomi.ui.source.filter.CheckboxSectionItem
@@ -32,6 +30,7 @@ import eu.kanade.tachiyomi.ui.source.filter.TriStateSectionItem
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.withUIContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.asFlow
@@ -42,16 +41,14 @@ import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.runBlocking
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.InsertManga
+import yokai.domain.manga.interactor.NetworkToLocalManga
 import yokai.domain.manga.interactor.UpdateManga
-import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.source.browse.filter.FilterSerializer
 import yokai.domain.source.browse.filter.interactor.DeleteSavedSearch
 import yokai.domain.source.browse.filter.interactor.GetSavedSearch
@@ -73,7 +70,7 @@ open class BrowseSourcePresenter(
     private val coverCache: CoverCache = Injekt.get(),
 ) : BaseCoroutinePresenter<BrowseSourceController>() {
     private val getManga: GetManga by injectLazy()
-    private val insertManga: InsertManga by injectLazy()
+    private val networkToLocalManga: NetworkToLocalManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
 
     private val deleteSavedSearch: DeleteSavedSearch by injectLazy()
@@ -143,8 +140,6 @@ open class BrowseSourcePresenter(
             filtersChanged = false
 
             pollForFilterUpdates()
-
-            runBlocking { view?.savedSearches = loadSearches() }
 
             getSavedSearch.subscribeAllBySourceId(sourceId)
                 .map { it.applyAllSave(source.getFilterList()) }
@@ -253,21 +248,24 @@ open class BrowseSourcePresenter(
         pagerJob = presenterScope.launchIO {
             pager.asFlow()
                 .map { (first, second) ->
-                    first to second
-                        .map { networkToLocalManga(it, sourceId) }
-                        .filter { !preferences.hideInLibraryItems().get() || !it.favorite }
+                    val hideFavorites = preferences.hideInLibraryItems().get()
+                    first to networkToLocalManga.await(second, sourceId).filter { !hideFavorites || !it.favorite }
                 }
-                .onEach { initializeMangas(it.second) }
+                // What's left of it ends along with this pager, instead of holding up the titles of the next one
+                .onEach { initializeMangas(it.second, this) }
                 .map { (first, second) ->
-                    val checkDuplicates = preferences.showDuplicateInLibraryItems().get()
+                    val favoriteTitles = if (preferences.showDuplicateInLibraryItems().get()) {
+                        getManga.awaitFavoriteTitlesOfOtherSources(sourceId)
+                    } else {
+                        emptySet()
+                    }
                     first to second.map {
                         BrowseSourceItem(
                             it,
                             browseAsList,
                             sourceListType,
                             outlineCovers,
-                            isDuplicate = checkDuplicates && !it.favorite &&
-                                getManga.awaitDuplicateFavorite(it.title, it.source) != null,
+                            isDuplicate = !it.favorite && it.title.lowercase() in favoriteTitles,
                         )
                     }
                 }
@@ -311,42 +309,13 @@ open class BrowseSourcePresenter(
     }
 
     /**
-     * Returns a manga from the database for the given manga from network. It creates a new entry
-     * if the manga is not yet in the database.
-     *
-     * @param sManga the manga from the source.
-     * @return a manga from the database.
-     */
-    private suspend fun networkToLocalManga(sManga: SManga, sourceId: Long): Manga {
-        var localManga = getManga.awaitByUrlAndSource(sManga.url, sourceId)
-        if (localManga == null) {
-            val newManga = Manga.create(sManga.url, sManga.title, sourceId)
-            newManga.copyFrom(sManga)
-            newManga.id = insertManga.await(newManga)
-            localManga = newManga
-        } else if (localManga.title.isBlank()) {
-            localManga.title = sManga.title
-            updateManga.await(
-                MangaUpdate(
-                    id = localManga.id!!,
-                    title = sManga.title,
-                ),
-            )
-        } else if (!localManga.favorite) {
-            // if the manga isn't a favorite, set its display title from source
-            // if it later becomes a favorite, updated title will go to db
-            localManga.title = sManga.title
-        }
-        return localManga
-    }
-
-    /**
      * Initialize a list of manga.
      *
      * @param mangas the list of manga to initialize.
+     * @param scope what it lasts as long as.
      */
-    fun initializeMangas(mangas: List<Manga>) {
-        presenterScope.launchIO {
+    fun initializeMangas(mangas: List<Manga>, scope: CoroutineScope = presenterScope) {
+        scope.launchIO {
             mangas.asFlow()
                 .filter { it.thumbnail_url == null && !it.initialized }
                 .map { getMangaDetails(it) }

@@ -2,7 +2,6 @@ package eu.kanade.tachiyomi.widget
 
 import android.content.Context
 import android.graphics.Canvas
-import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.Rect
@@ -36,13 +35,13 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
 
     private val windowColor = view.context.getResourceColor(R.attr.colorSurface)
     private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1f.dpToPx
-        color = if (isButton) view.context.getColor(R.color.floating_edge) else edgeColor(this@GlassSurface.color)
-    }
+    private val edge = GlassEdge(color)
+    private val shapeBounds = RectF()
     private val bounds = Rect()
     private var blurNode: RenderNode? = null
+
+    /** Whether the blurred copy has nothing but the color of the window */
+    private var isPlain = false
 
     /** Copies what [source] shows behind [area]. [offsetX] and [offsetY] go from [view] to [source] */
     @RequiresApi(Build.VERSION_CODES.S)
@@ -60,12 +59,19 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
             view.invalidate()
         }
         area.roundOut(bounds)
-        node.setPosition(bounds)
+        val isSamePlace = !node.setPosition(bounds)
+        // Bars leave the screen as a page is scrolled, and would keep blurring all of it on every frame
+        val isApart = bounds.right <= offsetX || bounds.left >= offsetX + content.width ||
+            bounds.bottom <= offsetY || bounds.top >= offsetY + content.height
+        if (isApart && isPlain && isSamePlace && node.hasDisplayList()) return
+        isPlain = isApart
         val canvas = node.beginRecording()
         try {
             canvas.drawColor(windowColor)
-            canvas.translate(offsetX - bounds.left, offsetY - bounds.top)
-            canvas.drawRenderNode(content)
+            if (!isApart) {
+                canvas.translate(offsetX - bounds.left, offsetY - bounds.top)
+                canvas.drawRenderNode(content)
+            }
         } finally {
             node.endRecording()
         }
@@ -95,8 +101,9 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
         }
         tintPaint.color = ColorUtils.setAlphaComponent(color, alpha)
         canvas.drawPath(shape, tintPaint)
+        shape.computeBounds(shapeBounds, true)
         // Half of the stroke falls outside
-        canvas.withClip(shape) { drawPath(shape, edgePaint) }
+        canvas.withClip(shape) { drawPath(shape, edge.paint(shapeBounds.top, shapeBounds.bottom, scale = 2f)) }
     }
 
     companion object {
@@ -106,9 +113,10 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
         var level = GlassLevel.DEFAULT
 
         /** Whether blurring is wanted, available, and worth its cost */
-        fun isAvailable(context: Context) = level != GlassLevel.OFF &&
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
-            !context.powerManager.isPowerSaveMode
+        fun isAvailable(context: Context) = isSupported && !context.powerManager.isPowerSaveMode
+
+        /** Leaves out the battery saver, which has to be asked to the system */
+        val isSupported get() = level != GlassLevel.OFF && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
         /** Opacity of the tint over the blurred content */
         fun tintAlpha(@ColorInt surface: Int) = if (isLight(surface)) level.lightTint else level.darkTint
@@ -117,10 +125,6 @@ class GlassSurface(private val view: View, private val isButton: Boolean = false
         @ColorInt
         fun buttonColor(context: Context) =
             ColorUtils.setAlphaComponent(context.getResourceColor(R.attr.colorFloatingSurface), level.buttonTint)
-
-        @ColorInt
-        fun edgeColor(@ColorInt surface: Int) =
-            ColorUtils.setAlphaComponent(Color.WHITE, if (isLight(surface)) 179 else 36)
 
         private fun isLight(@ColorInt surface: Int) = ColorUtils.calculateLuminance(surface) > 0.5
     }

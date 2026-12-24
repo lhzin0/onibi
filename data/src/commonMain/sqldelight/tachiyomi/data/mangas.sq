@@ -37,15 +37,30 @@ SELECT *
 FROM mangas
 WHERE url = :url AND source = :source;
 
+findByUrlsAndSource:
+SELECT *
+FROM mangas
+WHERE url IN :urls AND source = :source;
+
 findById:
 SELECT *
 FROM mangas
 WHERE _id = :mangaId;
 
+findByIds:
+SELECT *
+FROM mangas
+WHERE _id IN :ids;
+
 findDuplicateFavorite:
 SELECT *
 FROM mangas
 WHERE favorite = 1 AND lower(title) = :title AND source != :source;
+
+findFavoriteTitlesOfOtherSources:
+SELECT title
+FROM mangas
+WHERE favorite = 1 AND source != :source;
 
 findFavorites:
 SELECT *

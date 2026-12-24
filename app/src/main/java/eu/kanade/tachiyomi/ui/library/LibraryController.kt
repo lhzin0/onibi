@@ -40,6 +40,7 @@ import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.isGone
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
+import androidx.core.view.marginBottom
 import androidx.core.view.marginTop
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
@@ -338,6 +339,8 @@ open class LibraryController(
         }
     }
 
+    private var coverPreloader: LibraryCoverPreloader? = null
+
     private var scrollListener = object : RecyclerView.OnScrollListener() {
         override fun onScrolled(recyclerView: RecyclerView, dx: Int, dy: Int) {
             super.onScrolled(recyclerView, dx, dy)
@@ -358,8 +361,11 @@ open class LibraryController(
                 updateHopperAlpha()
             }
             if (!binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isHidden()) {
-                scrollDistance += abs(dy)
-                if (scrollDistance > scrollDistanceTilHidden) {
+                // Makes a single piece with the bar, so it would be left alone at the bottom of the screen
+                val leavesWithBar = !isSubClass && activityBinding?.bottomNav != null &&
+                    preferences.hideBottomNavOnScroll().get()
+                scrollDistance = if (leavesWithBar) max(scrollDistance + dy, 0f) else scrollDistance + abs(dy)
+                if (scrollDistance > if (leavesWithBar) 12.dpToPx else scrollDistanceTilHidden) {
                     binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.hide()
                     scrollDistance = 0f
                 }
@@ -435,8 +441,12 @@ open class LibraryController(
         binding.filterSheetContainer.place(bottomBar, insets?.top ?: 0, insets?.bottom ?: 0, isJoined = true)
         updateHopperY()
         if (bottomBar != null) {
-            binding.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                bottomMargin = (bottomBar.height - bottomBar.translationY).toInt()
+            // Runs on each step of the scroll, and setting it again would lay the screen out once more
+            val margin = (bottomBar.height - bottomBar.translationY).toInt()
+            if (margin != binding.fastScroller.marginBottom) {
+                binding.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                    bottomMargin = margin
+                }
             }
         }
     }
@@ -638,6 +648,8 @@ open class LibraryController(
         adapter.fastScroller = binding.fastScroller
         binding.fastScroller.controller = this
         binding.libraryGridRecycler.recycler.addOnScrollListener(scrollListener)
+        coverPreloader = LibraryCoverPreloader(viewScope, adapter) { binding.fastScroller.isFastScrolling }
+            .also(binding.libraryGridRecycler.recycler::addOnScrollListener)
 
         binding.swipeRefresh.setStyle()
 
@@ -743,17 +755,26 @@ open class LibraryController(
             bigToolbarHeight + activityBinding.appBar.y.roundToInt(),
         ) + activityBinding.appBar.paddingTop
         if (value != binding.fastScroller.marginTop) {
-            binding.fastScroller.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = value
-            }
+            moveFastScroller(value)
             binding.emptyView.updatePadding(
                 top = bigToolbarHeight + activityBinding.appBar.paddingTop,
                 bottom = binding.libraryGridRecycler.recycler.paddingBottom,
             )
-            binding.progress.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                topMargin = (bigToolbarHeight + activityBinding.appBar.paddingTop) / 2
+            val progressMargin = (bigToolbarHeight + activityBinding.appBar.paddingTop) / 2
+            if (progressMargin != binding.progress.marginTop) {
+                binding.progress.updateLayoutParams<ViewGroup.MarginLayoutParams> { topMargin = progressMargin }
             }
         }
+    }
+
+    /**
+     * Follows the bar at the top, which moves on each step of the scroll. Asking for a layout each time would have the
+     * whole screen measured again, while the scroll bar is the only one that changes.
+     */
+    private fun moveFastScroller(topMargin: Int) = with(binding.fastScroller) {
+        val change = topMargin - marginTop
+        (layoutParams as ViewGroup.MarginLayoutParams).topMargin = topMargin
+        if (isLaidOut && !isLayoutRequested && !isInLayout) top += change else requestLayout()
     }
 
     private fun setSwipeRefresh() = with(binding.swipeRefresh) {
@@ -1175,6 +1196,16 @@ open class LibraryController(
         }
     }
 
+    override fun onActivityStarted(activity: Activity) {
+        super.onActivityStarted(activity)
+        presenter.isShown.value = true
+    }
+
+    override fun onActivityStopped(activity: Activity) {
+        super.onActivityStopped(activity)
+        presenter.isShown.value = false
+    }
+
     override fun onActivityResumed(activity: Activity) {
         super.onActivityResumed(activity)
         if (!isBindingInitialized) return
@@ -1193,6 +1224,8 @@ open class LibraryController(
         destroyActionModeIfNeeded()
         if (isBindingInitialized) {
             binding.libraryGridRecycler.recycler.removeOnScrollListener(scrollListener)
+            coverPreloader?.let(binding.libraryGridRecycler.recycler::removeOnScrollListener)
+            coverPreloader = null
             binding.fastScroller.controller = null
         }
         displaySheet?.dismiss()
@@ -1271,7 +1304,7 @@ open class LibraryController(
             justStarted = false
         } // else binding.recyclerLayout.alpha = 1f
         if (binding.recyclerLayout.alpha == 0f) {
-            binding.recyclerLayout.animate().alpha(1f).setDuration(500).start()
+            binding.recyclerLayout.animate().alpha(1f).setDuration(200L).start()
         }
         if (justStarted && freshStart && !isSubClass) {
             val activeC = activeCategory
@@ -1652,24 +1685,29 @@ open class LibraryController(
         }
     }
 
+    private var startReadingJob: Job? = null
+
     override fun startReading(position: Int, view: View?) {
         if (adapter.mode == SelectableAdapter.Mode.MULTI) {
             toggleSelection(position)
             return
         }
         val manga = (adapter.getItem(position) as? LibraryMangaItem)?.manga?.manga ?: return
-        val activity = activity ?: return
-        val chapter = presenter.getFirstUnread(manga) ?: return
-        activity.apply {
-            if (view != null) {
+        // A second tap while the chapters are read would open the reader twice
+        if (startReadingJob?.isActive == true) return
+        startReadingJob = viewScope.launchUI {
+            val chapter = presenter.getFirstUnread(manga) ?: return@launchUI
+            val activity = activity ?: return@launchUI
+            // The cover may have gone to another title in the meantime
+            if (view?.isAttachedToWindow == true) {
                 val (intent, bundle) = ReaderActivity
                     .newIntentWithTransitionOptions(activity, manga, chapter, view)
-                startActivity(intent, bundle)
+                activity.startActivity(intent, bundle)
             } else {
-                startActivity(ReaderActivity.newIntent(activity, manga, chapter))
+                activity.startActivity(ReaderActivity.newIntent(activity, manga, chapter))
             }
+            destroyActionModeIfNeeded()
         }
-        destroyActionModeIfNeeded()
     }
 
     private fun toggleSelection(position: Int) {
@@ -1775,6 +1813,7 @@ open class LibraryController(
                 adapter.moveItem(position, lastItemPosition!!)
             } else {
                 isDragging = true
+                presenter.forgetDraggedTitle()
                 lastItem = adapter.getItem(position)
                 lastItemPosition = position
                 onItemLongClick(position)
@@ -1834,6 +1873,7 @@ open class LibraryController(
     override fun onItemReleased(position: Int) {
         lastItem = null
         isDragging = false
+        presenter.forgetDraggedTitle()
         binding.swipeRefresh.isEnabled = true
         if (mAdapter == null || adapter.selectedItemCount > 0) {
             lastItemPosition = null
@@ -2046,7 +2086,7 @@ open class LibraryController(
     override fun canStillGoBack(): Boolean {
         return isBindingInitialized && (
             binding.recyclerCover.isClickable ||
-                binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isExpanded()
+                binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.isHidden() == false
             )
     }
 
@@ -2055,8 +2095,8 @@ open class LibraryController(
             showCategories(false)
             return true
         }
-        if (binding.filterBottomSheet.filterBottomSheet.sheetBehavior.isExpanded()) {
-            binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.collapse()
+        if (binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.isHidden() == false) {
+            binding.filterBottomSheet.filterBottomSheet.sheetBehavior?.hide()
             return true
         }
         return false

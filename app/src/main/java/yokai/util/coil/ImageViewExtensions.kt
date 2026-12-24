@@ -1,5 +1,6 @@
 package yokai.util.coil
 
+import android.content.Context
 import android.view.View
 import android.widget.ImageView
 import coil3.ImageLoader
@@ -8,6 +9,7 @@ import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.maxBitmapSize
 import coil3.size.Precision
+import coil3.size.Scale
 import coil3.size.Size
 import coil3.size.ViewSizeResolver
 import coil3.target.ImageViewTarget
@@ -37,6 +39,16 @@ fun ImageView.loadManga(
 }
 
 fun ImageView.asTarget() = ImageViewTarget(this)
+
+/** Brings [cover] into memory the way that [loadManga] asks for it, for a view that fills [size] */
+fun Context.coverRequest(cover: MangaCover, size: Size): ImageRequest =
+    ImageRequest.Builder(this)
+        .data(cover)
+        .precision(Precision.INEXACT)
+        .size(size)
+        .scale(Scale.FILL)
+        .maxBitmapSize(Size(MAX_BITMAP_SIZE, MAX_BITMAP_SIZE))
+        .build()
 
 fun ImageView.loadManga(
     cover: MangaCover,

@@ -5,6 +5,9 @@ import yokai.data.DatabaseHandler
 import yokai.domain.track.TrackRepository
 
 class TrackRepositoryImpl(private val handler: DatabaseHandler) : TrackRepository {
+    override suspend fun getAll(): List<Track> =
+        handler.awaitList { manga_syncQueries.getAll(Track::mapper) }
+
     override suspend fun getAllByMangaId(mangaId: Long): List<Track> =
         handler.awaitList { manga_syncQueries.getAllByMangaId(mangaId, Track::mapper) }
 

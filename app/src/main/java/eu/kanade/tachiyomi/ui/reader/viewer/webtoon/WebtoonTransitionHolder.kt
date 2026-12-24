@@ -7,7 +7,6 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatTextView
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.isNotEmpty
@@ -22,6 +21,7 @@ import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
+import yokai.presentation.component.LoadingRing
 import yokai.presentation.theme.YokaiTheme
 import yokai.util.lang.getString
 
@@ -86,6 +86,7 @@ class WebtoonTransitionHolder(
      */
     override fun recycle() {
         stateJob?.cancel()
+        pagesContainer.removeAllViews()
     }
 
     /**
@@ -118,9 +119,10 @@ class WebtoonTransitionHolder(
     private fun setLoading() {
         val progress = ComposeView(context).apply {
             layoutParams = FrameLayout.LayoutParams(WRAP_CONTENT, WRAP_CONTENT, Gravity.CENTER)
-            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
+            // The pool of the list never gets this view, which would be left turning after it's removed
+            setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
             setContent {
-                YokaiTheme { CircularProgressIndicator() }
+                YokaiTheme { LoadingRing() }
             }
         }
 

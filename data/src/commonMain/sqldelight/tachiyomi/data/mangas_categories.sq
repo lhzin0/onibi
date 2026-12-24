@@ -20,6 +20,10 @@ insert:
 INSERT INTO mangas_categories(manga_id, category_id)
 VALUES (:mangaId, :categoryId);
 
+findAll:
+SELECT manga_id, category_id
+FROM mangas_categories;
+
 titlesOnlyIn:
 SELECT manga_id
 FROM mangas_categories

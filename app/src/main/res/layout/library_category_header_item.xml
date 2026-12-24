@@ -161,7 +161,7 @@
             android:id="@+id/update_button"
             style="@style/Theme.Widget.ImageBorderless"
             android:layout_width="42dp"
-            android:layout_height="32dp"
+            android:layout_height="44dp"
             android:clickable="true"
             android:contentDescription="@string/update"
             android:focusable="true"

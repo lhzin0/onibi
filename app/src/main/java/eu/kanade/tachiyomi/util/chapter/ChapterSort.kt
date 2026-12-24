@@ -37,7 +37,7 @@ class ChapterSort(val manga: Manga, val chapterFilter: ChapterFilter = Injekt.ge
             andFiltered -> chapterFilter.filterChapters(rawChapters, manga)
             else -> rawChapters
         }
-        return chapters.sortedWith(sortComparator(true)).firstOrNull()
+        return chapters.minWithOrNull(sortComparator(true))
     }
 
     fun <T : Chapter> getNextUnreadChapter(rawChapters: List<T>, andFiltered: Boolean = true): T? {
@@ -46,7 +46,7 @@ class ChapterSort(val manga: Manga, val chapterFilter: ChapterFilter = Injekt.ge
             else -> rawChapters
         }
 
-        return chapters.sortedWith(sortComparator(true)).find { !it.read }
+        return chapters.filter { !it.read }.minWithOrNull(sortComparator(true))
     }
 
     fun <T : Chapter> sortComparator(ignoreAsc: Boolean = false): Comparator<T> {
@@ -59,13 +59,8 @@ class ChapterSort(val manga: Manga, val chapterFilter: ChapterFilter = Injekt.ge
                 }
 
                 Manga.CHAPTER_SORTING_NUMBER -> when (sortDescending) {
-                    true -> { c1, c2 ->
-                        c2.chapter_number.toString().compareToCaseInsensitiveNaturalOrder(c1.chapter_number.toString())
-                    }
-
-                    false -> { c1, c2 ->
-                        c1.chapter_number.toString().compareToCaseInsensitiveNaturalOrder(c2.chapter_number.toString())
-                    }
+                    true -> { c1, c2 -> compareChapterNumbers(c2.chapter_number, c1.chapter_number) }
+                    false -> { c1, c2 -> compareChapterNumbers(c1.chapter_number, c2.chapter_number) }
                 }
 
                 Manga.CHAPTER_SORTING_UPLOAD_DATE -> when (sortDescending) {
@@ -78,3 +73,19 @@ class ChapterSort(val manga: Manga, val chapterFilter: ChapterFilter = Injekt.ge
         return Comparator(sortFunction)
     }
 }
+
+/**
+ * Compares chapter numbers as if they were texts, in which "10.5" comes before "10.25". Nearly all of them are told
+ * apart by what is before the dot, which spares making a text out of both for every comparison.
+ */
+internal fun compareChapterNumbers(first: Float, second: Float): Int {
+    if (first.isWrittenOutInFull() && second.isWrittenOutInFull()) {
+        val order = first.toInt().compareTo(second.toInt())
+        if (order != 0) return order
+    }
+    if (first.compareTo(second) == 0) return 0
+    return first.toString().compareToCaseInsensitiveNaturalOrder(second.toString())
+}
+
+/** Others are negative, even if it's a zero, or have an exponent, such as "1.0E7" */
+private fun Float.isWrittenOutInFull() = compareTo(0f) == 0 || (this >= 0.001f && this < 10_000_000f)

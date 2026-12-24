@@ -1,7 +1,16 @@
 package eu.kanade.tachiyomi.smartsearch
 
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.source.model.MangasPage
+import eu.kanade.tachiyomi.source.model.SManga
 import io.kotest.assertions.withClue
 import io.kotest.matchers.shouldBe
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
 import kotlin.coroutines.EmptyCoroutineContext
 
@@ -22,6 +31,37 @@ class SmartSearchEngineTest {
             "Graveto Reforçado de Nível + 99" to "Graveto Reforçado de Nível +99 (Oficial)",
             "The Legendary Moonlight Sculptor" to "Legendary Moonlight Sculpter",
         ).forEach { (first, second) -> withClue("$first / $second") { isSame(first, second) shouldBe true } }
+    }
+
+    @Test
+    fun `a translated title is found by its other names, once its own finds nothing`() = runTest {
+        val source = sourceWith("The Genius Summoner")
+
+        val found = engine.smartSearch(source, "Invocador Genial", listOf("Genius Summoner"))
+
+        found?.title shouldBe "The Genius Summoner"
+        coVerify(exactly = 3) { source.getSearchManga(1, any(), any()) }
+        coVerify(exactly = 1) { source.getSearchManga(1, "genius summoner", any()) }
+    }
+
+    @Test
+    fun `what is found by the title itself takes one search, even under another name`() = runTest {
+        val source = sourceWith("The Genius Summoner", findsAnything = true)
+
+        val found = engine.smartSearch(source, "Invocador Genial", listOf("Genius Summoner"))
+
+        found?.title shouldBe "The Genius Summoner"
+        coVerify(exactly = 1) { source.getSearchManga(any(), any(), any()) }
+    }
+
+    /** Only has [title], and finds it by any of the words in it, or by whatever it's asked for */
+    private fun sourceWith(title: String, findsAnything: Boolean = false) = mockk<CatalogueSource> {
+        every { getFilterList() } returns FilterList()
+        coEvery { getSearchManga(any(), any(), any()) } answers {
+            val query = secondArg<String>().split(" ")
+            val isFound = findsAnything || query.any { title.contains(it, ignoreCase = true) }
+            MangasPage(if (isFound) listOf(SManga.create().apply { this.title = title }) else emptyList(), false)
+        }
     }
 
     @Test

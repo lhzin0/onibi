@@ -118,7 +118,7 @@ class Downloader(
 
     init {
         launchNow {
-            val chapters = async { store.restore() }
+            val chapters = async(Dispatchers.IO) { store.restore() }
             addAllToQueue(chapters.await())
         }
     }
@@ -289,9 +289,8 @@ class Downloader(
         val wasEmpty = queueState.value.isEmpty()
         // Called in background thread, the operation can be slow with SAF.
         val chaptersWithoutDir = async {
-            chapters
-                // Filter out those already downloaded.
-                .filter { provider.findChapterDir(it, manga, source) == null }
+            // Filter out those already downloaded.
+            provider.filterNotDownloaded(chapters, manga, source)
                 // Add chapters to queue from the start.
                 .sortedByDescending { it.source_order }
         }
@@ -299,7 +298,10 @@ class Downloader(
         // Runs in main thread (synchronization needed).
         val chaptersToQueue = chaptersWithoutDir.await()
             // Filter out those already enqueued.
-            .filter { chapter -> queueState.value.none { it.chapter.id == chapter.id } }
+            .let { list ->
+                val queuedIds = queueState.value.mapTo(HashSet()) { it.chapter.id }
+                list.filter { it.id !in queuedIds }
+            }
             // Create a download for each one.
             .map { Download(source, manga, it) }
 
@@ -400,11 +402,13 @@ class Downloader(
                 }
             }
 
-            // Start downloading images, consider we can have downloaded images already
+            // Start downloading images, consider we can have downloaded images already. Looked up only here, as each
+            // page saves nothing but its own image and the system takes longer to list the folder the more it has
+            val savedImages = tmpDir.listFiles().orEmpty().asList()
             pageList.asFlow()
                 .flatMapMerge(concurrency = downloadPreferences.parallelPageLimit().get()) { page ->
                     flow {
-                        withIOContext { getOrDownloadImage(page, download, tmpDir) }
+                        withIOContext { getOrDownloadImage(page, download, tmpDir, savedImages) }
                         emit(page)
                     }.flowOn(Dispatchers.IO)
                 }
@@ -482,11 +486,13 @@ class Downloader(
      * @param page the page to download.
      * @param download the download of the page.
      * @param tmpDir the temporary directory of the download.
+     * @param savedImages what was already in [tmpDir] when the download started.
      */
     private suspend fun getOrDownloadImage(
         page: Page,
         download: Download,
         tmpDir: UniFile,
+        savedImages: List<UniFile>,
     ) {
         // If the image URL is empty, do nothing
         if (page.imageUrl == null) {
@@ -497,7 +503,7 @@ class Downloader(
         val filename = String.format("%0${digitCount}d", page.number)
 
         // Try to find the image file (a leftover .tmp from an interrupted download doesn't count)
-        val imageFile = tmpDir.listFiles().orEmpty().find { isDownloadedPageImage(it.name.orEmpty(), filename) }
+        val imageFile = savedImages.find { isDownloadedPageImage(it.name.orEmpty(), filename) }
 
         val chapName = download.chapter.preferredChapterName(context, download.manga, preferences)
         try {
@@ -593,7 +599,7 @@ class Downloader(
                 input.copyTo(output)
             }
         }
-        val extension = ImageUtil.findImageType(cacheFile.inputStream()) ?: return tmpFile
+        val extension = ImageUtil.findImageType { cacheFile.inputStream() } ?: return tmpFile
         tmpFile.renameTo("$filename.${extension.extension}")
         cacheFile.delete()
         return tmpFile
@@ -743,7 +749,8 @@ class Downloader(
     }
 
     fun removeFromQueue(chapters: List<Chapter>) {
-        removeFromQueueIf { it.chapter.id in chapters.map { it.id } }
+        val ids = chapters.mapTo(HashSet()) { it.id }
+        removeFromQueueIf { it.chapter.id in ids }
     }
 
     fun removeFromQueue(manga: Manga) {

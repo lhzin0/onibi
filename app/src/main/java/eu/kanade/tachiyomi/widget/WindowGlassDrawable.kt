@@ -16,6 +16,7 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.drawable.Drawable
+import android.os.SystemClock
 import android.util.AttributeSet
 import android.view.View
 import android.view.ViewTreeObserver
@@ -23,8 +24,8 @@ import android.view.WindowManager
 import androidx.annotation.Keep
 import androidx.core.content.res.use
 import androidx.core.graphics.ColorUtils
+import com.google.android.material.math.MathUtils.lerp
 import eu.kanade.tachiyomi.R
-import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import org.xmlpull.v1.XmlPullParser
 
@@ -47,13 +48,14 @@ class WindowGlassDrawable() : Drawable() {
 
     private val backdropPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG or Paint.DITHER_FLAG)
     private val tintPaint = Paint(Paint.ANTI_ALIAS_FLAG)
-    private val edgePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        style = Paint.Style.STROKE
-        strokeWidth = 1f.dpToPx
-    }
+    private var edge: GlassEdge? = null
     private val shape = RectF()
     private val matrix = Matrix()
     private var shaderBitmap: Bitmap? = null
+
+    /** When the first copy came, if this had been drawn without it by then */
+    private var clearingSince = 0L
+    private var isDrawnOpaque = false
 
     private var host: View? = null
     private var view: View? = null
@@ -126,6 +128,8 @@ class WindowGlassDrawable() : Drawable() {
         backdrop = null
         shaderBitmap = null
         backdropPaint.shader = null
+        clearingSince = 0L
+        isDrawnOpaque = false
     }
 
     override fun draw(canvas: Canvas) {
@@ -143,15 +147,26 @@ class WindowGlassDrawable() : Drawable() {
         }
         tintPaint.color = ColorUtils.setAlphaComponent(
             surface,
-            if (bitmap != null) GlassSurface.tintAlpha(surface) else 255,
+            if (bitmap != null) lerp(255f, GlassSurface.tintAlpha(surface).toFloat(), clearness()).toInt() else 255,
         )
+        isDrawnOpaque = isDrawnOpaque || bitmap == null
         canvas.drawRoundRect(shape, radius, radius, tintPaint)
         if (radius > 0f) {
-            edgePaint.color = GlassSurface.edgeColor(surface)
-            val inset = edgePaint.strokeWidth / 2f
+            val edge = edge?.takeIf { it.surface == surface } ?: GlassEdge(surface).also { edge = it }
+            val inset = edge.width / 2f
             shape.inset(inset, inset)
-            canvas.drawRoundRect(shape, radius - inset, radius - inset, edgePaint)
+            canvas.drawRoundRect(shape, radius - inset, radius - inset, edge.paint(shape.top, shape.bottom))
         }
+    }
+
+    /** The copy may only come once the window is there already. The surface would blink if it changed at once. */
+    private fun clearness(): Float {
+        if (!isDrawnOpaque) return 1f
+        val now = SystemClock.uptimeMillis()
+        if (clearingSince == 0L) clearingSince = now
+        val progress = ((now - clearingSince) / CLEAR_DURATION).coerceAtMost(1f)
+        if (progress < 1f) invalidateSelf()
+        return progress
     }
 
     private fun updateShader(bitmap: Bitmap) {
@@ -189,4 +204,8 @@ class WindowGlassDrawable() : Drawable() {
 
     @Deprecated("Deprecated in Java")
     override fun getOpacity() = PixelFormat.TRANSLUCENT
+
+    private companion object {
+        const val CLEAR_DURATION = 150f
+    }
 }

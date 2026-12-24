@@ -18,7 +18,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
-import coil3.compose.AsyncImagePainter
 import coil3.request.ImageRequest
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.LocalCoverRevealed
@@ -38,7 +37,6 @@ fun MangaCover(
     shape: Shape = RoundedCornerShape(12.dp),
     contentScale: ContentScale = ContentScale.Crop,
     onClick: (() -> Unit)? = null,
-    onState: ((AsyncImagePainter.State) -> Unit)? = null,
 ) {
     val sizedModifier = modifier
         .then(if (ratio != null) Modifier.aspectRatio(ratio) else Modifier)
@@ -79,9 +77,6 @@ fun MangaCover(
         error = rememberResourceBitmapPainter(id = R.drawable.cover_error),
         contentDescription = contentDescription,
         contentScale = contentScale,
-        onLoading = { state -> onState?.invoke(state) },
-        onSuccess = { state -> onState?.invoke(state) },
-        onError = { state -> onState?.invoke(state) },
         modifier = sizedModifier,
     )
 }

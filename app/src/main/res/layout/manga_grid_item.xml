@@ -55,7 +55,7 @@
                     app:layout_constraintStart_toStartOf="@id/cover_thumbnail"
                     tools:text="Sample name" />
 
-                <ImageView
+                <eu.kanade.tachiyomi.widget.CoverImageView
                     android:id="@+id/cover_thumbnail"
                     app:layout_constraintTop_toTopOf="parent"
                     app:layout_constraintEnd_toEndOf="parent"
@@ -123,20 +123,6 @@
                 android:textColor="@android:color/white"
                 android:textSize="13sp"
                 tools:text="Sample name" />
-
-            <com.google.android.material.progressindicator.CircularProgressIndicator
-                android:id="@+id/progress"
-                app:indicatorSize="16dp"
-                app:trackThickness="3dp"
-                android:indeterminate="true"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
-                android:layout_gravity="center"
-                android:visibility="gone"
-                app:layout_constraintBottom_toBottomOf="parent"
-                app:layout_constraintEnd_toEndOf="parent"
-                app:layout_constraintStart_toStartOf="parent"
-                app:layout_constraintTop_toTopOf="parent" />
 
         </com.google.android.material.card.MaterialCardView>
 

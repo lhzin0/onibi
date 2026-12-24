@@ -54,6 +54,7 @@ import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.manga.interactor.GetRelatedMangaCache
 import yokai.domain.manga.interactor.InsertManga
 import yokai.domain.manga.interactor.InvalidateRelatedMangaCache
+import yokai.domain.manga.interactor.NetworkToLocalManga
 import yokai.domain.manga.interactor.SetExcludedScanlators
 import yokai.domain.manga.interactor.SetMangaNotes
 import yokai.domain.manga.interactor.SetRelatedMangaCache
@@ -96,6 +97,7 @@ fun domainModule() = module {
     factory { GetManga(get()) }
     factory { GetLibraryManga(get()) }
     factory { InsertManga(get()) }
+    factory { NetworkToLocalManga(get()) }
     factory { UpdateManga(get()) }
 
     single<ExcludedScanlatorsRepository> { ExcludedScanlatorsRepositoryImpl(get()) }

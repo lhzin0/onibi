@@ -27,16 +27,15 @@ object LibrarySearchQuery {
 
     private val numericFields = setOf("chapters", "ch", "unread", "read")
     private val fieldNamePattern = Regex("^([a-zA-Z]+)([:><=])(.+)$")
+    private val whitespace = Regex("\\s+")
 
-    private var lastRaw: String? = null
-    private var lastParsed: LibrarySearchExpr = LibrarySearchExpr.Or(emptyList())
+    /** The last text and what it means, in one place as two searches can be running at once while typing */
+    @Volatile
+    private var last: Pair<String, LibrarySearchExpr>? = null
 
     fun parse(raw: String): LibrarySearchExpr {
-        if (raw == lastRaw) return lastParsed
-        val parsed = parseOr(raw)
-        lastRaw = raw
-        lastParsed = parsed
-        return parsed
+        last?.let { (lastRaw, lastParsed) -> if (raw == lastRaw) return lastParsed }
+        return parseOr(raw).also { last = raw to it }
     }
 
     private fun parseOr(raw: String): LibrarySearchExpr {
@@ -51,7 +50,7 @@ object LibrarySearchQuery {
         val parts = if (trimmed.contains("&&")) {
             splitTopLevel(trimmed, "&&")
         } else {
-            trimmed.split(Regex("\\s+"))
+            trimmed.split(whitespace)
         }
         val terms = parts.mapNotNull { parseTerm(it.trim()) }
         return LibrarySearchExpr.And(terms)

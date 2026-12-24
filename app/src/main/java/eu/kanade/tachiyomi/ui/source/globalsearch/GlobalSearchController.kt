@@ -146,7 +146,7 @@ open class GlobalSearchController(
     }
 
     /**
-     * Called when manga in global search is long clicked.
+     * Called when manga in global search is long clicked. Adds it to the library, or asks what to do if it's there.
      *
      * @param position clicked item containing manga information.
      */
@@ -157,38 +157,38 @@ open class GlobalSearchController(
         val activity = activity ?: return
         viewScope.launchIO {
             withUIContext { snack?.dismiss() }
-            snack = manga.addOrRemoveToFavorites(
+            val newSnack = manga.addOrRemoveToFavorites(
                 preferences,
                 view,
                 activity,
                 presenter.sourceManager,
                 this@GlobalSearchController,
-                onMangaAdded = { migrationInfo ->
-                    migrationInfo?.let { (source, stillFaved) ->
-                        val index = this@GlobalSearchController.adapter
-                            ?.currentItems
-                            ?.indexOfFirst { (it as? GlobalSearchItem)?.source?.id == source } ?: return@let
-                        val item = this@GlobalSearchController.adapter?.getItem(index) as? GlobalSearchItem ?: return@let
-                        val oldMangaIndex = item.results?.indexOfFirst {
-                            it.manga.title.lowercase() == manga.title.lowercase()
-                        } ?: return@let
-                        val oldMangaItem = item.results.getOrNull(oldMangaIndex)
-                        oldMangaItem?.manga?.favorite = stillFaved
-                        val holder = binding.recycler.findViewHolderForAdapterPosition(index) as? GlobalSearchHolder
-                        holder?.updateManga(oldMangaIndex)
-                    }
+                askIfInLibrary = true,
+                onMangaAdded = { migratedFrom ->
+                    migratedFrom?.let { (id, isInLibrary) -> updateFavorite(id, isInLibrary) }
                     adapter.notifyItemChanged(position)
                     snack = view.snack(MR.strings.added_to_library)
                 },
                 onMangaMoved = { adapter.notifyItemChanged(position) },
                 onMangaDeleted = { presenter.confirmDeletion(manga) },
                 scope = viewScope,
-            )
-            if (snack?.duration == Snackbar.LENGTH_INDEFINITE) {
+            ) ?: return@launchIO
+            snack = newSnack
+            if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
                 withUIContext {
-                    (activity as? MainActivity)?.setUndoSnackBar(snack)
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack)
                 }
             }
+        }
+    }
+
+    private fun updateFavorite(mangaId: Long, isInLibrary: Boolean) {
+        adapter?.currentItems?.forEachIndexed { position, item ->
+            val results = (item as? GlobalSearchItem)?.results ?: return@forEachIndexed
+            val index = results.indexOfFirst { it.manga.id == mangaId }
+            if (index == -1) return@forEachIndexed
+            results[index].manga.favorite = isInLibrary
+            (binding.recycler.findViewHolderForAdapterPosition(position) as? GlobalSearchHolder)?.updateManga(index)
         }
     }
 

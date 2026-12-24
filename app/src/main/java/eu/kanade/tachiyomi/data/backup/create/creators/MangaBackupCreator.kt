@@ -13,8 +13,6 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.data.DatabaseHandler
 import yokai.domain.category.interactor.GetCategories
-import yokai.domain.chapter.interactor.GetChapter
-import yokai.domain.history.interactor.GetHistory
 import yokai.domain.manga.interactor.GetExcludedScanlators
 import yokai.domain.manga.interactor.GetMangaNotes
 import yokai.domain.track.interactor.GetTrack
@@ -23,8 +21,6 @@ class MangaBackupCreator(
     private val customMangaManager: CustomMangaManager = Injekt.get(),
     private val handler: DatabaseHandler = Injekt.get(),
     private val getCategories: GetCategories = Injekt.get(),
-    private val getChapter: GetChapter = Injekt.get(),
-    private val getHistory: GetHistory = Injekt.get(),
     private val getTrack: GetTrack = Injekt.get(),
     private val getExcludedScanlators: GetExcludedScanlators = Injekt.get(),
     private val getMangaNotes: GetMangaNotes = Injekt.get(),
@@ -33,12 +29,17 @@ class MangaBackupCreator(
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
     operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+        val categoriesByManga = if (options.categories) getCategories.awaitIdsByManga() else emptyMap()
+        val categoryOrders = if (options.categories) getCategories.await().associate { it.id to it.order } else emptyMap()
+
         // Wrapping each chunk in a transaction keeps every query in it on the same transaction
         // thread instead of dispatching (and context-switching) to the query dispatcher one
         // query at a time, which otherwise dominates backup creation time for large libraries.
         mangas.chunked(BACKUP_CHUNK_SIZE).forEach { chunk ->
             val entries = handler.await(inTransaction = true) {
-                chunk.map { backupManga(it, options) }
+                chunk.map { manga ->
+                    backupManga(manga, options, categoriesByManga[manga.id].orEmpty().mapNotNull(categoryOrders::get))
+                }
             }
             entries.forEach { emit(it) }
         }
@@ -53,9 +54,10 @@ class MangaBackupCreator(
      *
      * @param manga manga that gets converted
      * @param options options for the backup
+     * @param categories the order of each one of its categories
      * @return [BackupManga] containing manga in a serializable form
      */
-    private suspend fun backupManga(manga: Manga, options: BackupOptions): BackupManga {
+    private suspend fun backupManga(manga: Manga, options: BackupOptions, categories: List<Int>): BackupManga {
         // Entry for this manga
         val mangaObject = BackupManga.copyFrom(manga, if (options.customInfo) customMangaManager else null)
 
@@ -81,15 +83,8 @@ class MangaBackupCreator(
             }
         }
 
-        // Check if user wants category information in backup
-        if (options.categories) {
-            // Backup categories for this manga
-            val categoriesForManga = manga.id?.let {
-                getCategories.awaitByMangaId(it)
-            }.orEmpty()
-            if (categoriesForManga.isNotEmpty()) {
-                mangaObject.categories = categoriesForManga.mapNotNull { it.order }
-            }
+        if (categories.isNotEmpty()) {
+            mangaObject.categories = categories
         }
 
         // Check if user wants track information in backup
@@ -104,21 +99,16 @@ class MangaBackupCreator(
 
         // Check if user wants history information in backup
         if (options.history) {
-            val historyForManga = manga.id?.let {
-                getHistory.awaitAllByMangaId(it)
+            // Along with the url of each chapter, instead of reading all of the chapters again for it.
+            val history = manga.id?.let {
+                handler.awaitList {
+                    historyQueries.getWithUrlByMangaId(it) { url, lastRead, timeRead ->
+                        BackupHistory(url, lastRead ?: 0L, timeRead ?: 0L)
+                    }
+                }
             }.orEmpty()
-            if (historyForManga.isNotEmpty()) {
-                // One query for all of this manga's chapters instead of one per history entry.
-                val urlByChapterId = manga.id?.let { getChapter.awaitAllUnfiltered(it) }
-                    .orEmpty()
-                    .associate { it.id to it.url }
-                val history = historyForManga.mapNotNull { history ->
-                    val url = urlByChapterId[history.chapter_id]
-                    url?.let { BackupHistory(url, history.last_read, history.time_read) }
-                }
-                if (history.isNotEmpty()) {
-                    mangaObject.history = history
-                }
+            if (history.isNotEmpty()) {
+                mangaObject.history = history
             }
         }
 

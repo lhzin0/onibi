@@ -112,12 +112,11 @@
                 android:scrollbars="none"
                 tools:listitem="@layout/track_search_item" />
 
-            <com.google.android.material.progressindicator.CircularProgressIndicator
+            <eu.kanade.tachiyomi.widget.LoadingRing
                 android:id="@+id/search_progress"
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_gravity="center"
-                android:indeterminate="true"
                 android:visibility="gone" />
 
             <eu.kanade.tachiyomi.widget.EmptyView

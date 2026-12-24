@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.ui.base.presenter.BaseCoroutinePresenter
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.launch
@@ -26,6 +27,7 @@ class ExtensionDetailsPresenter(
 
     override fun onCreate() {
         super.onCreate()
+        restartFollowing()
         bindToUninstalledExtension()
         loadRepo()
     }
@@ -44,11 +46,12 @@ class ExtensionDetailsPresenter(
     private fun bindToUninstalledExtension() {
         extensionManager.installedExtensionsFlow
             .drop(1)
-            .onEach { extensions ->
-                extensions.filter { it.pkgName == pkgName }
-                presenterScope.launchUI { view?.onExtensionUninstalled() }
+            // The list also changes because of the other extensions, which have nothing to do with this page
+            .filter { extensions ->
+                extensions.none { it.pkgName == pkgName && it.versionCode == extension?.versionCode }
             }
-            .launchIn(presenterScope)
+            .onEach { presenterScope.launchUI { view?.onExtensionUninstalled() } }
+            .launchIn(followingScope)
     }
 
     fun uninstallExtension() {

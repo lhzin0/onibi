@@ -11,6 +11,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.HelpOutline
+import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Sync
 import androidx.compose.material.icons.rounded.Visibility
 import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.BasicAlertDialog
@@ -63,6 +65,7 @@ import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.ui.setting.track.openTrackerLogin
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.toImmutableList
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
@@ -175,13 +178,20 @@ object SettingsTrackingScreen : ComposableSettings() {
         }
 
         return listOfNotNull(
-            Preference.PreferenceItem.SwitchPreference(
-                pref = preferences.autoUpdateTrack(),
-                title = stringResource(MR.strings.update_tracking_after_reading),
-            ),
-            Preference.PreferenceItem.SwitchPreference(
-                pref = preferences.trackMarkedAsRead(),
-                title = stringResource(MR.strings.update_tracking_marked_read),
+            Preference.PreferenceGroup(
+                title = stringResource(MR.strings.while_reading),
+                preferenceItems = persistentListOf(
+                    Preference.PreferenceItem.SwitchPreference(
+                        pref = preferences.autoUpdateTrack(),
+                        title = stringResource(MR.strings.update_tracking_after_reading),
+                        icon = Icons.Outlined.Sync,
+                    ),
+                    Preference.PreferenceItem.SwitchPreference(
+                        pref = preferences.trackMarkedAsRead(),
+                        title = stringResource(MR.strings.update_tracking_marked_read),
+                        icon = Icons.Outlined.DoneAll,
+                    ),
+                ),
             ),
             Preference.PreferenceGroup(
                 title = stringResource(MR.strings.services),

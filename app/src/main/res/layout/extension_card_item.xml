@@ -12,22 +12,6 @@
         android:minHeight="72dp"
         android:background="@drawable/transparent_item_selector">
 
-        <com.google.android.material.progressindicator.LinearProgressIndicator
-            android:id="@+id/install_progress"
-            android:layout_width="0dp"
-            android:progressBackgroundTint="?attr/background"
-            android:progressTint="?attr/colorSecondary"
-            android:layout_height="2dp"
-            android:visibility="gone"
-            tools:visibility="visible"
-            app:layout_constraintStart_toStartOf="parent"
-            app:layout_constraintEnd_toEndOf="parent"
-            android:layout_marginStart="12dp"
-            app:layout_constraintBottom_toBottomOf="parent"
-            tools:progress="45"
-            android:max="100"
-            />
-
         <com.google.android.material.imageview.ShapeableImageView
             android:id="@+id/source_image"
             android:layout_width="44dp"

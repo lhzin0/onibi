@@ -5,12 +5,15 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Color
 import android.util.AttributeSet
+import android.view.LayoutInflater
 import android.widget.FrameLayout
+import androidx.annotation.LayoutRes
 import androidx.core.animation.doOnEnd
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadButtonBinding
@@ -57,6 +60,12 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
         AnimatedVectorDrawableCompat.create(context, R.drawable.anim_dl_to_check_to_dl)
     }
     private var iconAnimation: ObjectAnimator? = null
+    private var isDownloading = false
+    private var canBeSeen = false
+
+    // Every row of a chapter has this button, but few of them ever show a download going on
+    private var progressIndicator: CircularProgressIndicator? = null
+    private var queueIndicator: CircularProgressIndicator? = null
 
     private lateinit var binding: DownloadButtonBinding
 
@@ -65,11 +74,37 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
         binding = DownloadButtonBinding.bind(this)
     }
 
-    fun setDownloadStatus(state: Download.State, progress: Int = 0, animated: Boolean = false) {
-        if (state != Download.State.DOWNLOADING) {
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        canBeSeen = isVisible
+        updateIconAnimation()
+    }
+
+    /** The icon blinks while downloading, but not in the rows that left the screen, where nothing else would stop it */
+    private fun updateIconAnimation() {
+        if (!isDownloading || !canBeSeen) {
             iconAnimation?.cancel()
-            binding.downloadIcon.alpha = 1f
+            iconAnimation = null
+            if (::binding.isInitialized) binding.downloadIcon.alpha = 1f
+        } else if (iconAnimation?.isRunning != true) {
+            iconAnimation = ObjectAnimator.ofFloat(binding.downloadIcon, "alpha", 1f, 0f).apply {
+                duration = 1000
+                repeatCount = ObjectAnimator.INFINITE
+                repeatMode = ObjectAnimator.REVERSE
+                start()
+            }
         }
+    }
+
+    private fun addIndicator(@LayoutRes layout: Int): CircularProgressIndicator {
+        val indicator = LayoutInflater.from(context).inflate(layout, this, false) as CircularProgressIndicator
+        addView(indicator, indexOfChild(binding.downloadIcon))
+        return indicator
+    }
+
+    fun setDownloadStatus(state: Download.State, progress: Int = 0, animated: Boolean = false) {
+        isDownloading = state == Download.State.DOWNLOADING
+        updateIconAnimation()
         binding.downloadIcon.setImageDrawable(
             if (state == Download.State.CHECKED) {
                 checkDrawable
@@ -77,11 +112,11 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
                 downloadDrawable
             },
         )
+        if (state != Download.State.DOWNLOADING) progressIndicator?.isVisible = false
+        if (state != Download.State.QUEUE) queueIndicator?.isVisible = false
         when (state) {
             Download.State.CHECKED -> {
-                binding.downloadProgress.isVisible = false
                 binding.downloadBorder.isVisible = true
-                binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadBorder.setImageDrawable(filledCircle)
                 binding.downloadBorder.drawable.setTint(activeColor)
                 binding.downloadIcon.drawable.setTint(Color.WHITE)
@@ -89,52 +124,35 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
 
             Download.State.NOT_DOWNLOADED -> {
                 binding.downloadBorder.isVisible = false
-                binding.downloadProgress.isVisible = false
-                binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadIcon.setImageDrawable(notDownloadedDrawable)
                 binding.downloadIcon.drawable.setTint(accentColor)
             }
 
             Download.State.QUEUE -> {
                 binding.downloadBorder.isVisible = false
-                binding.downloadProgress.isVisible = false
-                binding.downloadProgressIndeterminate.setIndicatorColor(accentColor)
-                binding.downloadProgressIndeterminate.isVisible = true
-                binding.downloadProgress.isIndeterminate = true
+                val indicator = queueIndicator
+                    ?: addIndicator(R.layout.download_button_queue).also { queueIndicator = it }
+                indicator.setIndicatorColor(accentColor)
+                indicator.isVisible = true
+                progressIndicator?.isIndeterminate = true
                 binding.downloadIcon.drawable.setTint(disabledColor)
             }
 
             Download.State.DOWNLOADING -> {
                 binding.downloadBorder.isVisible = true
-                binding.downloadProgress.isVisible = true
-                binding.downloadProgressIndeterminate.isVisible = false
+                val indicator = progressIndicator
+                    ?: addIndicator(R.layout.download_button_progress).also { progressIndicator = it }
+                indicator.isVisible = true
                 binding.downloadBorder.setImageDrawable(borderCircle)
-                binding.downloadProgress.isIndeterminate = false
-                binding.downloadProgress.progress = progress
+                indicator.isIndeterminate = false
+                indicator.progress = progress
                 binding.downloadBorder.drawable.setTint(progressBGColor)
-                binding.downloadProgress.setIndicatorColor(downloadedColor)
+                indicator.setIndicatorColor(downloadedColor)
                 binding.downloadIcon.drawable.setTint(disabledColor)
-                // Checking the animator's actual isRunning state (rather than a separately
-                // tracked flag) matters here: this view is recycled by the chapter list's
-                // RecyclerView, and an ObjectAnimator can stop ticking (e.g. when its target
-                // view gets detached from the window while off-screen) without ever notifying
-                // us, which would otherwise leave a stale "already animating" flag and the
-                // icon frozen once the row is recycled back into view.
-                if (iconAnimation?.isRunning != true) {
-                    iconAnimation?.cancel()
-                    iconAnimation = ObjectAnimator.ofFloat(binding.downloadIcon, "alpha", 1f, 0f).apply {
-                        duration = 1000
-                        repeatCount = ObjectAnimator.INFINITE
-                        repeatMode = ObjectAnimator.REVERSE
-                    }
-                    iconAnimation?.start()
-                }
             }
 
             Download.State.DOWNLOADED -> {
-                binding.downloadProgress.isVisible = false
                 binding.downloadBorder.isVisible = true
-                binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadBorder.drawable.setTint(downloadedColor)
                 if (animated) {
                     binding.downloadBorder.setImageDrawable(filledAnim)
@@ -159,9 +177,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
             }
 
             Download.State.ERROR -> {
-                binding.downloadProgress.isVisible = false
                 binding.downloadBorder.isVisible = true
-                binding.downloadProgressIndeterminate.isVisible = false
                 binding.downloadBorder.setImageDrawable(borderCircle)
                 binding.downloadBorder.drawable.setTint(errorColor)
                 binding.downloadIcon.drawable.setTint(errorColor)

@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.ui.source.globalsearch
 
 import eu.kanade.tachiyomi.data.cache.CoverCache
-import eu.kanade.tachiyomi.data.database.models.create
 import eu.kanade.tachiyomi.data.database.models.removeCover
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -12,7 +11,6 @@ import eu.kanade.tachiyomi.source.LocalSource
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.MangasPage
-import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.source.online.HttpSource
 import eu.kanade.tachiyomi.source.online.ResolvableSource
 import eu.kanade.tachiyomi.source.online.UriType
@@ -34,7 +32,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.interactor.GetManga
-import yokai.domain.manga.interactor.InsertManga
+import yokai.domain.manga.interactor.NetworkToLocalManga
 import yokai.domain.manga.interactor.UpdateManga
 import java.util.Date
 import java.util.Locale
@@ -55,7 +53,7 @@ open class GlobalSearchPresenter(
     private val coverCache: CoverCache = Injekt.get(),
 ) : BaseCoroutinePresenter<GlobalSearchController>() {
     private val getManga: GetManga by injectLazy()
-    private val insertManga: InsertManga by injectLazy()
+    private val networkToLocalManga: NetworkToLocalManga by injectLazy()
     private val updateManga: UpdateManga by injectLazy()
 
     /** Enabled sources. */
@@ -225,7 +223,7 @@ open class GlobalSearchPresenter(
                         if (this@GlobalSearchPresenter.items.find { it.source == source }?.results != null) {
                             return@mainLaunch
                         }
-                        val mangas = try {
+                        val networkMangas = try {
                             source.getSearchManga(1, query, source.getFilterList())
                         } catch (e: OutOfMemoryError) {
                             throw e
@@ -233,17 +231,26 @@ open class GlobalSearchPresenter(
                             MangasPage(emptyList(), false)
                         }
                             .mangas.take(10)
-                            .mapNotNull { networkToLocalManga(it, source.id) }
+                        val mangas = if (networkMangas.isEmpty()) {
+                            emptyList()
+                        } else {
+                            networkToLocalManga.await(networkMangas, source.id)
+                        }
                         fetchImage(mangas, source)
-                        val checkDuplicates = preferences.showDuplicateInLibraryItems().get()
+                        val favoriteTitles =
+                            if (mangas.isNotEmpty() && preferences.showDuplicateInLibraryItems().get()) {
+                                getManga.awaitFavoriteTitlesOfOtherSources(source.id)
+                            } else {
+                                emptySet()
+                            }
                         val result = createCatalogueSearchItem(
                             source,
                             mangas.map {
                                 GlobalSearchMangaItem(
                                     it,
                                     getManga.subscribeByUrlAndSource(it.url, it.source),
-                                    isDuplicate = checkDuplicates && !it.favorite &&
-                                        getManga.awaitDuplicateFavorite(it.title, it.source) != null,
+                                    presenterScope,
+                                    isDuplicate = !it.favorite && it.title.lowercase() in favoriteTitles,
                                 )
                             },
                         )
@@ -352,7 +359,7 @@ open class GlobalSearchPresenter(
                     }
                     source to resolvedManga
                 }
-                val manga = networkToLocalManga(sManga, source.id) ?: return@launch
+                val manga = networkToLocalManga.await(listOf(sManga), source.id).firstOrNull() ?: return@launch
                 // Leave manga.initialized as-is (don't fetch details/chapters here) -- same as
                 // the normal single-result-search shortcut below, so MangaDetailsController's own
                 // presenter does the full fetch (including chapters) when it opens.
@@ -421,37 +428,5 @@ open class GlobalSearchPresenter(
         manga.initialized = true
         updateManga.await(manga.toMangaUpdate())
         return manga
-    }
-
-    /**
-     * Returns a manga from the database for the given manga from network. It creates a new entry
-     * if the manga is not yet in the database.
-     *
-     * @param sManga the manga from the source.
-     * @return a manga from the database.
-     */
-    protected open suspend fun networkToLocalManga(sManga: SManga, sourceId: Long): Manga? {
-        var localManga = getManga.awaitByUrlAndSource(sManga.url, sourceId)
-        if (localManga == null) {
-            val newManga =
-                try {
-                    Manga.create(sManga.url, sManga.title, sourceId)
-                } catch (_: UninitializedPropertyAccessException) {
-                    return null
-                }
-            newManga.copyFrom(sManga)
-            newManga.id = insertManga.await(newManga)
-            localManga = newManga
-        } else if (!localManga.favorite) {
-            // if the manga isn't a favorite, set its display title from source
-            // if it later becomes a favorite, updated title will go to db
-            localManga.title =
-                try {
-                    sManga.title
-                } catch (_: UninitializedPropertyAccessException) {
-                    return localManga
-                }
-        }
-        return localManga
     }
 }

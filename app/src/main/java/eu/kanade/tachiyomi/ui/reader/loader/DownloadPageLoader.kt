@@ -45,7 +45,7 @@ class DownloadPageLoader(
         return if (chapterPath?.isFile == true) {
             getPagesFromArchive(chapterPath)
         } else {
-            getPagesFromDirectory()
+            getPagesFromDirectory(chapterPath)
         }
     }
 
@@ -54,8 +54,8 @@ class DownloadPageLoader(
         return loader.getPages()
     }
 
-    private fun getPagesFromDirectory(): List<ReaderPage> {
-        val pages = downloadManager.buildPageList(source, manga, chapter.chapter)
+    private fun getPagesFromDirectory(chapterPath: UniFile?): List<ReaderPage> {
+        val pages = downloadManager.buildPageList(chapterPath)
         return pages.map { page ->
             ReaderPage(page.index, page.url, page.imageUrl, stream = {
                 try {

@@ -4,17 +4,20 @@ import android.animation.AnimatorSet
 import android.animation.ObjectAnimator
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
 import androidx.core.view.isVisible
+import androidx.core.view.marginEnd
+import androidx.core.view.marginStart
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
-import com.materialkolor.hct.Hct
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.ChaptersItemBinding
+import eu.kanade.tachiyomi.databinding.ChaptersItemSwipeBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsAdapter
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
@@ -36,11 +39,62 @@ class ChapterHolder(
     private val binding = ChaptersItemBinding.bind(view)
     private var localSource = false
 
+    /** What's behind the row, which is only made once it's swiped */
+    private var madeSwipeBinding: ChaptersItemSwipeBinding? = null
+    private val swipeBinding get() = madeSwipeBinding ?: makeSwipeBinding()
+
+    private var shownAccent: Int? = null
+    private var shownPage: Int? = null
+    private var shownStatus: Download.State? = null
+    private var shownProgress = 0
+
+    /** Whether it's a card, and whether its corners at the top and at the bottom are the ones of the group */
+    private var currentShape: Triple<Boolean, Boolean, Boolean>? = null
+
     init {
         binding.downloadButton.downloadButton.setOnLongClickListener {
             adapter.delegate.startDownloadRange(flexibleAdapterPosition)
             true
         }
+    }
+
+    private fun makeSwipeBinding(): ChaptersItemSwipeBinding {
+        val row = itemView as ViewGroup
+        val swipeBinding = ChaptersItemSwipeBinding.inflate(LayoutInflater.from(row.context), row, false)
+        row.addView(swipeBinding.root, 0)
+        madeSwipeBinding = swipeBinding
+        matchShapeOfCard(swipeBinding)
+        setSwipeColors(swipeBinding)
+        (adapter.getItem(flexibleAdapterPosition) as? ChapterItem)?.let { setSwipeIcons(swipeBinding, it) }
+        return swipeBinding
+    }
+
+    private fun matchShapeOfCard(swipeBinding: ChaptersItemSwipeBinding) {
+        val card = binding.chapterCard
+        listOf(swipeBinding.startView, swipeBinding.endView).forEach {
+            it.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+                marginStart = card.marginStart
+                marginEnd = card.marginEnd
+            }
+            it.shapeAppearanceModel = card.shapeAppearanceModel
+        }
+    }
+
+    private fun setSwipeColors(swipeBinding: ChaptersItemSwipeBinding) {
+        val accentColor = adapter.delegate.accentColor() ?: return
+        swipeBinding.startView.setCardBackgroundColor(accentColor)
+        swipeBinding.bookmark.imageTintList = ColorStateList.valueOf(
+            itemView.context.getResourceColor(AR.attr.textColorPrimaryInverse),
+        )
+    }
+
+    private fun setSwipeIcons(swipeBinding: ChaptersItemSwipeBinding, item: ChapterItem) {
+        swipeBinding.read.setImageResource(
+            if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
+        )
+        swipeBinding.bookmark.setImageResource(
+            if (item.bookmark) R.drawable.ic_bookmark_off_24dp else R.drawable.ic_bookmark_24dp,
+        )
     }
 
     fun bind(item: ChapterItem, manga: Manga) {
@@ -76,12 +130,7 @@ class ChapterHolder(
         }
 
         if (getFrontView().translationX == 0f) {
-            binding.read.setImageResource(
-                if (item.read) R.drawable.ic_eye_off_24dp else R.drawable.ic_eye_24dp,
-            )
-            binding.bookmark.setImageResource(
-                if (item.bookmark) R.drawable.ic_bookmark_off_24dp else R.drawable.ic_bookmark_24dp,
-            )
+            madeSwipeBinding?.let { setSwipeIcons(it, item) }
         }
         ChapterUtil.setTextViewForChapter(
             binding.chapterScanlator,
@@ -92,12 +141,7 @@ class ChapterHolder(
         )
         binding.chapterScanlator.text = statuses.joinToString(" • ")
 
-        val status = when {
-            adapter.isSelected(flexibleAdapterPosition) -> Download.State.CHECKED
-            else -> item.status
-        }
-
-        notifyStatus(status, item.isLocked, item.progress)
+        notifyStatus(statusOf(item), item.isLocked, item.progress)
         resetFrontView()
         if (flexibleAdapterPosition == 1) {
             if (!adapter.hasShownSwipeTut.get()) showSlideAnimation()
@@ -109,14 +153,14 @@ class ChapterHolder(
         val animatorSet = AnimatorSet()
         val anim1 = slideAnimation(0f, slide)
         anim1.startDelay = 1000
-        anim1.doOnStart { binding.startView.isVisible = true }
+        anim1.doOnStart { swipeBinding.startView.isVisible = true }
         val anim2 = slideAnimation(slide, -slide)
         anim2.duration = 600
         anim2.startDelay = 500
         anim2.addUpdateListener {
-            if (binding.startView.isVisible && getFrontView().translationX <= 0) {
-                binding.startView.isVisible = false
-                binding.endView.isVisible = true
+            if (swipeBinding.startView.isVisible && getFrontView().translationX <= 0) {
+                swipeBinding.startView.isVisible = false
+                swipeBinding.endView.isVisible = true
             }
         }
         val anim3 = slideAnimation(-slide, 0f)
@@ -136,11 +180,11 @@ class ChapterHolder(
     }
 
     override fun getRearEndView(): View {
-        return binding.endView
+        return swipeBinding.endView
     }
 
     override fun getRearStartView(): View {
-        return binding.startView
+        return swipeBinding.startView
     }
 
     private fun resetFrontView() {
@@ -152,15 +196,30 @@ class ChapterHolder(
         }
     }
 
+    private fun statusOf(item: ChapterItem) =
+        if (adapter.isSelected(flexibleAdapterPosition)) Download.State.CHECKED else item.status
+
+    /** The rows kept ready off screen aren't told when the colors of the cover arrive, or when their download goes on */
+    fun catchUp() {
+        val item = adapter.getItem(flexibleAdapterPosition) as? ChapterItem ?: return
+        val status = statusOf(item)
+        val isUpToDate = shownAccent == adapter.delegate.accentColor() &&
+            shownPage == adapter.delegate.pageBackgroundColor() &&
+            shownStatus == status &&
+            (status != Download.State.DOWNLOADING || shownProgress == item.progress)
+        if (!isUpToDate) notifyStatus(status, item.isLocked, item.progress)
+    }
+
     fun notifyStatus(status: Download.State, locked: Boolean, progress: Int, animated: Boolean = false) = with(
         binding.downloadButton.downloadButton,
     ) {
+        shownAccent = adapter.delegate.accentColor()
+        shownPage = adapter.delegate.pageBackgroundColor()
+        shownStatus = status
+        shownProgress = progress
         applyCardBackground()
+        madeSwipeBinding?.let(::setSwipeColors)
         adapter.delegate.accentColor()?.let {
-            binding.startView.setCardBackgroundColor(it)
-            binding.bookmark.imageTintList = ColorStateList.valueOf(
-                context.getResourceColor(AR.attr.textColorPrimaryInverse),
-            )
             TextViewCompat.setCompoundDrawableTintList(
                 binding.chapterTitle,
                 ColorStateList.valueOf(it),
@@ -177,24 +236,26 @@ class ChapterHolder(
 
     fun setCorners(top: Boolean, bottom: Boolean) {
         val grouped = adapter.preferences.groupedChapterCards().get()
-        val cards = listOf(binding.chapterCard, binding.startView, binding.endView)
+        // Most rows take the place of another one of the same shape
+        val shape = Triple(grouped, top, bottom)
+        if (shape == currentShape) return applyCardBackground()
+        currentShape = shape
+
         val horizontalMargin = if (grouped) 10.dpToPx else 0
-        cards.forEach { card ->
-            card.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-                marginStart = horizontalMargin
-                marginEnd = horizontalMargin
-            }
+        val card = binding.chapterCard
+        card.updateLayoutParams<ViewGroup.MarginLayoutParams> {
+            marginStart = horizontalMargin
+            marginEnd = horizontalMargin
         }
         if (grouped) {
-            val shapeModel = binding.chapterCard.makeContainerShape(top, bottom, clipContentTo = binding.frontView)
-            cards.forEach { it.shapeAppearanceModel = shapeModel }
+            card.shapeAppearanceModel = card.makeContainerShape(top, bottom, clipContentTo = binding.frontView)
             binding.frontView.setBackgroundResource(R.drawable.transparent_item_selector)
         } else {
-            val flat = binding.chapterCard.shapeAppearanceModel.toBuilder().setAllCornerSizes(0f).build()
-            cards.forEach { it.shapeAppearanceModel = flat }
+            card.shapeAppearanceModel = card.shapeAppearanceModel.toBuilder().setAllCornerSizes(0f).build()
             binding.frontView.clipToOutline = false
             binding.frontView.setBackgroundResource(R.drawable.list_item_selector)
         }
+        madeSwipeBinding?.let(::matchShapeOfCard)
         applyCardBackground()
     }
 
@@ -209,9 +270,7 @@ class ChapterHolder(
         adapter.delegate.accentColor()?.let {
             val context = binding.chapterCard.context
             val page = adapter.delegate.pageBackgroundColor() ?: context.getResourceColor(R.attr.background)
-            val base = Hct.fromInt(page)
-            val tone = (base.tone + if (context.isInNightMode()) -4 else 4).coerceIn(0.0, 100.0)
-            binding.chapterCard.setCardBackgroundColor(Hct.from(Hct.fromInt(it).hue, base.chroma, tone).toInt())
+            binding.chapterCard.setCardBackgroundColor(adapter.chapterCardColor(it, page, context.isInNightMode()))
         }
     }
 }

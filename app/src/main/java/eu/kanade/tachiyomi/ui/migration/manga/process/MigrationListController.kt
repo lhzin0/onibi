@@ -42,6 +42,7 @@ import eu.kanade.tachiyomi.ui.migration.SearchController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithSource
 import eu.kanade.tachiyomi.util.lang.toNormalized
+import eu.kanade.tachiyomi.util.manga.otherNames
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getParcelableCompat
 import eu.kanade.tachiyomi.util.system.launchUI
@@ -256,12 +257,13 @@ class MigrationListController(bundle: Bundle? = null) :
         searches: SourceSearches<CatalogueSource>,
     ): Manga? {
         val manga = migrating.manga() ?: return null
+        val otherNames = manga.otherNames()
         val validSources = if (sources.size == 1) sources else sources.filter { it.id != manga.source }
         val onProgress = { done: Int -> migrating.progress.value = validSources.size to done }
         onProgress(0)
 
         suspend fun search(source: CatalogueSource): Match? {
-            val found = smartSearchEngine.smartSearch(source, manga.title) ?: return null
+            val found = smartSearchEngine.smartSearch(source, manga.title, otherNames) ?: return null
             if (found.url == manga.url && source.id == manga.source) return null
             val chapters = source.getMangaUpdate(
                 manga = found,

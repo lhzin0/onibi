@@ -155,15 +155,13 @@ class DownloadManager(
     /**
      * Builds the page list of a downloaded chapter.
      *
-     * @param source the source of the chapter.
-     * @param manga the manga of the chapter.
-     * @param chapter the downloaded chapter.
+     * @param chapterDir the folder of the downloaded chapter.
      * @return the list of pages from the chapter.
      */
-    fun buildPageList(source: Source, manga: Manga, chapter: Chapter): List<Page> {
-        val chapterDir = provider.findChapterDir(chapter, manga, source)
+    fun buildPageList(chapterDir: UniFile?): List<Page> {
         val files = chapterDir?.listFiles().orEmpty()
-            .filter { it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() } }
+            // The name is enough for nearly all of them, and anything else has to ask the system about each one
+            .filter { ImageUtil.isImage(it.name) || (it.isFile && ImageUtil.isImage(it.name) { it.openInputStream() }) }
 
         if (files.isEmpty()) {
             throw Exception(context.getString(MR.strings.no_pages_found))

@@ -19,6 +19,8 @@ import eu.kanade.tachiyomi.network.JavaScriptEngine
 import eu.kanade.tachiyomi.network.NetworkHelper
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.chapter.ChapterFilter
+import eu.kanade.tachiyomi.util.manga.CoverFingerprints
+import eu.kanade.tachiyomi.util.manga.LibraryMatcher
 import eu.kanade.tachiyomi.util.manga.MangaShortcutManager
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -52,6 +54,8 @@ fun appModule(app: Application) = module {
     single { ChapterCache(app) }
 
     single { CoverCache(app) }
+    single { CoverFingerprints(app, get()) }
+    single { LibraryMatcher(get(), get()) }
 
     single {
         NetworkHelper(
@@ -119,9 +123,9 @@ fun appModule(app: Application) = module {
 
 // REF: https://github.com/jobobby04/TachiyomiSY/blob/26cfb4811fef4059fb7e8e03361c141932fec6b5/app/src/main/java/eu/kanade/tachiyomi/di/AppModule.kt#L177C1-L192C2
 fun initExpensiveComponents(app: Application) {
-    // Runs on a background thread, not just deferred on the main one - SourceManager's
-    // init loads every installed extension's dex synchronously (ExtensionLoader.loadExtensions),
-    // which was blocking the main thread long enough to ANR on devices with many extensions.
+    // Runs on a background thread, not just deferred on the main one. The main thread waits for whatever is
+    // being created here when it needs the same thing, so nothing slow may be done while creating any of them:
+    // the extensions, the folder of the downloads and what is in it are loaded by the managers on their own.
     CoroutineScope(Dispatchers.IO).launch {
         Injekt.get<NetworkHelper>()
 

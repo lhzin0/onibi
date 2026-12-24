@@ -484,7 +484,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
         nav.getItemView(R.id.nav_recents)?.setOnLongClickListener {
             if (nav.selectedItemId != R.id.nav_recents) {
-                nav.selectedItemId = R.id.nav_recents
+                goToTab(R.id.nav_recents)
             }
             when (basePreferences.longTapRecentsNavBehaviour().get()) {
                 BasePreferences.LongTapRecents.DEFAULT -> {
@@ -512,7 +512,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         }
         nav.getItemView(R.id.nav_browse)?.setOnLongClickListener {
             if (nav.selectedItemId != R.id.nav_browse) {
-                nav.selectedItemId = R.id.nav_browse
+                goToTab(R.id.nav_browse)
             }
             when (basePreferences.longTapBrowseNavBehaviour().get()) {
                 BasePreferences.LongTapBrowse.DEFAULT -> {
@@ -654,7 +654,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                     id,
                 )
             } else if (currentRoot.tag()?.toIntOrNull() == id) {
-                if (router.backstackSize == 1) {
+                if (router.backstackSize == 1 && !isGoingToTab) {
                     val controller =
                         router.getControllerWithTag(id.toString()) as? BottomSheetController
                     controller?.toggleSheet()
@@ -665,7 +665,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
         if (!router.hasRootController()) {
             if (!handleIntentAction(intent)) {
-                goToStartingTab()
+                goToTab(startingTab())
                 if (!basePreferences.hasShownOnboarding().get()) {
                     router.pushController(OnboardingController().withFadeInTransaction())
                 }
@@ -874,7 +874,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         val returnToStart = preferences.backReturnsToStart().get() && this !is SearchActivity
         backPressedCallback?.isEnabled = actionMode != null ||
             (binding.searchToolbar.hasExpandedActionView() && binding.cardFrame.isVisible) ||
-            router.canStillGoBack() || (returnToStart && startingTab() != nav.selectedItemId)
+            router.canStillGoBack() || (returnToStart && startingTab() != currentTab)
     }
 
     override fun onTitleChanged(title: CharSequence?, color: Int) {
@@ -1138,7 +1138,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 object : TapTargetView.Listener() {
                     override fun onTargetClick(view: TapTargetView) {
                         super.onTargetClick(view)
-                        nav.selectedItemId = R.id.nav_recents
+                        goToTab(R.id.nav_recents)
                     }
                 },
             )
@@ -1229,11 +1229,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             )
         }
         when (intent.action) {
-            SHORTCUT_LIBRARY -> nav.selectedItemId = R.id.nav_library
+            SHORTCUT_LIBRARY -> goToTab(R.id.nav_library)
 
             SHORTCUT_RECENTLY_UPDATED, SHORTCUT_RECENTLY_READ, Constants.SHORTCUT_RECENTS -> {
                 if (nav.selectedItemId != R.id.nav_recents) {
-                    nav.selectedItemId = R.id.nav_recents
+                    goToTab(R.id.nav_recents)
                 } else {
                     router.popToRoot()
                 }
@@ -1250,11 +1250,11 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 }
             }
 
-            SHORTCUT_BROWSE -> nav.selectedItemId = R.id.nav_browse
+            SHORTCUT_BROWSE -> goToTab(R.id.nav_browse)
 
             SHORTCUT_EXTENSIONS -> {
                 if (nav.selectedItemId != R.id.nav_browse) {
-                    nav.selectedItemId = R.id.nav_browse
+                    goToTab(R.id.nav_browse)
                 } else {
                     router.popToRoot()
                 }
@@ -1266,24 +1266,24 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
 
             SHORTCUT_LIBRARY_UPDATE_ERRORS -> {
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 router.pushController(LibraryUpdateErrorController().withFadeTransaction())
             }
 
             SHORTCUT_WEEKLY_SUMMARY -> {
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 router.pushController(StatsController(weeksAgo = 1).withFadeTransaction())
             }
 
             Constants.SHORTCUT_MANGA -> {
                 val extras = intent.extras ?: return false
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 router.pushController(MangaDetailsController(extras).withFadeTransaction())
             }
 
             SHORTCUT_UPDATE_NOTES -> {
                 val extras = intent.extras ?: return false
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 // The About screen shows its own update dialog
                 if (router.backstack.lastOrNull()?.controller !is AboutController) {
                     showNewUpdateDialog(
@@ -1299,12 +1299,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
             SHORTCUT_SOURCE -> {
                 val extras = intent.extras ?: return false
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 router.pushController(BrowseSourceController(extras).withFadeTransaction())
             }
 
             SHORTCUT_DOWNLOADS -> {
-                nav.selectedItemId = R.id.nav_recents
+                goToTab(R.id.nav_recents)
                 router.popToRoot()
                 nav.post {
                     val controller =
@@ -1314,7 +1314,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             }
 
             Intent.ACTION_VIEW -> {
-                if (router.backstack.isEmpty()) nav.selectedItemId = R.id.nav_library
+                if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
                 if (intent.isAddExtensionStoreIntent()) {
                     intent.data?.getQueryParameter("url")?.let { repoUrl ->
                         router.popToRoot()
@@ -1412,9 +1412,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         val controller = router.backstack.lastOrNull()?.controller
         if (if (router.backstackSize == 1) controller?.handleBack() != true else !router.handleBack()) {
             if (preferences.backReturnsToStart().get() && this !is SearchActivity &&
-                startingTab() != nav.selectedItemId
+                startingTab() != currentTab
             ) {
-                goToStartingTab()
+                goToTab(startingTab())
             }
         }
     }
@@ -1422,13 +1422,27 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     protected val nav: NavigationBarView
         get() = binding.bottomNav ?: binding.sideNav!!
 
+    /** The one of the page on screen, as the bar doesn't know which one it has until another one is chosen */
+    @get:IdRes
+    private val currentTab: Int
+        get() = router.backstack.firstOrNull()?.tag()?.toIntOrNull() ?: nav.selectedItemId
+
+    private var isGoingToTab = false
+
+    /** Unlike a tap on it, leaves its panel alone if that's the tab already on screen */
+    private fun goToTab(@IdRes id: Int) {
+        isGoingToTab = true
+        nav.selectedItemId = id
+        isGoingToTab = false
+    }
+
     private fun setStartingTab() {
         if (this is SearchActivity || !isBindingInitialized) return
-        if (nav.selectedItemId != R.id.nav_browse &&
+        if (currentTab != R.id.nav_browse &&
             preferences.startingTab().get() >= 0
         ) {
             preferences.startingTab().set(
-                when (nav.selectedItemId) {
+                when (currentTab) {
                     R.id.nav_library -> 0
                     else -> 1
                 },
@@ -1444,10 +1458,6 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             -3 -> R.id.nav_browse
             else -> R.id.nav_library
         }
-    }
-
-    private fun goToStartingTab() {
-        nav.selectedItemId = startingTab()
     }
 
     private fun setRoot(controller: Controller, id: Int) {
@@ -1819,6 +1829,12 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
         },
     )
 
+    /** What's at the bottom of the screen for the gestures of the system */
+    private val systemGestureHeight: Int
+        get() = window.decorView.rootWindowInsetsCompat?.getInsets(
+            WindowInsetsCompat.Type.mandatorySystemGestures() or WindowInsetsCompat.Type.systemBars(),
+        )?.bottom ?: 0
+
     private inner class GestureListener : GestureDetector.SimpleOnGestureListener() {
         private var startingX = 0f
         private var startingY = 0f
@@ -1840,6 +1856,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
             if (abs(diffX) <= abs(diffY)) {
                 val sheetRect = Rect()
                 nav.getGlobalVisibleRect(sheetRect)
+                // Leaving the app starts from the edge of the screen, which the bar at the bottom reaches
+                if (nav == binding.bottomNav) sheetRect.bottom -= systemGestureHeight
                 if (sheetRect.contains(startingX.toInt(), startingY.toInt()) &&
                     abs(diffY) > Companion.SWIPE_THRESHOLD &&
                     abs(velocityY) > Companion.SWIPE_VELOCITY_THRESHOLD &&

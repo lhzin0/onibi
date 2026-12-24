@@ -46,4 +46,11 @@ class MissingChaptersTest {
 
         assertEquals(0, countMissingChapters(chapters))
     }
+
+    @Test
+    fun `countMissingChapters ignores chapters without a number in their names`() {
+        val chapters = listOf(chapter(1f), chapter(9f).apply { name = "Epilogue" }, chapter(2f))
+
+        assertEquals(0, countMissingChapters(chapters))
+    }
 }

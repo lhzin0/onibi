@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.util.system.powerManager
 import kotlin.math.max
 
 /**
@@ -67,6 +68,7 @@ class TopShadeView @JvmOverloads constructor(
     }
 
     private var strength = 0f
+    private var isPowerSaving = context.powerManager.isPowerSaveMode
 
     /** How much of the clock or of the bar is over the page, from 0 to 1. Without either there's nothing to set apart */
     val barsShown: Float
@@ -97,7 +99,7 @@ class TopShadeView @JvmOverloads constructor(
             invalidate()
         }
         val source = backdropSource ?: return
-        val isBlurred = strength > 0f && isAttachedToWindow && GlassSurface.isAvailable(context)
+        val isBlurred = strength > 0f && isAttachedToWindow && !isPowerSaving && GlassSurface.isSupported
         source.setBackdropUser(this, isBlurred)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isBlurred) {
             glass.record(source, area, source.x - x, source.y - y)
@@ -107,6 +109,12 @@ class TopShadeView @JvmOverloads constructor(
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
         viewTreeObserver.addOnPreDrawListener(preDrawListener)
+    }
+
+    override fun onWindowFocusChanged(hasWindowFocus: Boolean) {
+        super.onWindowFocusChanged(hasWindowFocus)
+        // Battery saver may have been toggled in the meantime
+        if (hasWindowFocus) isPowerSaving = context.powerManager.isPowerSaveMode
     }
 
     override fun onDetachedFromWindow() {

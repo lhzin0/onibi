@@ -494,7 +494,7 @@ class PagerPageHolder(
                         else {
                             val background =
                                 try {
-                                    setBG(source.peek().inputStream())
+                                    setBG(source)
                                 } catch (e: Exception) {
                                     Logger.e(e) { e.localizedMessage?.toString() ?: "" }
                                     ColorDrawable(Color.WHITE)
@@ -557,14 +557,10 @@ class PagerPageHolder(
             debugMode = viewer.config.debugMode,
         )
 
-    private suspend fun setBG(stream: InputStream): Drawable {
+    private suspend fun setBG(source: BufferedSource): Drawable {
         return withContext(Default) {
             val preferences by injectLazy<PreferencesHelper>()
-            ImageUtil.autoSetBackground(
-                BitmapFactory.decodeStream(stream),
-                preferences.readerTheme().get() == 2,
-                context,
-            )
+            ImageUtil.autoSetBackground(source, preferences.readerTheme().get() == 2, context)
         }
     }
 
@@ -657,6 +653,13 @@ class PagerPageHolder(
         if (imageSource2 == null) {
             // Detect if page is wide enough to be split
             if (viewer.config.splitPages && page.longPage == null) {
+                val (width, height) = ImageUtil.getImageDimensions(imageSource)
+                // Most pages aren't wide, so only the ones to be split are worth the time to decode them here
+                if (width in 1..height) {
+                    page.longPage = false
+                    return imageSource
+                }
+
                 val imageBitmap = try {
                     BitmapFactory.decodeStream(imageSource.peek().inputStream())
                 } catch (e: Exception) {
@@ -672,26 +675,19 @@ class PagerPageHolder(
                     Logger.w { "Unable to retrieve bitmap size, BitmapFactory could not decode the page" }
                     return imageSource
                 }
-                val height = imageBitmap.height
-                val width = imageBitmap.width
 
-                return if (height < width) {
-                    closeSources(imageSource)
-                    page.longPage = true
-                    splitDoublePages()
-                    val isLTR = (viewer !is R2LPagerViewer).xor(viewer.config.invertDoublePages)
-                    return ImageUtil.splitBitmap(imageBitmap, !isLTR) {
-                        scope.launchUI {
-                            if (it == 100) {
-                                progressIndicator.completeAndFadeOut()
-                            } else {
-                                progressIndicator.setProgress(it)
-                            }
+                closeSources(imageSource)
+                page.longPage = true
+                splitDoublePages()
+                val isLTR = (viewer !is R2LPagerViewer).xor(viewer.config.invertDoublePages)
+                return ImageUtil.splitBitmap(imageBitmap, !isLTR) {
+                    scope.launchUI {
+                        if (it == 100) {
+                            progressIndicator.completeAndFadeOut()
+                        } else {
+                            progressIndicator.setProgress(it)
                         }
                     }
-                } else {
-                    page.longPage = false
-                    imageSource
                 }
             }
             return supportHingeIfThere(imageSource)
@@ -793,11 +789,14 @@ class PagerPageHolder(
         val imageBitmap2 = earlyImageBitmap2 ?: try {
             BitmapFactory.decodeStream(imageSource2.peek().inputStream())
         } catch (e: Exception) {
+            Logger.e { "Cannot combine pages ${e.message}" }
+            null
+        }
+        if (imageBitmap2 == null) {
             closeSources(imageSource2)
             extraPage?.fullPage = true
             page.isolatedPage = true
             splitDoublePages()
-            Logger.e { "Cannot combine pages ${e.message}" }
             return supportHingeIfThere(imageSource)
         }
         scope.launchUI { progressIndicator.setProgress(97) }
@@ -852,8 +851,8 @@ class PagerPageHolder(
         val earlyImageBitmap2 = try {
             BitmapFactory.decodeStream(imageStream)
         } catch (_: Exception) {
-            return null
-        }
+            null
+        } ?: return null
         val paddedPageConfidence = earlyImageBitmap2.isPagePadded(rightSide = !isLTR)
         if (paddedPageConfidence == 3) {
             extraPage?.endPageConfidence = paddedPageConfidence
@@ -865,7 +864,10 @@ class PagerPageHolder(
         if (viewer.config.hingeGapSize > 0 && !ImageUtil.isAnimatedAndSupported(imageSource)) {
             val imageBitmap = try {
                 BitmapFactory.decodeStream(imageSource.peek().inputStream())
-            } catch (e: Exception) {
+            } catch (_: Exception) {
+                null
+            }
+            if (imageBitmap == null) {
                 val wasNotFullPage = page.fullPage != true
                 page.fullPage = true
                 if (wasNotFullPage) {

@@ -4,19 +4,26 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.source.online.HttpSource
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.emitAll
+import kotlinx.coroutines.flow.filterNotNull
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flow
 import kotlin.math.roundToInt
 
 class Download(val source: HttpSource, val manga: Manga, val chapter: Chapter) {
 
-    var pages: List<Page>? = null
+    @Transient
+    private val pagesFlow = MutableStateFlow<List<Page>?>(null)
+    var pages: List<Page>?
+        get() = pagesFlow.value
+        set(value) {
+            pagesFlow.value = value
+        }
 
     val downloadedImages: Int
         get() = pages?.count { it.status is Page.State.Ready } ?: 0
@@ -34,14 +41,8 @@ class Download(val source: HttpSource, val manga: Manga, val chapter: Chapter) {
 
     @Transient
     val progressFlow = flow {
-        if (pages == null) {
-            emit(0)
-            while (pages == null) {
-                delay(50)
-            }
-        }
-
-        val progressFlows = pages!!.map(Page::progressFlow)
+        if (pages == null) emit(0)
+        val progressFlows = awaitPages().map(Page::progressFlow)
         emitAll(combine(progressFlows) { it.average().roundToInt() })
     }
         .distinctUntilChanged()
@@ -58,6 +59,9 @@ class Download(val source: HttpSource, val manga: Manga, val chapter: Chapter) {
             val pages = pages ?: return 0
             return pages.map(Page::progress).average().roundToInt()
         }
+
+    /** Every chapter of the queue waits here at once, some for hours, so it can't be by asking now and then */
+    suspend fun awaitPages(): List<Page> = pagesFlow.filterNotNull().first()
 
     enum class State(val value: Int) {
         CHECKED(-1),

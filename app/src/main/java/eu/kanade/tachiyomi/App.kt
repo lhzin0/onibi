@@ -23,6 +23,7 @@ import androidx.lifecycle.ProcessLifecycleOwner
 import androidx.lifecycle.lifecycleScope
 import androidx.multidex.MultiDex
 import co.touchlab.kermit.Logger
+import co.touchlab.kermit.Severity
 import coil3.ImageLoader
 import coil3.PlatformContext
 import coil3.SingletonImageLoader
@@ -59,6 +60,7 @@ import eu.kanade.tachiyomi.util.system.AuthenticatorUtil
 import eu.kanade.tachiyomi.util.system.GLUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.WebViewUtil
+import eu.kanade.tachiyomi.util.system.isChromiumCall
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.notification
@@ -128,6 +130,8 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
         val scope = ProcessLifecycleOwner.get().lifecycleScope
 
         Logger.setToDefault()
+        // Writing down each cover and page takes time from showing them
+        if (!BuildConfig.DEBUG && !networkPreferences.verboseLogging().get()) Logger.setMinSeverity(Severity.Info)
 
         setupNotificationChannels()
 
@@ -237,13 +241,9 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
     override fun getPackageName(): String {
         try {
             // Override the value passed as X-Requested-With in WebView requests
-            val stackTrace = Thread.currentThread().stackTrace
-            val isChromiumCall = stackTrace.any { trace ->
-                trace.className.lowercase() in setOf("org.chromium.base.buildinfo", "org.chromium.base.apkinfo") &&
-                    trace.methodName.lowercase() in setOf("getall", "getpackagename", "<init>")
+            if (isChromiumCall(Thread.currentThread().stackTrace)) {
+                return WebViewUtil.spoofedPackageName(applicationContext)
             }
-
-            if (isChromiumCall) return WebViewUtil.spoofedPackageName(applicationContext)
         } catch (_: Exception) {
         }
 

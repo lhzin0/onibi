@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.setting.controllers
 import android.app.TimePickerDialog
 import android.text.format.DateFormat
 import androidx.preference.PreferenceScreen
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.DEVICE_BATTERY_NOT_LOW
@@ -30,6 +31,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.triStateListPreference
 import eu.kanade.tachiyomi.util.system.launchIO
@@ -60,16 +62,33 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.library
+
+        // FIXME: Don't do blocking
+        val dbCategories = runBlocking { getCategories.await() }
+
         preferenceCategory {
-            titleRes = MR.strings.general
+            titleRes = MR.strings.viewing
+
+            preference {
+                rowIcon = R.drawable.ic_view_module_24dp
+                key = "library_display_options"
+                isPersistent = false
+                titleRes = MR.strings.display_options
+                summaryRes = MR.strings.can_be_found_in_library_filters
+
+                onClick {
+                    TabbedLibraryDisplaySheet(this@SettingsLibraryController).show()
+                }
+            }
             switchPreference {
+                rowIcon = R.drawable.ic_sort_by_alpha_24dp
                 key = Keys.removeArticles
                 titleRes = MR.strings.sort_by_ignoring_articles
                 summaryRes = MR.strings.when_sorting_ignore_articles
                 defaultValue = false
             }
-
             switchPreference {
+                rowIcon = R.drawable.ic_lightbulb_24dp
                 key = Keys.showLibrarySearchSuggestions
                 titleRes = MR.strings.search_suggestions
                 summaryRes = MR.strings.search_tips_show_periodically
@@ -87,25 +106,13 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                     true
                 }
             }
-
-            preference {
-                key = "library_display_options"
-                isPersistent = false
-                titleRes = MR.strings.display_options
-                summaryRes = MR.strings.can_be_found_in_library_filters
-
-                onClick {
-                    TabbedLibraryDisplaySheet(this@SettingsLibraryController).show()
-                }
-            }
         }
-
-        // FIXME: Don't do blocking
-        val dbCategories = runBlocking { getCategories.await() }
 
         preferenceCategory {
             titleRes = MR.strings.categories
+
             preference {
+                rowIcon = R.drawable.ic_label_outline_24dp
                 key = "edit_categories"
                 isPersistent = false
                 val catCount = dbCategories.size
@@ -114,6 +121,7 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                 onClick { router.pushController(CategoryController().withFadeTransaction()) }
             }
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_heart_outline_24dp
                 key = Keys.defaultCategory
                 titleRes = MR.strings.default_category
 
@@ -144,7 +152,9 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
 
         preferenceCategory {
             titleRes = MR.strings.global_updates
+
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_sync_24dp
                 key = Keys.libraryUpdateInterval
                 titleRes = MR.strings.library_update_frequency
                 entriesRes = arrayOf(
@@ -172,6 +182,7 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                 }
             }
             preference {
+                rowIcon = R.drawable.ic_schedule_24dp
                 val pref = this
                 titleRes = MR.strings.library_update_custom_time
                 summaryRes = MR.strings.library_update_custom_time_summary
@@ -206,6 +217,7 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                 }
             }
             multiSelectListPreferenceMat(activity) {
+                rowIcon = R.drawable.ic_battery_charging_24dp
                 bindTo(preferences.libraryUpdateDeviceRestriction())
                 titleRes = MR.strings.library_update_restriction
                 entriesRes = arrayOf(MR.strings.wifi, MR.strings.charging, MR.strings.battery_not_low)
@@ -223,8 +235,8 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                     true
                 }
             }
-
             multiSelectListPreferenceMat(activity) {
+                rowIcon = R.drawable.ic_filter_list_24dp
                 bindTo(preferences.libraryUpdateMangaRestriction())
                 titleRes = MR.strings.pref_library_update_manga_restriction
                 entriesRes = arrayOf(
@@ -243,8 +255,8 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
                 )
                 noSelectionRes = MR.strings.none
             }
-
             triStateListPreference(activity) {
+                rowIcon = R.drawable.ic_label_outline_24dp
                 preferences.apply {
                     bindTo(libraryUpdateCategories(), libraryUpdateCategoriesExclude())
                 }
@@ -256,19 +268,26 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
 
                 allSelectionRes = MR.strings.all
             }
-
             switchPreference {
+                rowIcon = R.drawable.ic_outline_photo_24dp
                 key = Keys.refreshCoversToo
                 titleRes = MR.strings.auto_refresh_covers
                 summaryRes = MR.strings.auto_refresh_covers_summary
                 defaultValue = true
             }
+        }
+
+        preferenceCategory {
+            titleRes = MR.strings.when_adding_to_library
+
             switchPreference {
+                rowIcon = R.drawable.ic_description_outline_24dp
                 bindTo(libraryPreferences.fetchMetadataOnAdd())
                 titleRes = MR.strings.fetch_metadata_on_add
                 summaryRes = MR.strings.fetch_metadata_on_add_summary
             }
             switchPreference {
+                rowIcon = R.drawable.ic_format_list_numbered_24dp
                 bindTo(libraryPreferences.fetchChaptersOnAdd())
                 titleRes = MR.strings.fetch_chapters_on_add
                 summaryRes = MR.strings.fetch_chapters_on_add_summary
@@ -276,18 +295,21 @@ class SettingsLibraryController : SettingsLegacyController(), SmallToolbarInterf
         }
 
         preferenceCategory {
-            titleRes = MR.strings.pref_behavior
+            titleRes = MR.strings.chapters
 
             switchPreference {
+                rowIcon = R.drawable.ic_swipe_24dp
                 bindTo(uiPreferences.enableChapterSwipeAction())
                 titleRes = MR.strings.enable_chapter_swipe_action
             }
             switchPreference {
+                rowIcon = R.drawable.ic_playlist_remove_24dp
                 bindTo(uiPreferences.hideChapterMissingCount())
                 titleRes = MR.strings.hide_missing_chapter_indicators
                 summaryRes = MR.strings.hide_missing_chapter_indicators_summary
             }
             multiSelectListPreferenceMat(activity) {
+                rowIcon = R.drawable.ic_done_all_24dp
                 bindTo(libraryPreferences.markDuplicateReadChapterAsRead())
                 titleRes = MR.strings.pref_mark_as_read_duplicate_read_chapter
                 val entries = mapOf(

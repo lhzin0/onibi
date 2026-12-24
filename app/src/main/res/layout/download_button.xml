@@ -18,34 +18,7 @@
         android:padding="3dp"
         tools:visibility="visible" />
 
-    <com.google.android.material.progressindicator.CircularProgressIndicator
-        android:id="@+id/download_progress_indeterminate"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:visibility="gone"
-        android:layout_gravity="center"
-        android:paddingBottom="0.5dp"
-        android:indeterminate="true"
-        android:indeterminateTint="@color/material_on_surface_disabled"
-        app:indicatorColor="?attr/colorSecondary"
-        app:indicatorSize="24dp"
-        app:trackThickness="2dp"
-        tools:visibility="gone" />
-
-    <com.google.android.material.progressindicator.CircularProgressIndicator
-        android:id="@+id/download_progress"
-        android:layout_width="30dp"
-        android:layout_height="30dp"
-        android:visibility="gone"
-        android:layout_gravity="center"
-        android:progressTint="@color/download"
-        android:paddingBottom="0.5dp"
-        android:progressBackgroundTint="@color/material_on_surface_disabled"
-        app:indicatorColor="@color/download"
-        app:indicatorSize="24dp"
-        app:trackThickness="2dp"
-        tools:visibility="visible" />
-
+    <!-- The progress of a download goes here, see DownloadButton -->
 
     <ImageView
         android:id="@+id/download_icon"

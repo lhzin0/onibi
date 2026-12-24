@@ -9,6 +9,7 @@ import androidx.preference.PreferenceManager
 import androidx.recyclerview.widget.GridLayoutManager
 import androidx.recyclerview.widget.LinearLayoutManager
 import androidx.recyclerview.widget.StaggeredGridLayoutManager
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.ui.library.LibraryItem
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -54,6 +55,11 @@ class AutofitRecyclerView @JvmOverloads constructor(context: Context, attrs: Att
     init {
         layoutManager = manager
         useDecayFling()
+        // Every cover on the screen goes through the pool when the list is filtered or sorted, and what doesn't fit in it
+        // has to be made again
+        recycledViewPool.setMaxRecycledViews(R.layout.manga_grid_item, MAX_RECYCLED)
+        recycledViewPool.setMaxRecycledViews(R.layout.manga_compose_grid_item, MAX_RECYCLED)
+        recycledViewPool.setMaxRecycledViews(R.layout.manga_list_item, MAX_RECYCLED)
     }
 
     var managerSpanCount: Int
@@ -187,5 +193,8 @@ class AutofitRecyclerView @JvmOverloads constructor(context: Context, attrs: Att
     companion object {
         private const val MULTIPLE_PERCENT = 0.25f
         const val MULTIPLE = MULTIPLE_PERCENT * 100
+
+        /** About as many as there are on the screen of a phone */
+        private const val MAX_RECYCLED = 24
     }
 }

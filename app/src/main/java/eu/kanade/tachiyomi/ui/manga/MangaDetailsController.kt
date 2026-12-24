@@ -173,6 +173,7 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.toLocalDateTime
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.connections.service.ConnectionsPreferences
+import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
 import yokai.presentation.core.Constants
@@ -237,6 +238,9 @@ class MangaDetailsController :
     private var coverColor: Int? = null
     private var pageBackgroundColor: Int? = null
     private var accentColor: Int? = null
+
+    /** The one that the page and its colors were last made from */
+    private var shownCover: MangaCover? = null
     private var accentOnColor: Int? = null
     private var chapterDivider: GroupedRowDivider? = null
     private var groupedChapterCards = false
@@ -281,13 +285,16 @@ class MangaDetailsController :
         return manga?.source
     }
 
-    override fun createBinding(inflater: LayoutInflater) =
-        MangaDetailsControllerBinding.inflate(inflater)
+    override fun createBinding(inflater: LayoutInflater): MangaDetailsControllerBinding {
+        presenter.readChaptersAhead()
+        return MangaDetailsControllerBinding.inflate(inflater)
+    }
 
     //region UI Methods
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         coverColor = null
+        shownCover = null
         fullCoverActive = false
         val isLegacyTheme = coverThemeOptions[presenter.preferences.coverThemeStyle().get()] == null
         val cachedColor = manga?.vibrantCoverColor
@@ -706,15 +713,17 @@ class MangaDetailsController :
     /** Get the color of the manga cover*/
     fun setPaletteColor() {
         val view = view ?: return
+        val cover = presenter.manga.cover()
 
         val request = ImageRequest.Builder(view.context)
-            .data(presenter.manga.cover())
+            .data(cover)
             .size(SizeResolver.ORIGINAL)
             .allowHardware(false)
             // Decoded at full size for the palette, keep it out of the entry the grid reads
             .memoryCachePolicy(CachePolicy.READ_ONLY)
             .target(
                 onSuccess = { image ->
+                    shownCover = cover
                     val drawable = image.asDrawable(view.context.resources)
 
                     // Don't use 'copy', Palette doesn't like its bitmap, could be caused by mutability is disabled,
@@ -847,8 +856,8 @@ class MangaDetailsController :
                 presenter.refreshTracking(trackIndex = refreshTracker)
                 refreshTracker = null
             }
-            // fetch cover again in case the user set a new cover while reading
-            setPaletteColor()
+            // The user may have set a new cover while reading
+            if (presenter.manga.cover() != shownCover) setPaletteColor()
         }
         if (isControllerVisible) {
             setStatusBarAndToolbar()
@@ -2040,7 +2049,7 @@ class MangaDetailsController :
         val activity = activity ?: return
         viewScope.launchIO {
             withUIContext { snack?.dismiss() }
-            snack = presenter.manga.addOrRemoveToFavorites(
+            val newSnack = presenter.manga.addOrRemoveToFavorites(
                 presenter.preferences,
                 view,
                 activity,
@@ -2062,11 +2071,12 @@ class MangaDetailsController :
                     presenter.confirmDeletion()
                 },
                 scope = viewScope,
-            )
-            if (snack?.duration == Snackbar.LENGTH_INDEFINITE) {
+            ) ?: return@launchIO
+            snack = newSnack
+            if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
                 withUIContext {
                     val favButton = getHeader()?.binding?.favoriteButton
-                    (activity as? MainActivity)?.setUndoSnackBar(snack, favButton)
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack, favButton)
                 }
             }
         }

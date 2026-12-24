@@ -8,11 +8,12 @@ import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.SearchView
 import androidx.recyclerview.widget.LinearLayoutManager
+import com.bluelinelabs.conductor.Controller
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.SettingsSearchControllerBinding
 import eu.kanade.tachiyomi.ui.base.controller.BaseLegacyController
 import eu.kanade.tachiyomi.ui.main.SearchControllerInterface
-import eu.kanade.tachiyomi.ui.setting.SettingsLegacyController
+import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.liftAppbarWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
@@ -95,8 +96,11 @@ class SettingsSearchController :
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
         binding.recycler.adapter = adapter
 
-        // load all search results
-        SettingsSearchHelper.initPreferenceSearchResultCollection(view.context)
+        viewScope.launchUI {
+            SettingsSearchHelper.loadPreferences(view.context)
+            // Something may have been typed meanwhile
+            setItems(getResultSet(searchView?.query?.toString()))
+        }
     }
 
     override fun onDestroyView(view: View) {
@@ -139,7 +143,7 @@ class SettingsSearchController :
     /**
      * Opens a catalogue with the given search.
      */
-    override fun onTitleClick(ctrl: SettingsLegacyController) {
+    override fun onTitleClick(ctrl: Controller) {
         searchView?.query.let {
             query = it.toString()
         }

@@ -20,7 +20,9 @@ import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
+import android.view.ViewGroup
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.appcompat.widget.TooltipCompat
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
@@ -32,7 +34,6 @@ import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.widget.TextViewCompat
 import androidx.recyclerview.widget.LinearLayoutManager
-import androidx.transition.TransitionSet
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import coil3.asDrawable
 import coil3.request.CachePolicy
@@ -102,6 +103,9 @@ class MangaHeaderHolder(
             .build()
     }
 
+    /** The one in the text view, once there's any */
+    private var shownDescription: String? = null
+
     private var showReadingButton = true
 
     /** Whether there's something to read, no matter which button offers it */
@@ -114,6 +118,9 @@ class MangaHeaderHolder(
     var hadSelection = false
     private var canCollapse = true
 
+    /** What it's headed to, even while it's still on its way */
+    private var isDescriptionOpen = false
+
     private val relatedCardAdapter = RelatedMangaCardAdapter(
         object : RelatedMangaCardAdapter.OnMangaClickListener {
             override fun onMangaClick(manga: Manga) {
@@ -122,6 +129,7 @@ class MangaHeaderHolder(
         },
         compact = true,
     )
+    private var boundRelatedMangas: List<Manga>? = null
 
     init {
 
@@ -143,7 +151,7 @@ class MangaHeaderHolder(
                 expandDesc(true)
             }
             mangaSummary.setOnClickListener {
-                if (moreButton.isVisible) {
+                if (!isDescriptionOpen) {
                     expandDesc(true)
                 } else if (!hadSelection) {
                     collapseDesc(true)
@@ -257,91 +265,90 @@ class MangaHeaderHolder(
 
     private fun expandDesc(animated: Boolean = false) {
         binding ?: return
-        if (binding.moreButton.visibility == View.VISIBLE || isTablet) {
-            androidx.transition.TransitionManager.endTransitions(adapter.controller.binding.recycler)
-            binding.mangaSummary.maxLines = Integer.MAX_VALUE
-            binding.mangaSummary.setTextIsSelectable(true)
-            setDescription()
-            binding.mangaGenresTags.isVisible = true
-            binding.lessButton.isVisible = !isTablet
-            binding.moreButtonGroup.isVisible = false
-            if (animated) {
-                val animVector = AnimatedVectorDrawableCompat.create(
-                    binding.root.context,
-                    R.drawable.anim_expand_more_to_less,
-                )
-                binding.lessButton.setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, animVector, null)
-                animVector?.start()
-            }
-            binding.title.maxLines = Integer.MAX_VALUE
-            binding.mangaAuthor.maxLines = Integer.MAX_VALUE
-            binding.mangaSummary.requestFocus()
-            if (animated) {
-                val transition = TransitionSet()
-                    .addTransition(androidx.transition.ChangeBounds())
-                    .addTransition(androidx.transition.Fade())
-                    .addTransition(androidx.transition.Slide())
-                transition.duration = binding.root.resources.getInteger(
-                    AR.integer.config_shortAnimTime,
-                ).toLong()
-                androidx.transition.TransitionManager.beginDelayedTransition(
-                    adapter.controller.binding.recycler,
-                    transition,
-                )
-            }
+        if (isDescriptionOpen) return
+        isDescriptionOpen = true
+        binding.title.maxLines = Integer.MAX_VALUE
+        binding.mangaAuthor.maxLines = Integer.MAX_VALUE
+        val layout = binding.descriptionLayout?.takeIf { animated }
+        if (layout == null) {
+            showWholeDescription()
+            return
+        }
+        layout.open {
+            showWholeDescription()
+            binding.lessButton.showArrow(R.drawable.anim_expand_more_to_less)
         }
     }
 
     private fun collapseDesc(animated: Boolean = false) {
         binding ?: return
         if (isTablet || !canCollapse) return
-        binding.moreButtonGroup.isVisible = !isTablet
-        if (animated) {
-            androidx.transition.TransitionManager.endTransitions(adapter.controller.binding.recycler)
-            val animVector = AnimatedVectorDrawableCompat.create(
-                binding.root.context,
-                R.drawable.anim_expand_less_to_more,
-            )
-            binding.moreButton.setCompoundDrawablesRelativeWithIntrinsicBounds(
-                null,
-                null,
-                animVector,
-                null,
-            )
-            animVector?.start()
-            val transition = TransitionSet()
-                .addTransition(androidx.transition.ChangeBounds())
-                .addTransition(androidx.transition.Fade())
-            transition.duration = binding.root.resources.getInteger(
-                AR.integer.config_shortAnimTime,
-            ).toLong()
-            androidx.transition.TransitionManager.beginDelayedTransition(
-                adapter.controller.binding.recycler,
-                transition,
-            )
+        isDescriptionOpen = false
+        binding.title.maxLines = 4
+        binding.mangaAuthor.maxLines = 2
+        val layout = binding.descriptionLayout?.takeIf { animated }
+        if (layout == null) {
+            showStartOfDescription()
+            return
         }
+        layout.close(closedDescriptionHeight()) {
+            showStartOfDescription()
+            binding.moreButton.showArrow(R.drawable.anim_expand_less_to_more)
+            binding.moreButton.alpha = 0f
+            binding.moreButton.animate().alpha(1f).duration = MORE_BUTTON_DURATION
+        }
+    }
+
+    private fun showWholeDescription() {
+        binding ?: return
+        binding.mangaSummary.maxLines = Integer.MAX_VALUE
+        binding.mangaSummary.setTextIsSelectable(true)
+        setDescription()
+        binding.mangaGenresTags.isVisible = true
+        binding.lessButton.isVisible = !isTablet
+        binding.moreButtonGroup.isVisible = false
+        binding.mangaSummary.requestFocus()
+    }
+
+    private fun showStartOfDescription() {
+        binding ?: return
         disableDescSelection()
         binding.mangaSummary.isClickable = true
-        binding.mangaSummary.maxLines = 3
+        binding.mangaSummary.maxLines = CLOSED_LINES
         setDescription()
         binding.mangaGenresTags.isVisible = isTablet
         binding.lessButton.isVisible = false
-        binding.title.maxLines = 4
-        binding.mangaAuthor.maxLines = 2
+        binding.moreButtonGroup.isVisible = !isTablet
         adapter.recyclerView.post {
             adapter.delegate.updateScroll()
         }
     }
 
+    /** Known before closing, as the rest of the text stays there until then */
+    private fun closedDescriptionHeight(): Int {
+        val summary = binding?.mangaSummary ?: return 0
+        val button = binding.moreButton
+        val unlimited = View.MeasureSpec.makeMeasureSpec(0, View.MeasureSpec.UNSPECIFIED)
+        button.measure(unlimited, unlimited)
+        val lines = summary.layout ?: return button.measuredHeight
+        return lines.getLineTop(lines.lineCount.coerceAtMost(CLOSED_LINES)) +
+            summary.compoundPaddingTop + summary.compoundPaddingBottom + button.measuredHeight
+    }
+
+    private fun MaterialButton.showArrow(@DrawableRes turningRes: Int) {
+        val arrow = AnimatedVectorDrawableCompat.create(context, turningRes)
+        setCompoundDrawablesRelativeWithIntrinsicBounds(null, null, arrow, null)
+        arrow?.start()
+    }
+
     private fun setDescription() {
         if (binding != null) {
-            val desc = adapter.controller.mangaPresenter().manga.description?.replace(
-                "<",
-                "&lt;",
-            )?.replace(
-                ">",
-                "&gt;",
-            )?.replace(Regex("""(?m)^\s*-\s*$"""), "\\-")?.replace(Regex("""(?m)^\s*\*\s*$"""), "\\*")
+            shownDescription = adapter.controller.mangaPresenter().manga.description
+            val desc = shownDescription
+                ?.replace("<", "&lt;")
+                ?.replace(">", "&gt;")
+                ?.replace(LONE_DASH, "\\-")
+                ?.replace(LONE_ASTERISK, "\\*")
             binding.mangaSummary.movementMethod = LinkMovementMethod.getInstance()
             binding.mangaSummary.text = when {
                 desc.isNullOrBlank() -> itemView.context.getString(MR.strings.no_description)
@@ -426,7 +433,12 @@ class MangaHeaderHolder(
             binding.mangaAuthor.text = listOfNotNull(manga.author?.trim(), manga.artist?.trim()).joinToString(", ")
         }
         binding.mangaAuthor.isVisible = !binding.mangaAuthor.text.isNullOrBlank()
-        setDescription()
+        // Reading its Markdown takes a while, and it's nearly always the one already there
+        if (binding.mangaSummary.text.isEmpty() || manga.description != shownDescription) {
+            setDescription()
+        } else {
+            binding.mangaSummary.movementMethod = LinkMovementMethod.getInstance()
+        }
         bindNotes()
 
         binding.mangaSummary.post {
@@ -556,12 +568,19 @@ class MangaHeaderHolder(
         binding.relatedProgress?.isVisible = expanded && item.isLoading
         binding.relatedNoResults?.isVisible = expanded && !item.isLoading && item.mangas.isEmpty()
         binding.relatedCard?.isVisible = expanded && (item.isLoading || item.mangas.isNotEmpty())
-        relatedCardAdapter.updateDataSet(item.mangas.map { RelatedMangaCardItem(it) })
+        // The header is bound again for many other reasons. The list is a new one whenever it changes
+        if (item.mangas !== boundRelatedMangas) {
+            boundRelatedMangas = item.mangas
+            relatedCardAdapter.updateDataSet(item.mangas.map { RelatedMangaCardItem(it) })
+        }
     }
 
     private fun setGenreTags(binding: MangaHeaderItemBinding, manga: Manga) {
         with(binding.mangaGenresTags) {
-            removeAllViews()
+            val genres = if (manga.genre.isNullOrBlank()) emptyList() else manga.getGenres().orEmpty()
+            // Set again along with the header and its colors, so the ones already made are kept
+            if (childCount > genres.size) removeViews(genres.size, childCount - genres.size)
+            if (genres.isEmpty()) return
             val dark = context.isInNightMode()
             val amoled = adapter.delegate.mangaPresenter().preferences.themeDarkAmoled().get()
             val baseTagColor = context.getResourceColor(R.attr.background)
@@ -609,29 +628,26 @@ class MangaHeaderHolder(
                 ),
             )
             val colorStateList = ColorStateList(states, colors)
-            if (manga.genre.isNullOrBlank().not()) {
-                (manga.getGenres() ?: emptyList()).map { genreText ->
-                    val chip = LayoutInflater.from(binding.root.context).inflate(
-                        R.layout.genre_chip,
-                        this,
-                        false,
-                    ) as Chip
-                    val id = View.generateViewId()
-                    chip.id = id
-                    chip.chipBackgroundColor = colorStateList
-                    chip.setTextColor(textColor)
-                    chip.text = genreText
-                    chip.setOnClickListener {
-                        adapter.delegate.showFloatingActionMode(chip, isTag = true)
-                    }
-                    chip.setOnLongClickListener {
-                        adapter.delegate.copyContentToClipboard(genreText, genreText)
-                        true
-                    }
-                    this.addView(chip)
+            genres.forEachIndexed { index, genreText ->
+                val chip = getChildAt(index) as? Chip ?: createGenreTag(this)
+                chip.isActivated = false
+                chip.chipBackgroundColor = colorStateList
+                chip.setTextColor(textColor)
+                chip.text = genreText
+                chip.setOnLongClickListener {
+                    adapter.delegate.copyContentToClipboard(genreText, genreText)
+                    true
                 }
             }
         }
+    }
+
+    private fun createGenreTag(parent: ViewGroup): Chip {
+        val chip = LayoutInflater.from(parent.context).inflate(R.layout.genre_chip, parent, false) as Chip
+        chip.id = View.generateViewId()
+        chip.setOnClickListener { adapter.delegate.showFloatingActionMode(chip, isTag = true) }
+        parent.addView(chip)
+        return chip
     }
 
     fun clearDescFocus() {
@@ -863,3 +879,10 @@ class MangaHeaderHolder(
         return false
     }
 }
+
+private const val CLOSED_LINES = 3
+private const val MORE_BUTTON_DURATION = 120L
+
+// Would be read as the start of a list
+private val LONE_DASH = Regex("""(?m)^\s*-\s*$""")
+private val LONE_ASTERISK = Regex("""(?m)^\s*\*\s*$""")

@@ -8,7 +8,6 @@ import eu.kanade.tachiyomi.data.database.models.Category
 import eu.kanade.tachiyomi.data.database.models.Category.Companion.langSplitter
 import eu.kanade.tachiyomi.data.database.models.Category.Companion.sourceSplitter
 import eu.kanade.tachiyomi.data.database.models.Chapter
-import eu.kanade.tachiyomi.data.database.models.Chapter.Companion.copy
 import eu.kanade.tachiyomi.data.database.models.LibraryManga
 import eu.kanade.tachiyomi.data.database.models.Track
 import eu.kanade.tachiyomi.data.database.models.removeCover
@@ -42,7 +41,6 @@ import eu.kanade.tachiyomi.util.chapter.ChapterSort
 import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.lang.capitalizeWords
 import eu.kanade.tachiyomi.util.lang.chopByWords
-import eu.kanade.tachiyomi.util.lang.removeArticles
 import eu.kanade.tachiyomi.util.mapStatus
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
@@ -52,6 +50,7 @@ import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -74,12 +73,14 @@ import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.history.interactor.GetHistory
+import yokai.domain.history.models.TitleReading
 import yokai.domain.library.LibraryPreferences
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.track.interactor.GetTrack
 import yokai.i18n.MR
+import yokai.util.holdUntil
 import yokai.util.isLewd
 import yokai.util.lang.getString
 import java.util.Calendar
@@ -116,6 +117,9 @@ class LibraryPresenter(
     private val getHistory: GetHistory by injectLazy()
 
     private val forceUpdateEvent: Channel<Unit> = Channel(Channel.UNLIMITED)
+
+    /** Whether the library may be on the screen, and not behind the reader or in the background */
+    val isShown = MutableStateFlow(true)
 
     private val context = preferences.context
 
@@ -181,13 +185,16 @@ class LibraryPresenter(
 
         val filterContentType = preferences.filterContentType().get()
 
+        val filterBookmarked = preferences.filterBookmarked().get()
+
         !(
             filterDownloaded == 0 &&
                 filterUnread == 0 &&
                 filterCompleted == 0 &&
                 filterTracked == 0 &&
                 filterMangaType == 0 &&
-                filterContentType == 0
+                filterContentType == 0 &&
+                filterBookmarked == 0
             )
     }
 
@@ -217,6 +224,7 @@ class LibraryPresenter(
             lastLibrary = null
         }
 
+        restartFollowing()
         subscribeLibrary()
         updateLibrary()
 
@@ -247,7 +255,7 @@ class LibraryPresenter(
     }
 
     private fun subscribeLibrary() {
-        presenterScope.launchIO {
+        followingScope.launchIO {
             if (categories.isEmpty()) {
                 val dbCategories = getCategories.await()
                 if ((dbCategories + Category.createDefault(context)).distinctBy { it.order }.size !=
@@ -265,6 +273,7 @@ class LibraryPresenter(
             ) { data, _, restoring -> data to restoring }
                 // Collapses the multi-emission burst combine() produces on cold subscribe.
                 .debounce(100)
+                .holdUntil(isShown)
                 // Skip re-rendering while a restore is writing manga one by one; the transition
                 // to false re-emits with the final data, so nothing is lost.
                 .filter { (_, restoring) -> !restoring }
@@ -272,6 +281,7 @@ class LibraryPresenter(
                 .collectLatest { data ->
                     categories = data.categories
                     allCategories = data.allCategories
+                    removeArticles = data.removeArticles
 
                     val library = data.items
                     val hiddenItems = data.hiddenItems
@@ -380,6 +390,7 @@ class LibraryPresenter(
         val showEmptyCategoriesWhileFiltering = preferences.showEmptyCategoriesWhileFiltering().get()
 
         val filterTrackers = FilterBottomSheet.FILTER_TRACKER
+        val titles = getTitlesData(filterPrefs.filterTracked)
 
         val filtersOff = view?.isSubClass != true &&
             (
@@ -388,7 +399,8 @@ class LibraryPresenter(
                     filterPrefs.filterCompleted == 0 &&
                     filterPrefs.filterTracked == 0 &&
                     filterPrefs.filterMangaType == 0 &&
-                    filterPrefs.filterContentType == 0
+                    filterPrefs.filterContentType == 0 &&
+                    filterPrefs.filterBookmarked == 0
                 )
         hasActiveFilters = !filtersOff
         val realCount = mutableMapOf<Int, Int>()
@@ -403,6 +415,7 @@ class LibraryPresenter(
                         item,
                         filterPrefs,
                         filterTrackers,
+                        titles,
                     )
                 }
 
@@ -422,6 +435,7 @@ class LibraryPresenter(
                                 it,
                                 filterPrefs,
                                 filterTrackers,
+                                titles,
                             )
                         }
                     }
@@ -456,13 +470,28 @@ class LibraryPresenter(
         return filteredItems
     }
 
-    private suspend fun matchesFilters(
+    /** What the filters look for in the database, read once for the whole library instead of once for each title */
+    private suspend fun getTitlesData(filterTracked: Int): TitlesData {
+        val customFilters = view as? FilteredLibraryController
+        val needsTracks = if (customFilters != null) {
+            customFilters.filterTracked != STATE_IGNORE || customFilters.filterTrackingScore != 0
+        } else {
+            filterTracked != STATE_IGNORE
+        }
+        return TitlesData(
+            tracks = if (needsTracks) getTrack.awaitAllByManga() else emptyMap(),
+            readings = if ((customFilters?.filterStartYear ?: 0) > 0) getHistory.awaitReadingByManga() else emptyMap(),
+        )
+    }
+
+    private fun matchesFilters(
         item: LibraryMangaItem,
         filterPrefs: ItemPreferences,
         filterTrackers: String,
+        titles: TitlesData,
     ): Boolean {
         (view as? FilteredLibraryController)?.let {
-            return matchesCustomFilters(item, it, filterTrackers)
+            return matchesCustomFilters(item, it, filterTrackers, titles)
         }
 
         if (filterPrefs.filterUnread == STATE_INCLUDE && item.manga.unread == 0) return false
@@ -489,7 +518,10 @@ class LibraryPresenter(
         if (filterPrefs.filterCompleted == STATE_INCLUDE && item.manga.manga.status != SManga.COMPLETED) return false
         if (filterPrefs.filterCompleted == STATE_EXCLUDE && item.manga.manga.status == SManga.COMPLETED) return false
 
-        if (!matchesFilterTracking(item, filterPrefs.filterTracked, filterTrackers)) return false
+        if (filterPrefs.filterTracked != STATE_IGNORE) {
+            val tracks = titles.tracks[item.manga.manga.id].orEmpty()
+            if (!matchesFilterTracking(tracks, filterPrefs.filterTracked, filterTrackers)) return false
+        }
 
         if (filterPrefs.filterDownloaded != STATE_IGNORE) {
             val isDownloaded = when {
@@ -505,10 +537,11 @@ class LibraryPresenter(
         return true
     }
 
-    private suspend fun matchesCustomFilters(
+    private fun matchesCustomFilters(
         item: LibraryMangaItem,
         customFilters: FilteredLibraryController,
         filterTrackers: String,
+        titles: TitlesData,
     ): Boolean {
         val statuses = customFilters.filterStatus
         if (statuses.isNotEmpty()) {
@@ -527,9 +560,8 @@ class LibraryPresenter(
             if (item.manga.manga.source !in sources) return false
         }
         val trackingScore = customFilters.filterTrackingScore
+        val tracks = titles.tracks[item.manga.manga.id].orEmpty()
         if (trackingScore > 0 || trackingScore == -1) {
-            val tracks = getTrack.awaitAllByMangaId(item.manga.manga.id!!)
-
             val hasTrack = loggedServices.any { service ->
                 tracks.any { it.sync_id == service.id }
             }
@@ -537,11 +569,10 @@ class LibraryPresenter(
 
             if (getMeanScoreToInt(tracks) != trackingScore) return false
         }
-        if (!matchesFilterTracking(item, customFilters.filterTracked, filterTrackers)) return false
+        if (!matchesFilterTracking(tracks, customFilters.filterTracked, filterTrackers)) return false
         val startingYear = customFilters.filterStartYear
         if (startingYear > 0) {
-            val mangaStartingYear = item.manga.getStartYear()
-            if (mangaStartingYear != startingYear) return false
+            if (titles.readings[item.manga.manga.id]?.startYear != startingYear) return false
         }
         val mangaLength = customFilters.filterLength
         if (mangaLength != null) {
@@ -568,16 +599,6 @@ class LibraryPresenter(
         return if (scoresList.isEmpty()) -1 else scoresList.average().roundToInt().coerceIn(1..10)
     }
 
-    private suspend fun LibraryManga.getStartYear(): Int {
-        if (getChapter.awaitAll(manga.id!!, false).any { it.read }) {
-            val chapters = getHistory.awaitAllByMangaId(manga.id!!).filter { it.last_read > 0 }
-            val date = chapters.minOfOrNull { it.last_read } ?: return -1
-            val cal = Calendar.getInstance().apply { timeInMillis = date }
-            return if (date <= 0L) -1 else cal.get(Calendar.YEAR)
-        }
-        return -1
-    }
-
     /**
      * Convert the score to a 10 point score
      */
@@ -586,44 +607,26 @@ class LibraryPresenter(
         return service?.get10PointScore(this.score)
     }
 
-    private suspend fun matchesFilterTracking(
-        item: LibraryMangaItem,
-        filterTracked: Int,
-        filterTrackers: String,
-    ): Boolean {
-        if (filterTracked != STATE_IGNORE) {
-            val tracks = getTrack.awaitAllByMangaId(item.manga.manga.id!!)
+    /** @param tracks the trackers of the title */
+    private fun matchesFilterTracking(tracks: List<Track>, filterTracked: Int, filterTrackers: String): Boolean {
+        if (filterTracked == STATE_IGNORE) return true
 
-            val hasTrack = loggedServices.any { service ->
-                tracks.any { it.sync_id == service.id }
-            }
-            val service = if (filterTrackers.isNotEmpty()) {
-                loggedServices.find {
-                    context.getString(it.nameRes()) == filterTrackers
-                }
-            } else {
-                null
-            }
-            if (filterTracked == STATE_INCLUDE) {
-                if (!hasTrack) return false
-                if (filterTrackers.isNotEmpty()) {
-                    if (service != null) {
-                        val hasServiceTrack = tracks.any { it.sync_id == service.id }
-                        if (!hasServiceTrack) return false
-                        if (filterTracked == STATE_EXCLUDE) return false
-                    }
-                }
-            } else if (filterTracked == STATE_EXCLUDE) {
-                if (hasTrack && filterTrackers.isEmpty()) return false
-                if (filterTrackers.isNotEmpty()) {
-                    if (service != null) {
-                        val hasServiceTrack = tracks.any { it.sync_id == service.id }
-                        if (hasServiceTrack) return false
-                    }
-                }
+        val hasTrack = loggedServices.any { service -> tracks.any { it.sync_id == service.id } }
+        if (filterTrackers.isEmpty()) {
+            return when (filterTracked) {
+                STATE_INCLUDE -> hasTrack
+                STATE_EXCLUDE -> !hasTrack
+                else -> true
             }
         }
-        return true
+
+        val service = loggedServices.find { context.getString(it.nameRes()) == filterTrackers }
+        val hasServiceTrack = service != null && tracks.any { it.sync_id == service.id }
+        return when (filterTracked) {
+            STATE_INCLUDE -> hasTrack && (service == null || hasServiceTrack)
+            STATE_EXCLUDE -> !hasServiceTrack
+            else -> true
+        }
     }
 
     /**
@@ -681,83 +684,7 @@ class LibraryPresenter(
      * @param itemList the map to sort.
      */
     private fun LibraryMap.applySort(): LibraryMap {
-        // Making sure `allCategories` is stable for `.sort()`
         val categoryOrderMap = allCategories.associate { it.id to it.order }
-
-        val sortFn: (LibraryItem, LibraryItem) -> Int = { i1, i2 ->
-            val category = i1.header.category
-            val compare = when {
-                i1 is LibraryPlaceholderItem -> -1
-
-                i2 is LibraryPlaceholderItem -> 1
-
-                i1 !is LibraryMangaItem || i2 !is LibraryMangaItem -> 0
-
-                category.mangaSort != null -> {
-                    var sort = when (category.sortingMode() ?: LibrarySort.Title) {
-                        LibrarySort.Title -> sortAlphabetical(i1, i2)
-
-                        LibrarySort.LatestChapter -> i2.manga.latestUpdate.compareTo(i1.manga.latestUpdate)
-
-                        LibrarySort.Unread -> when {
-                            i1.manga.unread == i2.manga.unread -> 0
-                            i1.manga.unread == 0 -> if (category.isAscending()) 1 else -1
-                            i2.manga.unread == 0 -> if (category.isAscending()) -1 else 1
-                            else -> i1.manga.unread.compareTo(i2.manga.unread)
-                        }
-
-                        LibrarySort.LastRead -> {
-                            i2.manga.lastRead.compareTo(i1.manga.lastRead)
-                        }
-
-                        LibrarySort.TotalChapters -> {
-                            i2.manga.totalChapters.compareTo(i1.manga.totalChapters)
-                        }
-
-                        LibrarySort.DateFetched -> {
-                            i2.manga.lastFetch.compareTo(i1.manga.lastFetch)
-                        }
-
-                        LibrarySort.DateAdded -> i2.manga.manga.date_added.compareTo(i1.manga.manga.date_added)
-
-                        LibrarySort.DragAndDrop -> {
-                            if (category.isDynamic) {
-                                val category1 = categoryOrderMap[i1.manga.category] ?: 0
-                                val category2 = categoryOrderMap[i2.manga.category] ?: 0
-                                category1.compareTo(category2)
-                            } else {
-                                sortAlphabetical(i1, i2)
-                            }
-                        }
-
-                        LibrarySort.Random -> {
-                            error("You're not supposed to be here...")
-                        }
-                    }
-                    if (!category.isAscending()) sort *= -1
-                    sort
-                }
-
-                category.mangaOrder.isNotEmpty() -> {
-                    val order = category.mangaOrder
-                    val index1 = order.indexOf(i1.manga.manga.id!!)
-                    val index2 = order.indexOf(i2.manga.manga.id!!)
-                    when {
-                        index1 == index2 -> 0
-                        index1 == -1 -> -1
-                        index2 == -1 -> 1
-                        else -> index1.compareTo(index2)
-                    }
-                }
-
-                else -> 0
-            }
-            if (compare == 0 && i1 is LibraryMangaItem && i2 is LibraryMangaItem) {
-                sortAlphabetical(i1, i2)
-            } else {
-                compare
-            }
-        }
 
         return this.mapValues { (category, values) ->
             // Making sure category has valid sort before doing the actual sorting
@@ -776,21 +703,18 @@ class LibraryPresenter(
                 }
             }
 
-            if (LibrarySort.valueOf(category.mangaSort) == LibrarySort.Random) {
+            // The one in the header is up to date even when the user has just changed it
+            val sortedCategory = values.firstOrNull()?.header?.category ?: category
+            if (sortedCategory.sortingMode() == LibrarySort.Random) {
                 return@mapValues values
+                    // Shuffling a list instead gives another order for the same seed
                     .asSequence()
                     .shuffled(Random(libraryPreferences.randomSortSeed().get()))
-                    .sortedWith { i1, i2 ->
-                        when {
-                            i1 is LibraryPlaceholderItem -> -1
-                            i2 is LibraryPlaceholderItem -> 1
-                            else -> 0
-                        }
-                    }
+                    .sortedBy { it !is LibraryPlaceholderItem }
                     .toList()
             }
 
-            values.sortedWith(Comparator(sortFn))
+            values.sortedFor(sortedCategory, categoryOrderMap, removeArticles)
         }.toSortedMap { category, category2 ->
             when {
                 // Force default category to always be at the top. This also for some reason fixed a bug where Default
@@ -812,20 +736,6 @@ class LibraryPresenter(
         val category = this.find { categoryId == it.id } ?: createDefaultCategory()
         category.isAlone = this.size <= 1
         return category
-    }
-
-    /**
-     * Sort 2 manga by the their title (and remove articles if need be)
-     *
-     * @param i1 the first manga
-     * @param i2 the second manga to compare
-     */
-    private fun sortAlphabetical(i1: LibraryMangaItem, i2: LibraryMangaItem): Int {
-        return if (removeArticles) {
-            i1.manga.manga.title.removeArticles().compareTo(i2.manga.manga.title.removeArticles(), true)
-        } else {
-            i1.manga.manga.title.compareTo(i2.manga.manga.title, true)
-        }
     }
 
     private fun getPreferencesFlow() = combine<Any, ItemPreferences>(
@@ -872,7 +782,7 @@ class LibraryPresenter(
         val libraryFlow = combine(
             getCategories.subscribe(),
             // FIXME: Remove retry once a real solution is found
-            getLibraryManga.subscribe().debounce(300).retry(1) { e -> e is NullPointerException },
+            getLibraryManga.subscribe(isShown).retry(1) { e -> e is NullPointerException },
             getPreferencesFlow(),
             forceUpdateEvent.receiveAsFlow(),
             CategoryLock.closedFlow,
@@ -1062,6 +972,7 @@ class LibraryPresenter(
         }
 
         val unknown = context.getString(MR.strings.unknown)
+        val allTracks = if (groupType == BY_TRACK_STATUS) getTrack.awaitAllByManga() else emptyMap()
         val items = libraryManga.distinctBy { it.manga.id }.map { manga ->
             when (groupType) {
                 BY_TAG -> {
@@ -1079,7 +990,7 @@ class LibraryPresenter(
                 }
 
                 BY_TRACK_STATUS -> {
-                    val tracks = getTrack.awaitAllByMangaId(manga.manga.id!!)
+                    val tracks = allTracks[manga.manga.id].orEmpty()
                     val track = tracks.find { track ->
                         loggedServices.any { it.id == track.sync_id }
                     }
@@ -1342,10 +1253,9 @@ class LibraryPresenter(
     }
 
     /** Returns first unread chapter of a manga */
-    fun getFirstUnread(manga: Manga): Chapter? {
-        // FIXME: Don't do blocking
-        val chapters = runBlocking { getChapter.awaitAll(manga) }
-        return ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
+    suspend fun getFirstUnread(manga: Manga): Chapter? = withIOContext {
+        val chapters = getChapter.awaitUnread(manga.id!!, true)
+        ChapterSort(manga, chapterFilter, preferences).getNextUnreadChapter(chapters, false)
     }
 
     /** Update a category's sorting */
@@ -1444,10 +1354,23 @@ class LibraryPresenter(
         }
     }
 
+    /** Name of a category of the user, even while the library is grouped by something else */
+    fun getCategoryName(id: Int): String? = allCategories.find { it.id == id }?.name
+
+    /** The title being dragged and its categories, which each step of the finger asks for */
+    private var draggedTitle: Pair<Long, Set<Int?>>? = null
+
+    fun forgetDraggedTitle() {
+        draggedTitle = null
+    }
+
     /** Returns if manga is in a category by id */
     fun mangaIsInCategory(manga: LibraryManga, catId: Int?): Boolean {
-        // FIXME: Don't do blocking
-        val categories = runBlocking { getCategories.awaitByMangaId(manga.manga.id!!) }.map { it.id }
+        val id = manga.manga.id!!
+        val (_, categories) = draggedTitle?.takeIf { it.first == id }
+            // Whether it can be dropped has to be known right away
+            ?: (id to runBlocking { getCategories.awaitByMangaId(id) }.mapTo(HashSet()) { it.id })
+                .also { draggedTitle = it }
         return catId in categories
     }
 
@@ -1537,8 +1460,9 @@ class LibraryPresenter(
         presenterScope.launchNonCancellableIO {
             mangaList.forEach { manga ->
                 val chapters = getChapter.awaitAll(manga)
-                val updates = chapters.copy().mapNotNull {
-                    if (it.id == null) return@mapNotNull null
+                val updates = chapters.mapNotNull {
+                    // Most of them may already be as asked, and saving one takes far longer than checking it
+                    if (it.id == null || (it.read == markRead && it.last_page_read == 0)) return@mapNotNull null
                     ChapterUpdate(it.id!!, read = markRead, lastPageRead = 0)
                 }
                 updateChapter.awaitAll(updates)
@@ -1688,6 +1612,12 @@ class LibraryPresenter(
 
         val collapsedCategories: Set<String>,
         val collapsedDynamicCategories: Set<String>,
+    )
+
+    /** @see getTitlesData */
+    private class TitlesData(
+        val tracks: Map<Long, List<Track>>,
+        val readings: Map<Long, TitleReading>,
     )
 
     data class LibraryData(

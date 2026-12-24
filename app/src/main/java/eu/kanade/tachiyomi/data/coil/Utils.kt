@@ -1,7 +1,9 @@
 package eu.kanade.tachiyomi.data.coil
 
 import coil3.Extras
+import coil3.decode.BlackholeDecoder
 import coil3.getExtra
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
 import coil3.request.Options
 import coil3.size.Dimension
@@ -24,6 +26,10 @@ internal fun Dimension.toPx(scale: Scale): Int = pxOrElse {
         Scale.FIT -> Int.MAX_VALUE
     }
 }
+
+/** Brings the image to the disk without decoding it, for whoever has nowhere to show it yet */
+fun ImageRequest.Builder.onlySave() = memoryCachePolicy(CachePolicy.DISABLED)
+    .decoderFactory(BlackholeDecoder.Factory())
 
 fun ImageRequest.Builder.cropBorders(enable: Boolean) = apply {
     extras[cropBordersKey] = enable

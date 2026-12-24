@@ -146,7 +146,7 @@ internal class ExtensionApi {
 
             val extensionManager: ExtensionManager = Injekt.get()
             val installedExtensions = extensionManager.installedExtensionsFlow.value.ifEmpty {
-                ExtensionLoader.loadExtensionAsync(context)
+                ExtensionLoader.loadExtensions(context)
                     .filterIsInstance<LoadResult.Success>()
                     .map { it.extension }
             }

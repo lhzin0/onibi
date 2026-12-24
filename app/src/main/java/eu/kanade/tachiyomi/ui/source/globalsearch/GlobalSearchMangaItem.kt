@@ -7,23 +7,27 @@ import eu.davidea.flexibleadapter.items.AbstractFlexibleItem
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.util.system.launchUI
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.launch
 
+/**
+ * @param scope ends along with the screen: leaving it doesn't unbind the cards that are on it, and
+ * they'd go on reading the database each time that any title changes
+ */
 // FIXME: Migrate to compose
 class GlobalSearchMangaItem(
     initialManga: Manga,
     private val mangaFlow: Flow<Manga?>,
+    private val scope: CoroutineScope,
     private val isDuplicate: Boolean = false,
 ) : AbstractFlexibleItem<GlobalSearchMangaHolder>() {
 
     val mangaId: Long? = initialManga.id
     var manga: Manga = initialManga
         private set
-    private val scope = MainScope()
     private var job: Job? = null
 
     override fun getLayoutRes(): Int {
@@ -42,7 +46,7 @@ class GlobalSearchMangaItem(
     ) {
         if (job == null) holder.bind(manga, isDuplicate)
         job?.cancel()
-        job = scope.launch {
+        job = scope.launchUI {
             mangaFlow.collectLatest {
                 manga = it ?: return@collectLatest
                 holder.bind(manga, isDuplicate)

@@ -4,6 +4,7 @@ import android.view.MenuItem
 import androidx.recyclerview.widget.RecyclerView
 import eu.davidea.flexibleadapter.FlexibleAdapter
 import eu.kanade.tachiyomi.data.cache.CoverCache
+import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.History
 import eu.kanade.tachiyomi.data.database.models.updateCoverLastModified
 import eu.kanade.tachiyomi.data.library.CustomMangaManager
@@ -206,7 +207,7 @@ class MigrationProcessAdapter(
             prevManga: Manga,
             manga: Manga,
             replace: Boolean,
-        ) {
+        ): Unit = withContext(Dispatchers.IO) {
             // Update chapters read
             if (MigrationFlags.hasChapters(flags)) {
                 val getChapter: GetChapter = Injekt.get()
@@ -219,16 +220,19 @@ class MigrationProcessAdapter(
                     prevMangaChapters.filter { it.read }.maxOfOrNull { it.chapter_number } ?: 0f
                 val dbChapters = getChapter.awaitAll(manga, false)
                 val prevHistoryList = getHistory.awaitAllByMangaId(prevManga.id!!)
+                // The first of each, as more than one group may have the same chapter
+                val prevChapterByNumber = HashMap<Float, Chapter>()
+                prevMangaChapters.forEach {
+                    if (it.isRecognizedNumber) prevChapterByNumber.putIfAbsent(it.chapter_number, it)
+                }
+                val prevHistoryByChapter = HashMap<Long?, History>()
+                prevHistoryList.forEach { prevHistoryByChapter.putIfAbsent(it.chapter_id, it) }
                 val historyList = mutableListOf<History>()
                 val chapterUpdates = mutableListOf<ChapterUpdate>()
                 for (chapter in dbChapters) {
                     if (chapter.isRecognizedNumber) {
                         var update: ChapterUpdate? = null
-                        val prevChapter =
-                            prevMangaChapters.find {
-                                it.isRecognizedNumber &&
-                                    it.chapter_number == chapter.chapter_number
-                            }
+                        val prevChapter = prevChapterByNumber[chapter.chapter_number]
 
                         if (prevChapter != null) {
                             // copy data from prevChapter -> chapter
@@ -238,14 +242,13 @@ class MigrationProcessAdapter(
                                 read = prevChapter.read,
                                 dateFetch = prevChapter.date_fetch,
                             )
-                            prevHistoryList.find { it.chapter_id == prevChapter.id }
-                                ?.let { prevHistory ->
-                                    val history = History.create(chapter).apply {
-                                        last_read = prevHistory.last_read
-                                        time_read = prevHistory.time_read
-                                    }
-                                    historyList.add(history)
+                            prevHistoryByChapter[prevChapter.id]?.let { prevHistory ->
+                                val history = History.create(chapter).apply {
+                                    last_read = prevHistory.last_read
+                                    time_read = prevHistory.time_read
                                 }
+                                historyList.add(history)
+                            }
                         } else if (chapter.chapter_number <= maxChapterRead) {
                             update = ChapterUpdate(
                                 id = chapter.id!!,

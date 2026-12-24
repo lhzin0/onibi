@@ -69,8 +69,11 @@ class AndroidDatabaseHandler(
         return dispatch(inTransaction) { block(db).executeAsOneOrNull() }
     }
 
-    override fun <T : Any> subscribeToList(block: Database.() -> Query<T>): Flow<List<T>> {
-        return block(db).asFlow().mapToList(queryDispatcher)
+    override fun <T : Any> subscribeToList(
+        whenToRead: Flow<Query<T>>.() -> Flow<Query<T>>,
+        block: Database.() -> Query<T>,
+    ): Flow<List<T>> {
+        return block(db).asFlow().whenToRead().mapToList(queryDispatcher)
     }
 
     override fun <T : Any> subscribeToOne(block: Database.() -> Query<T>): Flow<T> {

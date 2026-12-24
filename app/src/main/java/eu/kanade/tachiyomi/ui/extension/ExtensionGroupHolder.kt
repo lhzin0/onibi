@@ -38,7 +38,5 @@ class ExtensionGroupHolder(view: View, adapter: FlexibleAdapter<IFlexible<Recycl
         binding.extButton.isEnabled = canTrustAll || item.canUpdate == true
         binding.extSort.isVisible = item.installedSorting != null
         binding.extSort.setText(InstalledExtensionsOrder.fromValue(item.installedSorting ?: 0).nameRes)
-        binding.extSort.post {
-        }
     }
 }

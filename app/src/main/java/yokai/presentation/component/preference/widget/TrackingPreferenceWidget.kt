@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Done
 import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -37,6 +36,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
+import yokai.presentation.component.LoadingRing
 import yokai.presentation.component.TrackLogoIcon
 import yokai.presentation.component.preference.LocalPreferenceHighlighted
 
@@ -116,10 +116,7 @@ fun TrackingPreferenceWidget(
                                 contentDescription = null,
                             )
                         } else {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(24.dp),
-                                strokeWidth = 2.dp,
-                            )
+                            LoadingRing(size = 24.dp)
                         }
                     }
                 }

@@ -7,6 +7,7 @@ import androidx.fragment.app.FragmentActivity
 import androidx.preference.PreferenceScreen
 import androidx.preference.SwitchPreferenceCompat
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferenceKeys
 import eu.kanade.tachiyomi.data.preference.changesIn
@@ -27,6 +28,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.source.searchhistory.clearSearchHistory
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
@@ -58,24 +60,15 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
         titleRes = MR.strings.browse
 
         preferenceCategory {
-            switchPreference {
-                bindTo(preferences.hideInLibraryItems())
-                titleRes = MR.strings.hide_in_library_items
-            }
-            switchPreference {
-                bindTo(preferences.showDuplicateInLibraryItems())
-                titleRes = MR.strings.show_duplicate_in_library_items
-                summaryRes = MR.strings.show_duplicate_in_library_items_summary
-            }
-        }
-
-        preferenceCategory {
             titleRes = MR.strings.extensions
+
             preference {
+                rowIcon = R.drawable.ic_dns_24dp
                 title = context.getString(MR.strings.source_repos)
                 onClick { router.pushController(ExtensionRepoController().withFadeTransaction()) }
             }
             switchPreference {
+                rowIcon = R.drawable.ic_extension_update_24dp
                 key = PreferenceKeys.automaticExtUpdates
                 titleRes = MR.strings.check_for_extension_updates
                 defaultValue = true
@@ -88,6 +81,7 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
             }
             if (ExtensionManager.canAutoInstallUpdates()) {
                 val intPref = intListPreference(activity) {
+                    rowIcon = R.drawable.ic_system_update_24dp
                     key = PreferenceKeys.autoUpdateExtensions
                     titleRes = MR.strings.auto_update_extensions
                     entryRange = 0..2
@@ -104,6 +98,7 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
                     null
                 }
                 val switchPref = switchPreference {
+                    rowIcon = R.drawable.ic_notifications_outline_24dp
                     key = "notify_ext_updated"
                     isPersistent = false
                     titleRes = MR.strings.notify_extension_updated
@@ -133,82 +128,56 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
             }
         }
 
-        preference {
-            titleRes = MR.strings.pref_allowed_content_warnings
+        preferenceCategory {
+            titleRes = MR.strings.sources
 
-            val pref = preferences.enabledContentWarnings()
-            fun ContentWarning.title() = context.getString(
-                when (this) {
-                    ContentWarning.SAFE -> MR.strings.ext_content_warning_safe
-                    ContentWarning.MIXED -> MR.strings.ext_mixed_short
-                    ContentWarning.NSFW -> MR.strings.nsfw_short
-                },
-            )
-
-            pref.changesIn(viewScope) { enabled ->
-                summary = ContentWarning.entries
-                    .filter { it.name in enabled }
-                    .joinToString { it.title() }
+            switchPreference {
+                rowIcon = R.drawable.ic_eye_off_24dp
+                bindTo(preferences.hideInLibraryItems())
+                titleRes = MR.strings.hide_in_library_items
             }
+            switchPreference {
+                rowIcon = R.drawable.ic_content_copy_24dp
+                bindTo(preferences.showDuplicateInLibraryItems())
+                titleRes = MR.strings.show_duplicate_in_library_items
+                summaryRes = MR.strings.show_duplicate_in_library_items_summary
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_swipe_24dp
+                bindTo(uiPreferences.enableSourceSwipeAction())
+                titleRes = MR.strings.enable_source_swipe_action
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_recommend_24dp
+                bindTo(sourcePreferences.relatedMangas())
+                titleRes = MR.strings.pref_related_mangas
+                summaryRes = MR.strings.pref_related_mangas_summary
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_expand_circle_down_24dp
+                bindTo(uiPreferences.expandRelatedMangas())
+                titleRes = MR.strings.pref_expand_related_mangas
+                summaryRes = MR.strings.pref_expand_related_mangas_summary
 
-            onClick {
-                val entries = ContentWarning.entries.filter { it != ContentWarning.SAFE }
-                val current = pref.get()
-                val checked = BooleanArray(entries.size) { entries[it].name in current }
-
-                context.materialAlertDialog()
-                    .setTitle(context.getString(MR.strings.pref_allowed_content_warnings))
-                    .setMultiChoiceItems(
-                        entries.map { it.title() }.toTypedArray(),
-                        checked,
-                    ) { _, which, isChecked -> checked[which] = isChecked }
-                    .setPositiveButton(AR.string.ok) { _, _ ->
-                        val newValue =
-                            entries.filterIndexed { i, _ -> checked[i] }.map { it.name }.toSet() + ContentWarning.SAFE.name
-                        viewScope.launch {
-                            if (newValue.all { it in current } ||
-                                (activity as FragmentActivity).authenticate(context.getString(MR.strings.pref_allowed_content_warnings))
-                            ) {
-                                pref.set(newValue)
-                            }
-                        }
-                    }
-                    .setNegativeButton(AR.string.cancel, null)
-                    .show()
+                visibleIf(sourcePreferences.relatedMangas()) { it }
             }
         }
-        switchPreference {
-            bindTo(preferences.applyContentWarningsToInstalled())
-            titleRes = MR.strings.pref_apply_content_warnings_to_installed
-            summaryRes = MR.strings.pref_apply_content_warnings_to_installed_summary
-
-            onChange { newValue ->
-                if (newValue as Boolean) return@onChange true
-                viewScope.launch {
-                    if ((activity as FragmentActivity).authenticate(context.getString(MR.strings.pref_apply_content_warnings_to_installed))) {
-                        isChecked = false
-                    }
-                }
-                false
-            }
-        }
-        infoPreference(MR.strings.does_not_prevent_unofficial_nsfw)
 
         preferenceCategory {
-            titleRes = MR.strings.pref_global_search
+            titleRes = MR.strings.searching
+
             switchPreference {
+                rowIcon = R.drawable.ic_pin_outline_24dp
                 key = PreferenceKeys.onlySearchPinned
                 titleRes = MR.strings.only_search_pinned_when
             }
-        }
-
-        preferenceCategory {
-            titleRes = MR.strings.search_history
             switchPreference {
+                rowIcon = R.drawable.ic_history_24dp
                 bindTo(preferences.showBrowseSearchHistory())
                 titleRes = MR.strings.show_recent_searches
             }
             preference {
+                rowIcon = R.drawable.ic_delete_sweep_24dp
                 key = "pref_clear_search_history"
                 titleRes = MR.strings.clear_history
 
@@ -234,16 +203,18 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
 
         preferenceCategory {
             titleRes = MR.strings.migration
-            // Only show this if someone has mass migrated manga once
 
             preference {
+                rowIcon = R.drawable.ic_swap_horiz_24dp
                 titleRes = MR.strings.source_migration
                 onClick { router.pushController(MigrationController().withFadeTransaction()) }
             }
+            // Only show this if someone has mass migrated manga once
             if (preferences.skipPreMigration().get() || preferences.migrationSources()
                     .isSet()
             ) {
                 switchPreference {
+                    rowIcon = R.drawable.ic_page_next_outline_24dp
                     key = PreferenceKeys.skipPreMigration
                     titleRes = MR.strings.skip_pre_migration
                     summaryRes = MR.strings.use_last_saved_migration_preferences
@@ -251,6 +222,7 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
                 }
             }
             preference {
+                rowIcon = R.drawable.ic_pin_24dp
                 key = "match_pinned_sources"
                 titleRes = MR.strings.match_pinned_sources
                 summaryRes = MR.strings.only_enable_pinned_for_migration
@@ -270,8 +242,8 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
                     )
                 }
             }
-
             preference {
+                rowIcon = R.drawable.ic_check_circle_24dp
                 key = "match_enabled_sources"
                 titleRes = MR.strings.match_enabled_sources
                 summaryRes = MR.strings.only_enable_enabled_for_migration
@@ -296,29 +268,74 @@ class SettingsBrowseController : SettingsLegacyController(), SmallToolbarInterfa
                     )
                 }
             }
-
             infoPreference(MR.strings.you_can_migrate_in_library)
         }
 
         preferenceCategory {
-            titleRes = MR.strings.sources
+            titleRes = MR.strings.adult_content
 
-            switchPreference {
-                bindTo(uiPreferences.enableSourceSwipeAction())
-                titleRes = MR.strings.enable_source_swipe_action
-            }
-            switchPreference {
-                bindTo(sourcePreferences.relatedMangas())
-                titleRes = MR.strings.pref_related_mangas
-                summaryRes = MR.strings.pref_related_mangas_summary
-            }
-            switchPreference {
-                bindTo(uiPreferences.expandRelatedMangas())
-                titleRes = MR.strings.pref_expand_related_mangas
-                summaryRes = MR.strings.pref_expand_related_mangas_summary
+            preference {
+                rowIcon = R.drawable.ic_explicit_24dp
+                titleRes = MR.strings.pref_allowed_content_warnings
 
-                visibleIf(sourcePreferences.relatedMangas()) { it }
+                val pref = preferences.enabledContentWarnings()
+                fun ContentWarning.title() = context.getString(
+                    when (this) {
+                        ContentWarning.SAFE -> MR.strings.ext_content_warning_safe
+                        ContentWarning.MIXED -> MR.strings.ext_mixed_short
+                        ContentWarning.NSFW -> MR.strings.nsfw_short
+                    },
+                )
+
+                pref.changesIn(viewScope) { enabled ->
+                    summary = ContentWarning.entries
+                        .filter { it.name in enabled }
+                        .joinToString { it.title() }
+                }
+
+                onClick {
+                    val entries = ContentWarning.entries.filter { it != ContentWarning.SAFE }
+                    val current = pref.get()
+                    val checked = BooleanArray(entries.size) { entries[it].name in current }
+
+                    context.materialAlertDialog()
+                        .setTitle(context.getString(MR.strings.pref_allowed_content_warnings))
+                        .setMultiChoiceItems(
+                            entries.map { it.title() }.toTypedArray(),
+                            checked,
+                        ) { _, which, isChecked -> checked[which] = isChecked }
+                        .setPositiveButton(AR.string.ok) { _, _ ->
+                            val newValue =
+                                entries.filterIndexed { i, _ -> checked[i] }.map { it.name }.toSet() + ContentWarning.SAFE.name
+                            viewScope.launch {
+                                if (newValue.all { it in current } ||
+                                    (activity as FragmentActivity).authenticate(context.getString(MR.strings.pref_allowed_content_warnings))
+                                ) {
+                                    pref.set(newValue)
+                                }
+                            }
+                        }
+                        .setNegativeButton(AR.string.cancel, null)
+                        .show()
+                }
             }
+            switchPreference {
+                rowIcon = R.drawable.ic_extension_24dp
+                bindTo(preferences.applyContentWarningsToInstalled())
+                titleRes = MR.strings.pref_apply_content_warnings_to_installed
+                summaryRes = MR.strings.pref_apply_content_warnings_to_installed_summary
+
+                onChange { newValue ->
+                    if (newValue as Boolean) return@onChange true
+                    viewScope.launch {
+                        if ((activity as FragmentActivity).authenticate(context.getString(MR.strings.pref_apply_content_warnings_to_installed))) {
+                            isChecked = false
+                        }
+                    }
+                    false
+                }
+            }
+            infoPreference(MR.strings.does_not_prevent_unofficial_nsfw)
         }
     }
 

@@ -27,12 +27,19 @@ class FadeChangeHandler : AnimatorChangeHandler {
         toAddedToContainer: Boolean,
     ): Animator {
         val animator = AnimatorSet()
+        // The page below stays opaque while the one above fades, or the window would show behind both
         if (to != null) {
-            val start = if (toAddedToContainer) 0F else to.alpha
-            animator.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f))
+            if (isPush || from == null) {
+                val start = if (toAddedToContainer) 0F else to.alpha
+                animator.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f).setDuration(FADE_IN_DURATION))
+            } else {
+                to.alpha = 1f
+            }
         }
         if (from != null && (!isPush || removesFromViewOnPush)) {
-            animator.play(ObjectAnimator.ofFloat(from, View.ALPHA, 0f))
+            val fade = ObjectAnimator.ofFloat(from, View.ALPHA, 0f).setDuration(FADE_OUT_DURATION)
+            if (isPush && to != null) fade.startDelay = FADE_IN_DURATION - FADE_OUT_DURATION / 2
+            animator.play(fade)
         }
         return animator
     }
@@ -43,4 +50,9 @@ class FadeChangeHandler : AnimatorChangeHandler {
         animationDuration,
         removesFromViewOnPush,
     )
+
+    private companion object {
+        const val FADE_IN_DURATION = 160L
+        const val FADE_OUT_DURATION = 120L
+    }
 }

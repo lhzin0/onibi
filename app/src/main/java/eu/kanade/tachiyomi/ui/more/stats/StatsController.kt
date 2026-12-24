@@ -152,7 +152,8 @@ class StatsController(bundle: Bundle? = null) : BaseLegacyController<StatsContro
     }
 
     private fun loadGeneralStats(): GeneralStats {
-        val mangaTracks = mangaDistinct.map { it to presenter.getTracks(it.manga) }
+        val tracks = presenter.getTracksByManga()
+        val mangaTracks = mangaDistinct.map { it to tracks[it.manga.id].orEmpty() }
         return GeneralStats(
             scores = getScoresList(mangaTracks),
             trackedManga = mangaTracks.count { it.second.isNotEmpty() },
@@ -200,7 +201,7 @@ class StatsController(bundle: Bundle? = null) : BaseLegacyController<StatsContro
         val readDuration: String,
     )
 
-    private fun getScoresList(mangaTracks: List<Pair<LibraryManga, MutableList<Track>>>): List<Double> {
+    private fun getScoresList(mangaTracks: List<Pair<LibraryManga, List<Track>>>): List<Double> {
         return mangaTracks.filter { it.second.isNotEmpty() }
             .map {
                 it.second.filter { track -> track.score > 0 }

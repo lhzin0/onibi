@@ -6,11 +6,14 @@ import eu.kanade.tachiyomi.data.database.models.MangaCategory
 import eu.kanade.tachiyomi.data.database.models.mapper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import kotlinx.coroutines.flow.Flow
+import yokai.data.Database
 import yokai.data.DatabaseHandler
 import yokai.data.memoAdapter
 import yokai.data.updateStrategyAdapter
 import yokai.domain.manga.MangaRepository
 import yokai.domain.manga.models.MangaUpdate
+import yokai.util.debounceAfterFirst
+import yokai.util.holdUntil
 
 class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepository {
     override suspend fun getMangaList(): List<Manga> =
@@ -19,17 +22,23 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
     override suspend fun getMangaByUrlAndSource(url: String, source: Long): Manga? =
         handler.awaitFirstOrNull { mangasQueries.findByUrlAndSource(url, source, Manga::mapper) }
 
+    override suspend fun getMangaByUrlsAndSource(urls: List<String>, source: Long): List<Manga> =
+        handler.awaitList { mangasQueries.findByUrlsAndSource(urls, source, Manga::mapper) }
+
     override suspend fun getMangaById(id: Long): Manga? =
         handler.awaitOneOrNull { mangasQueries.findById(id, Manga::mapper) }
+
+    override suspend fun getMangaByIds(ids: List<Long>): List<Manga> =
+        handler.awaitList { mangasQueries.findByIds(ids, Manga::mapper) }
+
+    override fun getMangaByIdsAsFlow(ids: List<Long>): Flow<List<Manga>> =
+        handler.subscribeToList { mangasQueries.findByIds(ids, Manga::mapper) }
 
     override suspend fun getFavorites(): List<Manga> =
         handler.awaitList { mangasQueries.findFavorites(Manga::mapper) }
 
     override suspend fun getReadNotFavorites(): List<Manga> =
         handler.awaitList { mangasQueries.findReadNotFavorites(Manga::mapper) }
-
-    override fun getMangaListAsFlow(): Flow<List<Manga>> =
-        handler.subscribeToList { mangasQueries.findAll(Manga::mapper) }
 
     override fun getMangaByUrlAndSourceAsFlow(url: String, source: Long): Flow<Manga?> =
         handler.subscribeToFirstOrNull { mangasQueries.findByUrlAndSource(url, source, Manga::mapper) }
@@ -39,11 +48,17 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
 
     // Uses findAllAsFlow which excludes description to avoid CursorWindow overflow
     // (2MB limit) when the flow re-emits frequently due to background downloads.
-    override fun getLibraryMangaAsFlow(): Flow<List<LibraryManga>> =
-        handler.subscribeToList { library_viewQueries.findAllAsFlow(LibraryManga::flowMapper) }
+    // It's the slowest query of the app, and each page that is read or title that is updated would run it.
+    override fun getLibraryMangaAsFlow(isShown: Flow<Boolean>): Flow<List<LibraryManga>> =
+        handler.subscribeToList({ debounceAfterFirst(300).holdUntil(isShown) }) {
+            library_viewQueries.findAllAsFlow(LibraryManga::flowMapper)
+        }
 
     override suspend fun getDuplicateFavorite(title: String, source: Long): Manga? =
         handler.awaitFirstOrNull { mangasQueries.findDuplicateFavorite(title.lowercase(), source, Manga::mapper) }
+
+    override suspend fun getFavoriteTitlesOfOtherSources(source: Long): List<String> =
+        handler.awaitList { mangasQueries.findFavoriteTitlesOfOtherSources(source) }
 
     override suspend fun update(update: MangaUpdate): Boolean {
         return try {
@@ -98,31 +113,43 @@ class MangaRepositoryImpl(private val handler: DatabaseHandler) : MangaRepositor
 
     override suspend fun insert(manga: Manga) =
         handler.awaitOneOrNullExecutable(inTransaction = true) {
-            mangasQueries.insert(
-                source = manga.source,
-                url = manga.url,
-                artist = manga.artist,
-                author = manga.author,
-                description = manga.description,
-                genre = manga.genre,
-                title = manga.title,
-                status = manga.status.toLong(),
-                thumbnailUrl = manga.thumbnail_url,
-                favorite = manga.favorite,
-                lastUpdate = manga.last_update,
-                initialized = manga.initialized,
-                viewer = manga.viewer_flags.toLong(),
-                hideTitle = manga.hide_title,
-                chapterFlags = manga.chapter_flags.toLong(),
-                dateAdded = manga.date_added,
-                updateStrategy = manga.update_strategy.let(updateStrategyAdapter::encode),
-                coverLastModified = manga.cover_last_modified,
-                memo = memoAdapter.encode(manga.memo),
-                fetchInterval = manga.fetch_interval.toLong(),
-                nextUpdate = manga.next_update,
-            )
+            insertRow(manga)
             mangasQueries.selectLastInsertedRowId()
         }
+
+    override suspend fun insertAll(mangas: List<Manga>): List<Long> =
+        handler.await(inTransaction = true) {
+            mangas.map {
+                insertRow(it)
+                mangasQueries.selectLastInsertedRowId().executeAsOne()
+            }
+        }
+
+    private fun Database.insertRow(manga: Manga) {
+        mangasQueries.insert(
+            source = manga.source,
+            url = manga.url,
+            artist = manga.artist,
+            author = manga.author,
+            description = manga.description,
+            genre = manga.genre,
+            title = manga.title,
+            status = manga.status.toLong(),
+            thumbnailUrl = manga.thumbnail_url,
+            favorite = manga.favorite,
+            lastUpdate = manga.last_update,
+            initialized = manga.initialized,
+            viewer = manga.viewer_flags.toLong(),
+            hideTitle = manga.hide_title,
+            chapterFlags = manga.chapter_flags.toLong(),
+            dateAdded = manga.date_added,
+            updateStrategy = manga.update_strategy.let(updateStrategyAdapter::encode),
+            coverLastModified = manga.cover_last_modified,
+            memo = memoAdapter.encode(manga.memo),
+            fetchInterval = manga.fetch_interval.toLong(),
+            nextUpdate = manga.next_update,
+        )
+    }
 
     override suspend fun setCategories(mangaId: Long, categoryIds: List<Long>) =
         handler.await(inTransaction = true) {

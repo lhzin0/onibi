@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.extension
 import android.animation.AnimatorInflater
 import android.content.res.ColorStateList
 import android.graphics.Color
+import android.view.LayoutInflater
 import android.view.View
 import androidx.appcompat.widget.TooltipCompat
 import androidx.core.text.buildSpannedString
@@ -13,6 +14,7 @@ import coil3.dispose
 import coil3.load
 import coil3.request.crossfade
 import coil3.size.SizeResolver
+import com.google.android.material.progressindicator.LinearProgressIndicator
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.CoverViewTarget
 import eu.kanade.tachiyomi.databinding.ExtensionCardItemBinding
@@ -35,6 +37,9 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
 
     private val context = view.context
     private val binding = ExtensionCardItemBinding.bind(view)
+
+    /** Only made once this shows an extension that's being installed */
+    private var installProgress: LinearProgressIndicator? = null
 
     // Identifies whatever this view is currently showing as an icon, so a bind() that doesn't
     // actually change the icon (e.g. every list refresh triggered by onActivityResumed, which
@@ -106,8 +111,7 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
                 color(textColor) { append(text) }
             }
         }
-        binding.installProgress.progress = item.sessionProgress ?: 0
-        binding.installProgress.isVisible = item.sessionProgress != null
+        showInstallProgress(item.sessionProgress)
         binding.cancelButton.isVisible = item.sessionProgress != null
         binding.webviewButton.isVisible =
             item.sessionProgress == null &&
@@ -179,15 +183,29 @@ class ExtensionHolder(view: View, val adapter: ExtensionAdapter) :
         }
     }
 
+    private fun showInstallProgress(progress: Int?) {
+        installProgress?.isVisible = progress != null
+        if (progress == null) return
+        val bar = installProgress ?: makeInstallProgress()
+        bar.progress = progress
+    }
+
+    private fun makeInstallProgress(): LinearProgressIndicator {
+        val bar = LayoutInflater.from(context)
+            .inflate(R.layout.extension_install_progress, binding.card, false) as LinearProgressIndicator
+        binding.card.addView(bar, 0)
+        installProgress = bar
+        return bar
+    }
+
     fun bindButton(item: ExtensionItem) = with(binding.extButton) {
         if (item.installStep == InstallStep.Done) return@with
         isEnabled = true
         isClickable = true
         isActivated = false
 
-        binding.installProgress.progress = item.sessionProgress ?: 0
+        showInstallProgress(item.sessionProgress)
         binding.cancelButton.isVisible = item.sessionProgress != null
-        binding.installProgress.isVisible = item.sessionProgress != null
         val extension = item.extension
         val installStep = item.installStep
         binding.webviewButton.isVisible =

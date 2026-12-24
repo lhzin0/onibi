@@ -40,6 +40,7 @@ class GroupedRowDivider(
     private val divider: Drawable
     private val padding: Int = 12.dpToPx
     private val baseDividerColor = ContextCompat.getColor(context, R.color.divider)
+    private val background = context.getResourceColor(R.attr.background)
 
     /** Shifts the divider's hue to match an accent color, keeping its original alpha/lightness. */
     var accentColor: Int? = null
@@ -70,6 +71,7 @@ class GroupedRowDivider(
     ) {
         if (!isActive()) return
         val childCount = parent.childCount
+        var isGapMasked = false
         for (i in 0 until childCount - 1) {
             val child = parent.getChildAt(i)
             val holder = parent.getChildViewHolder(child)
@@ -77,6 +79,12 @@ class GroupedRowDivider(
                 continue
             }
             val inset = isRowInset(holder)
+            if (inset && maskGapWithBackground) {
+                // Covers the whole list, dividers included, so once is enough
+                if (!isGapMasked) c.drawColor(background)
+                isGapMasked = true
+                continue
+            }
             val params = child.layoutParams as RecyclerView.LayoutParams
             val top = child.bottom + params.bottomMargin
             val bottom: Int
@@ -93,9 +101,6 @@ class GroupedRowDivider(
             }
             divider.setBounds(left, top, right, bottom)
             divider.draw(c)
-            if (inset && maskGapWithBackground) {
-                c.drawColor(parent.context.getResourceColor(R.attr.background))
-            }
         }
     }
 

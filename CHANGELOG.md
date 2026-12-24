@@ -12,6 +12,96 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 
 ## [Unreleased]
 
+### Changes
+- The settings are grouped by what they are for, with an icon in each row. The ones of the reader have a page for each way of reading and another for the bars and controls
+- The settings of the reader show how the pages fit on the screen, upright and on its side, and change along with each option
+- The description of a title opens and closes like a curtain, without the tags going over the chapters
+- Holding a title in a source or in the global search tells when it's already in the library, and offers to migrate, instead of removing it right away
+- Titles that the library has under another name, such as a translated one, are recognized by their cover and their alternative names when adding them
+- Migrating from a list loads the chapters by itself, instead of asking to open the page of the title first
+- Migrations also look for a title by its alternative names, for the sources that have it translated
+- The buttons to change chapter in the reader, the download button of the chapters listed in Recents and the update button of a category take taps from a larger area, with the same look
+- The loading shapes of Material 3 gave way to a thin ring, and the covers in Browse no longer show one over them
+- Menus, dialogs and floating bars have a finer edge, without the light outline, and their glass is softer
+- Menus grow out of the button that opens them, and pages and tabs come and go without the window behind them blinking through
+
+### Fixes
+- The pages of the settings stop listening to the options once they are closed, as does the search of the settings
+- The search of the settings opens the page that has the option, also for data, storage, security and the pages of the reader
+- The page of a title reads its chapters while it's being made, instead of after that
+- The filters of the library are only laid out again when their order changes, instead of a few times each time it opens
+- Going back to leave the app no longer opens the filters of the library, nor saves Recents as the starting tab
+- The filters of the library leave with the bar at the bottom, instead of staying behind on their own, and going back always closes them first
+- Menus are no longer cut, without their rounded corners, while they open
+- The download icon of the chapters takes the color of the cover also in the rows drawn before it was known
+- Lists of sources, the global search and the recommendations show sooner, and the library no longer reads itself again for each new title of theirs
+- Saving the categories of titles, dragging a title to another category and reading on from its cover no longer freeze the screen
+- Titles of a source that were added to the library from another page get their mark even when they are off screen
+- One title without a name no longer keeps the rest of the page of a source from showing
+- A page of the reader no longer loads without its progress ring when it takes the place of one that had just loaded
+- Dragging the scroll bar of the library no longer reads the database for each title it goes through, when sorted by last read or by date fetched
+- Going to another chapter in the reader, or marking one in its list, only changes the rows that need it instead of making the whole list again
+- Going back from the reader no longer loads the cover of the title and its colors again, unless the cover was changed
+- The colors of the covers in the library are kept from one start of the app to the next, instead of being worked out again
+- The shortcuts of the app icon are only made again when they change, instead of each time a chapter is opened
+- The page of a title and Recents take less work to refresh with a long download queue
+- The app no longer waits for the extensions, the download folder and the colors of the covers to open, they are loaded meanwhile
+- Sorting and filtering the library takes less work, and the first list shows up without an extra wait
+- The library is no longer read again on each page turned in the reader, only when going back to it
+- Finding the background color of a page and its size in the reader takes less memory and no longer holds up the screen
+- Recents and Browse take less work to load, and the statistics read the trackers and the history of all titles at once
+- Queueing or deleting many chapters, and opening a downloaded one, no longer asks the system about each file name
+- Titles with many chapters are saved faster when a new one comes out
+- Sorting chapters by number, opening the list of extensions, and making or restoring a backup take less work
+- Scrolling the library no longer lays the screen out again on each step, nor asks the disk about the cover of each title that shows up
+- Scrolling any list takes less work, above all in titles with many chapters
+- The rows of chapters and of Recents, and the covers of the library, no longer make what they keep hidden most of the time
+- The page of a title takes less work to open and to take the colors of its cover
+- Floating bars no longer keep blurring what's behind them after they leave the screen
+- The covers of a source take less work and memory to show up, and so do the ones of the global search and of a migration
+- Filtering or sorting the library uses the covers on the screen again, instead of making most of them anew
+- The loading circles of the reader and the icons of chapters being downloaded stop once they are out of sight
+- Chapters waiting in the download queue no longer keep the app busy, and neither does looking for the next ones to download on each page turned
+- The notification of a download is updated at most once per second, instead of twice for each page
+- Recents no longer gets slower each time you come back to it
+- The library and the page of a title no longer get slower each time the screen is rotated or the theme changes
+- Global search no longer goes on reading the database after it's closed, which made the app slower with each search
+- The screen of related titles only reads those titles, instead of every title in the database
+- Rotating the screen on the page of a title no longer asks the trackers and the source for everything again
+- Opening Browse no longer brings the icons of every extension into memory, where they took the place of the covers
+- The list of extensions shows what's already known at once, instead of waiting for the network
+- Updating the library no longer decodes each new cover only to throw it away
+- The recent searches no longer paint the whole background again for each row
+- Reading with a custom brightness or a color filter no longer keeps the processor awake, more so each time the reader settings were opened
+- The images of the pages left behind in the reader are let go right away, which leaves more memory for the next ones
+- Webtoon pages you go back to take up their own height right away, instead of moving the ones being read once they load
+- A page still loading in Webtoon no longer takes the height of whichever page was there before it
+- The page of an extension no longer closes by itself when another extension is installed, updated or removed
+- Removing all the downloads of a title includes the ones of scanlators that are hidden
+- The search of the settings opens at once and gets its list ready meanwhile, instead of holding up the screen
+- Changing the categories of many titles reads them all at once
+- Marking titles as read in the library leaves alone the chapters that already were
+- Menus, dialogs and sheets take less memory for the glass behind them while they are open
+- The library no longer stutters as its covers arrive: they don't lay the screen out again, and the ones of the next screen are already in memory
+- Scrolling the library while the bar at the top hides or shows no longer lays the screen out again on every frame
+- The library with covers of different heights uses the ones in memory instead of reading them again
+- The list of titles to migrate opens faster, as it no longer reads all of their chapters
+- Migrating one title no longer holds up the screen while its chapters and its cover are copied
+- Opening the app no longer loads the WebView, which is left for the first time something is asked from the internet
+- The widget of updates reads the chapters of each title once, instead of once for each new chapter
+- A page that can't be decoded no longer shows an error only because there's a gap set for the hinge
+- Titles of the local source open with fewer questions to the system about each file
+- Sorting by title without the articles now follows the setting, and the filter of bookmarked titles counts as an active one
+- Typing fast in the search of the library no longer shows the results of what was typed before
+- Downloaded chapters no longer look like they aren't for a moment while the download folder is checked again, every hour
+- Joined pages in the reader free the memory of the original ones right away, and a second page that can't be opened no longer hides the first
+- Local titles without a cover take it from the first page of a chapter also when the page has no extension in its name
+
+### Other
+- The app says which parts of it Android should compile ahead of time, as its libraries already did
+- Versions without debugging only write down detailed logs with verbose logging on
+- The top of the screen no longer checks the battery saver on every frame
+
 ## [1.0.0]
 
 First version of Onibi, with its own name, icon and app ID. It installs next to Rokku and the other forks and does not touch their data: to bring your library, create a backup there and restore it here.

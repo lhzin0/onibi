@@ -1,8 +1,5 @@
 package eu.kanade.tachiyomi.ui.reader.viewer
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ObjectAnimator
 import android.content.Context
 import android.util.AttributeSet
 import android.view.Gravity
@@ -33,6 +30,7 @@ class ReaderProgressIndicator @JvmOverloads constructor(
 
     private var progress by mutableFloatStateOf(0f)
     private var isInvertedFromTheme by mutableStateOf(false)
+    private var canBeSeen by mutableStateOf(true)
 
     fun setInvertMode(value: Boolean) {
         isInvertedFromTheme = value
@@ -43,14 +41,24 @@ class ReaderProgressIndicator @JvmOverloads constructor(
         setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindowOrReleasedFromPool)
     }
 
+    override fun onVisibilityAggregated(isVisible: Boolean) {
+        super.onVisibilityAggregated(isVisible)
+        canBeSeen = isVisible
+    }
+
     @Composable
     override fun Content() {
+        // It would go on turning behind each loaded page, and in the ones that wait to be used again
+        if (!canBeSeen) return
         YokaiTheme {
             CombinedCircularProgressIndicator(progress = { progress }, isInverted = { isInvertedFromTheme })
         }
     }
 
     fun show() {
+        // It may still be fading out for the page that was here before
+        animate().cancel()
+        alpha = 1f
         isVisible = true
     }
 
@@ -63,23 +71,14 @@ class ReaderProgressIndicator @JvmOverloads constructor(
         if (!animate) {
             isVisible = false
         } else {
-            ObjectAnimator.ofFloat(this, "alpha", 1f, 0f).apply {
-                interpolator = DecelerateInterpolator()
-                duration = 1000
-                addListener(
-                    object : AnimatorListenerAdapter() {
-                        override fun onAnimationEnd(animation: Animator) {
-                            isVisible = false
-                            alpha = 1f
-                        }
-
-                        override fun onAnimationCancel(animation: Animator) {
-                            alpha = 1f
-                        }
-                    },
-                )
-                start()
-            }
+            animate()
+                .alpha(0f)
+                .setInterpolator(DecelerateInterpolator())
+                .setDuration(200L)
+                .withEndAction {
+                    isVisible = false
+                    alpha = 1f
+                }
         }
     }
 

@@ -75,6 +75,10 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
      */
     val config = WebtoonConfig(scope)
 
+    /** Starts over once something that changes the size of the pages does */
+    var pageHeights = PageHeights()
+        private set
+
     val autoScroll = AutoScroll(
         recycler,
         hasMoreToLoad = {
@@ -152,6 +156,7 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
 
         config.imagePropertyChangedListener = {
             recycler.sidePaddingPercent = config.sidePadding
+            pageHeights = PageHeights()
             refreshAdapter()
         }
 
@@ -207,6 +212,8 @@ class WebtoonViewer(val activity: ReaderActivity, val hasMargins: Boolean = fals
         super.destroy()
         autoScroll.stop()
         scope.cancel()
+        // Lets go of the images at once, and of the pages still loading, which have nowhere to be shown anymore
+        recycler.adapter = null
     }
 
     /**

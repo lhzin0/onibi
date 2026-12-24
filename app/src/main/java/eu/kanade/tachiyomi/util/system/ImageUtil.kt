@@ -110,7 +110,35 @@ object ImageUtil {
         return ImageHeader.read(stream)?.let(ImageHeader::parse)
     }
 
-    fun autoSetBackground(image: Bitmap?, alwaysUseWhite: Boolean, context: Context): Drawable {
+    /** The smallest side a page needs to have for the color around it to be found out */
+    private const val MIN_SIZE_FOR_BACKGROUND = 400
+
+    /**
+     * Finds out the color to put around a page. The page isn't shown before it, and it only takes a few of the
+     * pixels, so a smaller version of the page is decoded for it.
+     */
+    fun autoSetBackground(imageSource: BufferedSource, alwaysUseWhite: Boolean, context: Context): Drawable {
+        val options = extractImageOptions(imageSource).apply {
+            inJustDecodeBounds = false
+            inSampleSize = sampleSizeFor(min(outWidth, outHeight), MIN_SIZE_FOR_BACKGROUND)
+        }
+        val image = BitmapFactory.decodeStream(imageSource.peek().inputStream(), null, options)
+        return autoSetBackground(image, alwaysUseWhite, context, options.inSampleSize)
+    }
+
+    /** By how much a side of [size] pixels can be divided, in powers of two, and still have [minSize] */
+    internal fun sampleSizeFor(size: Int, minSize: Int): Int {
+        var sampleSize = 1
+        while (size / (sampleSize * 2) >= minSize) sampleSize *= 2
+        return sampleSize
+    }
+
+    private fun autoSetBackground(
+        image: Bitmap?,
+        alwaysUseWhite: Boolean,
+        context: Context,
+        sampleSize: Int,
+    ): Drawable {
         val backgroundColor = if (alwaysUseWhite) {
             Color.WHITE
         } else {
@@ -120,8 +148,8 @@ object ImageUtil {
         if (image.width < 50 || image.height < 50) {
             return ColorDrawable(backgroundColor)
         }
-        val top = 5
-        val bot = image.height - 5
+        val top = (5 / sampleSize).coerceAtLeast(1)
+        val bot = image.height - top
         val left = (image.width * 0.0275).toInt()
         val right = image.width - left
         val midX = image.width / 2
@@ -313,6 +341,15 @@ object ImageUtil {
         return ColorDrawable(backgroundColor)
     }
 
+    /** Frees this right away, as each one is as large as a few pages and the system may take long to do it */
+    private fun Bitmap.toJpeg(): Buffer {
+        val output = Buffer()
+        compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
+        recycle()
+        return output
+    }
+
+    /** Frees [imageBitmap] */
     fun splitBitmap(
         imageBitmap: Bitmap,
         secondHalf: Boolean,
@@ -329,11 +366,9 @@ object ImageUtil {
             result.rect,
             null,
         )
+        imageBitmap.recycle()
         progressCallback?.invoke(99)
-        val output = Buffer()
-        result.compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
-        progressCallback?.invoke(100)
-        return output
+        return result.toJpeg().also { progressCallback?.invoke(100) }
     }
 
     /**
@@ -395,13 +430,12 @@ object ImageUtil {
             lowerPart,
             null,
         )
+        imageBitmap.recycle()
         progressCallback?.invoke(99)
-        val output = Buffer()
-        result.compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
-        progressCallback?.invoke(100)
-        return output
+        return result.toJpeg().also { progressCallback?.invoke(100) }
     }
 
+    /** Frees [iBitmap] and [iBitmap2] */
     // Both read the height of the window, which any thread can, and are called from background ones
     @SuppressLint("ThreadConstraint")
     fun mergeBitmaps(
@@ -443,6 +477,8 @@ object ImageUtil {
             height + (maxHeight - height) / 2,
         )
         canvas.drawBitmap(imageBitmap, imageBitmap.rect, upperPart, null)
+        imageBitmap.recycle()
+        iBitmap.recycle()
         progressCallback?.invoke(98)
         if (imageBitmap2.height != maxHeight && imageBitmap2.width != maxWidth) {
             val minRatio = min(maxHeight / height2.toFloat(), maxWidth / width2.toFloat())
@@ -458,14 +494,14 @@ object ImageUtil {
             height2 + (maxHeight - height2) / 2,
         )
         canvas.drawBitmap(imageBitmap2, imageBitmap2.rect, bottomPart, null)
+        imageBitmap2.recycle()
+        iBitmap2.recycle()
         progressCallback?.invoke(99)
 
-        val output = Buffer()
-        result.compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
-        progressCallback?.invoke(100)
-        return output
+        return result.toJpeg().also { progressCallback?.invoke(100) }
     }
 
+    /** Frees [imageBitmap] */
     @SuppressLint("ThreadConstraint")
     fun padSingleImage(
         imageBitmap: Bitmap,
@@ -510,11 +546,9 @@ object ImageUtil {
             )
             canvas.drawBitmap(imageBitmap, imageBitmap.rect, upperPart, null)
         }
+        imageBitmap.recycle()
         progressCallback?.invoke(99)
-        val output = Buffer()
-        result.compress(Bitmap.CompressFormat.JPEG, 100, output.outputStream())
-        progressCallback?.invoke(100)
-        return output
+        return result.toJpeg().also { progressCallback?.invoke(100) }
     }
 
     /**

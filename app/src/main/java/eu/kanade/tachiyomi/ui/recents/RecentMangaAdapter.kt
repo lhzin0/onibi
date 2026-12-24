@@ -90,6 +90,11 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
         }
     }
 
+    override fun onViewAttachedToWindow(holder: RecyclerView.ViewHolder) {
+        super.onViewAttachedToWindow(holder)
+        (holder as? RecentMangaHolder)?.catchUp()
+    }
+
     fun setPreferenceFlows() {
         recentsPreferences.showRecentsDownloads().register { showDownloads = it }
         recentsPreferences.showRecentsRemHistory().register { showRemoveHistory = it }

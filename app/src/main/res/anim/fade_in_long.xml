@@ -1,9 +1,8 @@
-<?xml version="1.0" encoding="UTF-8"?>
-<set xmlns:android="http://schemas.android.com/apk/res/android">
-    <alpha
-        android:fromAlpha="0.0"
-        android:toAlpha="1.0"
-        android:interpolator="@android:anim/accelerate_interpolator"
-        android:duration="2000"
-        android:fillAfter="true"/>
-</set>
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Only shows up if it takes a while, for it not to blink over a chapter that opens at once -->
+<alpha xmlns:android="http://schemas.android.com/apk/res/android"
+    android:duration="250"
+    android:fromAlpha="0"
+    android:interpolator="@android:anim/linear_interpolator"
+    android:startOffset="500"
+    android:toAlpha="1" />

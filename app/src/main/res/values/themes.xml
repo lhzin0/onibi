@@ -81,6 +81,9 @@
         <item name="windowActionModeOverlay">true</item>
         <item name="bottomSheetDialogTheme">@style/BottomSheetDialogTheme</item>
         <item name="popupMenuBackground">@drawable/bg_floating_menu</item>
+        <item name="popupMenuStyle">@style/Widget.Tachiyomi.PopupMenu</item>
+        <item name="actionOverflowMenuStyle">@style/Widget.Tachiyomi.PopupMenu.Overflow</item>
+        <item name="listPopupWindowStyle">@style/Widget.Tachiyomi.PopupMenu.List</item>
         <item name="snackbarStyle">@style/Widget.Tachiyomi.Snackbar</item>
         <item name="snackbarTextViewStyle">@style/Widget.Tachiyomi.Snackbar.Text</item>
         <item name="snackbarButtonStyle">@style/Widget.Tachiyomi.Snackbar.Button</item>

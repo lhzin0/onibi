@@ -47,7 +47,7 @@ class SettingsSearchItem(
 
     override fun equals(other: Any?): Boolean {
         if (other is SettingsSearchItem) {
-            return settingsSearchResult == settingsSearchResult
+            return settingsSearchResult == other.settingsSearchResult
         }
         return false
     }

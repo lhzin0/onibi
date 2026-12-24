@@ -282,5 +282,5 @@
     <color name="surfaceContainerHighestDoki">#232B4D</color>
     <color name="outlineDoki">#7F86A6</color>
 
-    <color name="floating_edge">#B3FFFFFF</color>
+    <color name="floating_edge">#1A000000</color>
 </resources>

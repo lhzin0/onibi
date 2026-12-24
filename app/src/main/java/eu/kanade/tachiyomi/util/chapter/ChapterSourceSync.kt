@@ -112,21 +112,12 @@ suspend fun syncChaptersWithSource(
         if (dbChapter == null) {
             toAdd.add(chapter)
         } else {
-            if (shouldUpdateDbChapter(dbChapter, chapter)) {
+            updateFromSource(dbChapter, chapter)?.let { update ->
                 if ((dbChapter.name != chapter.name || dbChapter.scanlator != chapter.scanlator) &&
                     downloadManager.isChapterDownloaded(dbChapter, manga)
                 ) {
                     downloadManager.renameChapter(source, manga, dbChapter, chapter)
                 }
-                val update = ChapterUpdate(
-                    dbChapter.id!!,
-                    scanlator = chapter.scanlator,
-                    name = chapter.name,
-                    dateUpload = chapter.date_upload,
-                    chapterNumber = chapter.chapter_number.toDouble(),
-                    sourceOrder = chapter.source_order.toLong(),
-                    memo = chapter.memo,
-                )
                 toChange.add(update)
             }
         }
@@ -237,16 +228,6 @@ suspend fun syncChaptersWithSource(
 
         if (toChange.isNotEmpty()) {
             updateChapter.awaitAll(toChange)
-        }
-
-        // Fix order in source.
-        sourceChapters.forEach { chapter ->
-            if (chapter.manga_id == null) return@forEach
-            chaptersQueries.fixSourceOrder(
-                url = chapter.url,
-                mangaId = chapter.manga_id!!,
-                sourceOrder = chapter.source_order.toLong(),
-            )
         }
 
         updateManga.await(
@@ -394,22 +375,41 @@ internal fun chaptersAfterSync(
     return (kept + added).filter { it.scanlator !in excludedScanlators }
 }
 
-// checks if the chapter in db needs updated
-private fun shouldUpdateDbChapter(dbChapter: Chapter, sourceChapter: Chapter): Boolean {
-    return dbChapter.scanlator != sourceChapter.scanlator ||
-        dbChapter.name != sourceChapter.name ||
-        dbChapter.date_upload != sourceChapter.date_upload ||
-        dbChapter.chapter_number != sourceChapter.chapter_number ||
-        dbChapter.source_order != sourceChapter.source_order ||
-        dbChapter.memo != sourceChapter.memo
+/** What has to be written for [dbChapter] to be like [sourceChapter], or null if it already is */
+internal fun updateFromSource(dbChapter: Chapter, sourceChapter: Chapter): ChapterUpdate? {
+    val isSameChapter = dbChapter.scanlator == sourceChapter.scanlator &&
+        dbChapter.name == sourceChapter.name &&
+        dbChapter.date_upload == sourceChapter.date_upload &&
+        dbChapter.chapter_number == sourceChapter.chapter_number &&
+        dbChapter.memo == sourceChapter.memo
+
+    return when {
+        !isSameChapter -> ChapterUpdate(
+            dbChapter.id!!,
+            scanlator = sourceChapter.scanlator,
+            name = sourceChapter.name,
+            dateUpload = sourceChapter.date_upload,
+            chapterNumber = sourceChapter.chapter_number.toDouble(),
+            sourceOrder = sourceChapter.source_order.toLong(),
+            memo = sourceChapter.memo,
+        )
+
+        // A new chapter moves all of the others, so this is all that there is to write for nearly every one of them
+        dbChapter.source_order != sourceChapter.source_order ->
+            ChapterUpdate(dbChapter.id!!, sourceOrder = sourceChapter.source_order.toLong())
+
+        else -> null
+    }
 }
 
 /**
  * Immediately pulls fresh details and/or the chapter list for [manga] from [source], for a
  * manga that was just added to the library from a screen (browse, global search) where only
  * search-result-level info was loaded - as opposed to relying on the next scheduled library
- * update to pick it up. Failures are swallowed since this is a best-effort convenience fetch,
+ * update to pick it up. Failures don't throw since this is a best-effort convenience fetch,
  * not a user-initiated refresh.
+ *
+ * @return whether everything that was asked for was saved
  */
 suspend fun fetchAndApplyMangaUpdateOnAdd(
     manga: Manga,
@@ -417,9 +417,9 @@ suspend fun fetchAndApplyMangaUpdateOnAdd(
     fetchDetails: Boolean,
     fetchChapters: Boolean,
     updateManga: UpdateManga = Injekt.get(),
-) {
-    if (!fetchDetails && !fetchChapters) return
-    try {
+): Boolean {
+    if (!fetchDetails && !fetchChapters) return true
+    return try {
         val update = source.getMangaUpdate(manga.copy(), emptyList(), fetchDetails, fetchChapters)
         if (fetchDetails) {
             manga.copyFrom(update.manga)
@@ -429,7 +429,11 @@ suspend fun fetchAndApplyMangaUpdateOnAdd(
         if (fetchChapters && update.chapters.isNotEmpty()) {
             syncChaptersWithSource(update.chapters, manga, source)
         }
+        !fetchChapters || update.chapters.isNotEmpty()
+    } catch (e: CancellationException) {
+        throw e
     } catch (e: Exception) {
         Logger.w(e) { "Failed to fetch metadata/chapters on add for mangaId=${manga.id} source=${source.id}" }
+        false
     }
 }

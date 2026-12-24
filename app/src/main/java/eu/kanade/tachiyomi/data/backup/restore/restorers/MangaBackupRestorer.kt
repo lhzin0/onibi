@@ -190,8 +190,11 @@ class MangaBackupRestorer(
             .distinctBy { it.url }
             .asReversed()
 
+        // The first one of each url, since there may be duplicates
+        val dbChaptersByUrl = dbChapters.asReversed().associateBy { it.url }
+
         distinctChapters.forEach { chapter ->
-            val dbChapter = dbChapters.find { it.url == chapter.url }
+            val dbChapter = dbChaptersByUrl[chapter.url]
             if (dbChapter != null) {
                 chapter.id = dbChapter.id
                 chapter.copyFrom(dbChapter as SChapter)

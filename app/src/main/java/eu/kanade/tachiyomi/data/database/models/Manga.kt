@@ -241,7 +241,7 @@ fun Manga.Companion.mapper(
 }
 
 fun Manga.hasCustomCover(coverCache: CoverCache = Injekt.get()): Boolean {
-    return coverCache.getCustomCoverFile(this).exists()
+    return coverCache.hasCustomCover(id)
 }
 
 /**

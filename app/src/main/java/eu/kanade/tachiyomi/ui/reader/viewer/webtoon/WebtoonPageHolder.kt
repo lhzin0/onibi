@@ -70,6 +70,11 @@ class WebtoonPageHolder(
      */
     private var page: ReaderPage? = null
 
+    private var pageHeights = viewer.pageHeights
+
+    /** Height of the page if it was already shown before */
+    private var knownHeight: Int? = null
+
     private val scope = MainScope()
 
     /**
@@ -91,8 +96,25 @@ class WebtoonPageHolder(
     fun bind(page: ReaderPage) {
         this.page = page
         loadJob?.cancel()
-        loadJob = scope.launch { loadPageAndProcessStatus() }
         refreshLayoutParams()
+        resetPlaceholder(page)
+        loadJob = scope.launch { loadPageAndProcessStatus() }
+    }
+
+    /** Whatever the last page left here has nothing to do with the size of this one */
+    private fun resetPlaceholder(page: ReaderPage) {
+        pageHeights = viewer.pageHeights
+        val width = viewer.recycler.width - 2 * viewer.recycler.sidePaddingPixels
+        knownHeight = pageHeights.of(page, width)
+        progressContainer.updateLayoutParams<FrameLayout.LayoutParams> {
+            height = knownHeight ?: parentHeight
+        }
+    }
+
+    private fun rememberHeight() {
+        val page = page ?: return
+        val isShown = !progressContainer.isVisible && errorLayout == null
+        if (isShown && !frame.isLayoutRequested) pageHeights.remember(page, frame.width, frame.height)
     }
 
     private fun refreshLayoutParams() {
@@ -113,6 +135,7 @@ class WebtoonPageHolder(
         loadJob?.cancel()
         loadJob = null
 
+        rememberHeight()
         removeErrorLayout()
         frame.recycle()
         progressIndicator.setProgress(0)
@@ -183,15 +206,15 @@ class WebtoonPageHolder(
         val streamFn = page?.stream ?: return
 
         try {
-            val (source, isAnimated) = withIOContext {
+            val (source, isAnimated, dimensions) = withIOContext {
                 val source = streamFn().use { process(Buffer().readFrom(it)) }
                 val isAnimated = ImageUtil.isAnimatedAndSupported(source)
-                Pair(source, isAnimated)
+                Triple(source, isAnimated, ImageUtil.getImageDimensions(source))
             }
             withUIContext {
                 // Resize the placeholder to the image's real aspect ratio before it's shown,
                 // so the holder doesn't visibly collapse/jump once the placeholder is hidden.
-                resizePlaceholderToMatch(source)
+                resizePlaceholderToMatch(dimensions)
                 frame.setImage(
                     source,
                     isAnimated,
@@ -264,8 +287,9 @@ class WebtoonPageHolder(
      * Shrinks the placeholder container to the image's expected on-screen height ahead of time,
      * so hiding it once the image is decoded doesn't cause a visible resize of the holder.
      */
-    private fun resizePlaceholderToMatch(source: BufferedSource) {
-        val (imageWidth, imageHeight) = ImageUtil.getImageDimensions(source)
+    private fun resizePlaceholderToMatch(dimensions: Pair<Int, Int>) {
+        if (knownHeight != null) return
+        val (imageWidth, imageHeight) = dimensions
         if (imageWidth <= 0 || imageHeight <= 0) return
 
         val frameWidth = frame.width.takeIf { it > 0 } ?: viewer.recycler.width

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.BitmapFactory
+import android.os.SystemClock
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
@@ -48,6 +49,8 @@ internal class DownloadNotifier(private val context: Context) {
      * Status of download. Used for correct notification icon.
      */
     private var isDownloading = false
+
+    private var lastProgressUpdate = 0L
 
     /**
      * Updated when error is thrown
@@ -136,6 +139,15 @@ internal class DownloadNotifier(private val context: Context) {
      */
     @Synchronized
     fun onProgressChange(download: Download) {
+        val pageCount = download.pages!!.size
+        val downloadedCount = download.downloadedImages
+        // The system drops the updates of an app that posts too many, and any of them could be the last one
+        val now = SystemClock.elapsedRealtime()
+        val isDone = downloadedCount >= pageCount
+        if (isDownloading && !isDone && now - lastProgressUpdate < PROGRESS_UPDATE_INTERVAL_MS) return
+        // The next chapter shows up right away
+        lastProgressUpdate = if (isDone) 0L else now
+
         // Create notification
         with(notification) {
             // Check if first call.
@@ -159,7 +171,7 @@ internal class DownloadNotifier(private val context: Context) {
 
             val downloadingProgressText =
                 context.localeContext.getString(MR.strings.downloading_progress)
-                    .format(download.downloadedImages, download.pages!!.size)
+                    .format(downloadedCount, pageCount)
 
             if (preferences.hideNotificationContent().get()) {
                 setContentTitle(downloadingProgressText)
@@ -176,7 +188,7 @@ internal class DownloadNotifier(private val context: Context) {
             }
             setStyle(null)
             setCategory(null)
-            setProgress(download.pages!!.size, download.downloadedImages, false)
+            setProgress(pageCount, downloadedCount, false)
             setGroup(Notifications.GROUP_DOWNLOADS)
 
             // Displays the progress bar on notification
@@ -354,5 +366,9 @@ internal class DownloadNotifier(private val context: Context) {
         // Reset download information
         errorThrown = true
         isDownloading = false
+    }
+
+    private companion object {
+        const val PROGRESS_UPDATE_INTERVAL_MS = 1000L
     }
 }

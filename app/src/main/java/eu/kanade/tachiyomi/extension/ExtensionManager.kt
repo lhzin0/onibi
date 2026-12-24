@@ -7,6 +7,7 @@ import android.os.Parcelable
 import co.touchlab.kermit.Logger
 import coil3.imageLoader
 import coil3.request.ImageRequest
+import eu.kanade.tachiyomi.data.coil.onlySave
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.extension.api.ExtensionApi
 import eu.kanade.tachiyomi.extension.installer.ShizukuInstaller
@@ -22,15 +23,18 @@ import eu.kanade.tachiyomi.ui.extension.ExtensionIntallInfo
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.parcelize.Parcelize
@@ -41,6 +45,7 @@ import yokai.domain.extension.interactor.TrustExtension
 import java.util.Date
 import java.util.Locale
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
 
 /**
@@ -80,11 +85,20 @@ class ExtensionManager(
         return installer.activeDownloads.entries.find { downloadId == it.value }?.key
     }
 
+    /** Opens once the extensions already installed were loaded, which takes too long for the app to wait for it to open */
+    private val loaded = CountDownLatch(1)
+
     /**
      * Relay used to notify the installed extensions.
      */
     private val _installedExtensionsFlow = MutableStateFlow(emptyList<Extension.Installed>())
-    val installedExtensionsFlow = _installedExtensionsFlow.asStateFlow()
+
+    /** Whoever asks for them too early waits, as finding none would tell that the sources aren't installed */
+    val installedExtensionsFlow: StateFlow<List<Extension.Installed>>
+        get() {
+            loaded.await()
+            return _installedExtensionsFlow
+        }
 
     private var subLanguagesEnabledOnFirstRun = preferences.enabledLanguages().isSet()
 
@@ -105,7 +119,7 @@ class ExtensionManager(
         (getExtension(sourceId)?.libVersion ?: 0.0) >= ExtensionLoader.LIB_VERSION_WITH_MEMO
 
     private fun getExtension(sourceId: Long) =
-        _installedExtensionsFlow.value.find { ext -> ext.sources.any { it.id == sourceId } }
+        installedExtensionsFlow.value.find { ext -> ext.sources.any { it.id == sourceId } }
 
     private fun getAppIconForSource(sourceId: Long): Drawable? {
         val pkgName = getPackageName(sourceId)
@@ -132,10 +146,14 @@ class ExtensionManager(
     private var availableSources = hashMapOf<Long, Extension.AvailableSource>()
 
     private val _untrustedExtensionsFlow = MutableStateFlow(emptyList<Extension.Untrusted>())
-    val untrustedExtensionsFlow = _untrustedExtensionsFlow.asStateFlow()
+    val untrustedExtensionsFlow: StateFlow<List<Extension.Untrusted>>
+        get() {
+            loaded.await()
+            return _untrustedExtensionsFlow
+        }
 
     init {
-        initExtensions()
+        CoroutineScope(ExtensionLoader.dispatcher).launch { initExtensions() }
         ExtensionInstallReceiver(InstallationListener()).register(context)
 
         launchIO {
@@ -152,8 +170,14 @@ class ExtensionManager(
     /**
      * Loads and registers the installed extensions.
      */
-    private fun initExtensions() {
-        setLoadedExtensions(ExtensionLoader.loadExtensions(context))
+    private suspend fun initExtensions() {
+        try {
+            setLoadedExtensions(ExtensionLoader.loadExtensions(context))
+        } catch (e: Exception) {
+            Logger.e(e) { "Failed to load extensions" }
+        } finally {
+            loaded.countDown()
+        }
     }
 
     /**
@@ -163,7 +187,7 @@ class ExtensionManager(
     private suspend fun reloadExtensions() {
         try {
             val alreadyLoaded = installedExtensionsFlow.value.associateBy { it.pkgName }
-            setLoadedExtensions(ExtensionLoader.loadExtensionAsync(context, alreadyLoaded))
+            setLoadedExtensions(ExtensionLoader.loadExtensions(context, alreadyLoaded))
             // Newly loaded extensions have no status derived from the repo index yet
             updatedInstalledExtensionsStatuses(availableExtensionsFlow.value)
         } catch (e: Exception) {
@@ -231,6 +255,8 @@ class ExtensionManager(
         setupAvailableSourcesMap()
     }
 
+    private var iconsJob: Job? = null
+
     /**
      * Warms Coil's cache with every available extension's icon as soon as the list is known
      * (typically at app start, see [eu.kanade.tachiyomi.ui.main.MainActivity]), instead of only
@@ -241,12 +267,26 @@ class ExtensionManager(
      * (hundreds of requests landing on the fetcher/decoder pool and memory cache at once,
      * especially right after adding a repo, when most icons are still uncached), so this is
      * detached from the caller and paced instead of fired all at once.
+     *
+     * They only go to the disk: there are more of them than what fits in memory, where they'd
+     * take the place of the covers.
      */
     private fun prefetchIcons(extensions: List<Extension.Available>) {
-        launchIO {
+        iconsJob?.cancel()
+        iconsJob = launchIO {
             val imageLoader = context.imageLoader
             for (extension in extensions) {
-                imageLoader.enqueue(ImageRequest.Builder(context).data(extension.iconUrl).build())
+                val saved = imageLoader.diskCache?.openSnapshot(extension.iconUrl)
+                if (saved != null) {
+                    saved.close()
+                    continue
+                }
+                imageLoader.enqueue(
+                    ImageRequest.Builder(context)
+                        .data(extension.iconUrl)
+                        .onlySave()
+                        .build(),
+                )
                 delay(50)
             }
         }
@@ -411,7 +451,7 @@ class ExtensionManager(
      * @param extension The extension to be registered.
      */
     private fun registerNewExtension(extension: Extension.Installed) {
-        _installedExtensionsFlow.value += extension.withRepoUrl()
+        _installedExtensionsFlow.value = installedExtensionsFlow.value + extension.withRepoUrl()
         emitToInstaller(
             "Finished/${extension.pkgName}",
             ExtensionIntallInfo(InstallStep.Installed, null),
@@ -425,7 +465,7 @@ class ExtensionManager(
      * @param extension The extension to be registered.
      */
     private fun registerUpdatedExtension(extension: Extension.Installed) {
-        val mutInstalledExtensions = _installedExtensionsFlow.value.toMutableList()
+        val mutInstalledExtensions = installedExtensionsFlow.value.toMutableList()
         val oldExtension = mutInstalledExtensions.find { it.pkgName == extension.pkgName }
         if (oldExtension != null) {
             mutInstalledExtensions -= oldExtension

@@ -21,6 +21,10 @@ CREATE TABLE manga_sync(
     ON DELETE CASCADE
 );
 
+getAll:
+SELECT *
+FROM manga_sync;
+
 getAllByMangaId:
 SELECT *
 FROM manga_sync

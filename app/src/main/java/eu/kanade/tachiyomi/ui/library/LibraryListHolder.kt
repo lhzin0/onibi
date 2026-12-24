@@ -102,13 +102,11 @@ class LibraryListHolder(
             }
 
         binding.subtitle.text = authorArtist.highlightText(item.filter, color)
-        binding.title.maxLines = 2
-        binding.title.post {
-            val hasAuthorInFilter =
-                item.filter.isNotBlank() && authorArtist.contains(item.filter, true)
-            binding.subtitle.isVisible = binding.title.lineCount <= 1 || hasAuthorInFilter
-            binding.title.maxLines = if (hasAuthorInFilter) 1 else 2
-        }
+        shareLines(
+            title = binding.title,
+            subtitle = binding.subtitle,
+            isSearched = item.filter.isNotBlank() && authorArtist.contains(item.filter, true),
+        )
 
         // Update the cover.
         val coverKey = "${item.manga.manga.id}:${item.manga.manga.thumbnail_url}:${item.manga.manga.cover_last_modified}"

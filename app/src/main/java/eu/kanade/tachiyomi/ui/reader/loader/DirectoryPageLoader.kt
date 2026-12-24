@@ -18,7 +18,8 @@ class DirectoryPageLoader(val file: UniFile) : PageLoader() {
      */
     override suspend fun getPages(): List<ReaderPage> {
         return file.listFiles()
-            ?.filter { !it.isDirectory && ImageUtil.isImage(it.name) { it.openInputStream() } }
+            // The name is enough for nearly all of them, and anything else has to ask the system about each one
+            ?.filter { ImageUtil.isImage(it.name) || (!it.isDirectory && ImageUtil.isImage(it.name) { it.openInputStream() }) }
             ?.sortedWith { f1, f2 -> f1.name.orEmpty().compareToCaseInsensitiveNaturalOrder(f2.name.orEmpty()) }
             ?.mapIndexed { i, file ->
                 val streamFn = { file.openInputStream() }

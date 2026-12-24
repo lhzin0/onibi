@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.util.system
 
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 
 class WebViewUtilTest {
@@ -20,5 +22,20 @@ class WebViewUtilTest {
             listOf("Not-A.Brand", "Google Chrome", "Chromium"),
             chromeBrandVersions(157, "157.0.8103.50").map { it.first },
         )
+    }
+
+    @Test
+    fun `only the code of Chromium that reads the package name is recognized`() {
+        fun trace(className: String, methodName: String) =
+            arrayOf(
+                StackTraceElement("java.lang.Thread", "getStackTrace", null, 0),
+                StackTraceElement(className, methodName, null, 0),
+            )
+        assertTrue(isChromiumCall(trace("org.chromium.base.BuildInfo", "getAll")))
+        assertTrue(isChromiumCall(trace("org.chromium.base.ApkInfo", "<init>")))
+        assertTrue(isChromiumCall(trace("org.chromium.base.buildinfo", "GETPACKAGENAME")))
+        assertFalse(isChromiumCall(trace("org.chromium.base.BuildInfo", "toString")))
+        assertFalse(isChromiumCall(trace("android.app.Activity", "getPackageName")))
+        assertFalse(isChromiumCall(emptyArray()))
     }
 }

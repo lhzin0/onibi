@@ -5,7 +5,6 @@ import eu.kanade.tachiyomi.source.model.Page
 import eu.kanade.tachiyomi.util.system.launchUI
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.debounce
@@ -56,11 +55,7 @@ sealed class DownloadQueue {
          */
         private fun launchProgressJob(download: Download) {
             val job = queueListenerScope.launchUI {
-                while (download.pages == null) {
-                    delay(50)
-                }
-
-                val progressFlows = download.pages!!.map(Page::progressFlow)
+                val progressFlows = download.awaitPages().map(Page::progressFlow)
                 combine(progressFlows, Array<Int>::sum)
                     .distinctUntilChanged()
                     .debounce(50)

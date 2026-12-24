@@ -17,6 +17,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.system.isInNightMode
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
@@ -101,6 +102,7 @@ class SettingsAppearanceController : SettingsLegacyController(), SmallToolbarInt
 
         preferenceCategory {
             preference {
+                rowIcon = R.drawable.ic_tune_24dp
                 key = "more_appearance_options"
                 titleRes = MR.strings.more_options
                 summaryRes = MR.strings.more_appearance_options_summary

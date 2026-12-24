@@ -25,7 +25,7 @@ class MangaKeyer : Keyer<Manga> {
 class MangaCoverKeyer(private val coverCache: CoverCache = Injekt.get()) : Keyer<MangaCover> {
     override fun key(data: MangaCover, options: Options): String {
         val key = when {
-            options.useCustomCover && coverCache.getCustomCoverFile(data.mangaId).exists() -> data.mangaId
+            options.useCustomCover && coverCache.hasCustomCover(data.mangaId) -> data.mangaId
             data.inLibrary -> DiskUtil.hashKeyForDisk(data.url)
             else -> data.url
         }

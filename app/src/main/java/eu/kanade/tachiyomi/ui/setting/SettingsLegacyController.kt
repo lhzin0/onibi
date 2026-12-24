@@ -13,7 +13,9 @@ import android.view.ViewGroup
 import androidx.preference.Preference
 import androidx.preference.PreferenceController
 import androidx.preference.PreferenceGroup
+import androidx.preference.PreferenceManager
 import androidx.preference.PreferenceScreen
+import androidx.recyclerview.widget.SimpleItemAnimator
 import com.bluelinelabs.conductor.ControllerChangeHandler
 import com.bluelinelabs.conductor.ControllerChangeType
 import eu.kanade.tachiyomi.R
@@ -28,6 +30,7 @@ import eu.kanade.tachiyomi.util.view.isControllerVisible
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.cancelChildren
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.base.BasePreferences
 import java.util.*
@@ -51,10 +54,23 @@ abstract class SettingsLegacyController :
         listView.addItemDecoration(PreferenceCardDecoration(view.context))
     }
 
+    override fun onDestroyView(view: View) {
+        super.onDestroyView(view)
+        // Its rows are made again with the view, and the ones of before would keep listening
+        viewScope.coroutineContext.cancelChildren()
+    }
+
     override fun onCreateView(inflater: LayoutInflater, container: ViewGroup, savedInstanceState: Bundle?): View {
         val view = super.onCreateView(inflater, container, savedInstanceState)
         view.backgroundColor = view.context.getResourceColor(R.attr.background)
         scrollViewWith(listView, padBottom = true)
+        // Rows come and go along with the options that they depend on
+        (listView.itemAnimator as? SimpleItemAnimator)?.run {
+            addDuration = 150L
+            removeDuration = 100L
+            moveDuration = 200L
+            supportsChangeAnimations = false
+        }
         return view
     }
 
@@ -78,6 +94,8 @@ abstract class SettingsLegacyController :
     }
 
     override fun onCreatePreferences(savedInstanceState: Bundle?, rootKey: String?) {
+        // Without it, the whole list is laid out again at once each time that a row comes or goes
+        preferenceManager.preferenceComparisonCallback = PreferenceManager.SimplePreferenceComparisonCallback()
         val screen = preferenceManager.createPreferenceScreen(getThemedContext())
         preferenceScreen = screen
         setupPreferenceScreen(screen)

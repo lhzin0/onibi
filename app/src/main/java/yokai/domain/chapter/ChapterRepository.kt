@@ -13,6 +13,9 @@ interface ChapterRepository {
     // it skips the excluded_scanlators join entirely, for callers that never need it.
     suspend fun getAllChapters(mangaId: Long): List<Chapter>
 
+    /** The highest number among all of the chapters, or -1 without any */
+    suspend fun getLatestChapterNumber(mangaId: Long): Float
+
     suspend fun getChapterById(id: Long): Chapter?
 
     suspend fun getChaptersByUrl(url: String, filterScanlators: Boolean): List<Chapter>

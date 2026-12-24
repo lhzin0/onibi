@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.shareIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.KSerializer
@@ -87,11 +88,16 @@ class DownloadCache(
         get() = File(context.cacheDir, "dl_index_cache_v3")
 
     private val rootDownloadsDirLock = Mutex()
-    private var rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+
+    @Volatile
+    private var rootDownloadsDir = RootDirectory(null)
+
+    /** What was known the last time. Finding nothing before it's read would look the same as having no downloads */
+    private val initialRead: Job
 
     init {
         // Attempt to read cache file
-        scope.launch {
+        initialRead = scope.launch {
             rootDownloadsDirLock.withLock {
                 try {
                     if (diskCacheFile.exists()) {
@@ -100,11 +106,13 @@ class DownloadCache(
                         }
                         rootDownloadsDir = diskCache
                         lastRenew = System.currentTimeMillis()
+                        return@launch
                     }
                 } catch (e: Throwable) {
                     Logger.e(e) { "Failed to initialize disk cache" }
                     diskCacheFile.delete()
                 }
+                rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
             }
         }
 
@@ -132,9 +140,7 @@ class DownloadCache(
         if (sourceDir != null) {
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga)]
             if (mangaDir != null) {
-                return provider.getValidChapterDirNames(
-                    chapter,
-                ).any { it in mangaDir.chapterDirs }
+                return provider.hasChapterDir(mangaDir.chapterDirs, chapter)
             }
         }
         return false
@@ -175,30 +181,31 @@ class DownloadCache(
         lastRenew = 0L
         renewalJob?.cancel()
         diskCacheFile.delete()
-        renewCache()
+        renewCache(isFromScratch = true)
     }
 
     /**
      * Renews the downloads cache.
+     *
+     * @param isFromScratch whether what is known so far is wrong, such as after changing the folder. Otherwise it stays
+     * until the new one is ready, or the chapters would look like they aren't downloaded while the folders are read.
      */
-    private fun renewCache() {
+    private fun renewCache(isFromScratch: Boolean = false) {
+        if (!initialRead.isCompleted) runBlocking { initialRead.join() }
         if (lastRenew + renewInterval >= System.currentTimeMillis() || renewalJob?.isActive == true) {
             return
         }
 
         renewalJob = scope.launchIO {
-            if (lastRenew == 0L) {
-            }
-
-            // FIXME: Wait for SourceManager to be initialized
             val sources = getSources()
 
             val sourceMap = sources.associate { provider.getSourceDirName(it).lowercase() to it.id }
 
             rootDownloadsDirLock.withLock {
-                rootDownloadsDir = RootDirectory(storageManager.getDownloadsDirectory())
+                val newRoot = RootDirectory(storageManager.getDownloadsDirectory())
+                if (isFromScratch) rootDownloadsDir = RootDirectory(newRoot.dir)
 
-                val sourceDirs = rootDownloadsDir.dir?.listFiles().orEmpty()
+                val sourceDirs = newRoot.dir?.listFiles().orEmpty()
                     .filter { it.isDirectory && !it.name.isNullOrBlank() }
                     .mapNotNull { dir ->
                         val sourceId = sourceMap[dir.name!!.lowercase()]
@@ -206,7 +213,7 @@ class DownloadCache(
                     }
                     .toMap()
 
-                rootDownloadsDir.sourceDirs = sourceDirs
+                newRoot.sourceDirs = sourceDirs
 
                 sourceDirs.values
                     .map { sourceDir ->
@@ -222,11 +229,11 @@ class DownloadCache(
                                             // Ignore incomplete downloads
                                             it.name?.endsWith(Downloader.TMP_DIR_SUFFIX) == true -> null
 
+                                            // CBZ files. The name is known, what it is has to be asked to the system
+                                            it.extension == "cbz" && it.isFile -> it.nameWithoutExtension
+
                                             // Folder of images
                                             it.isDirectory -> it.name
-
-                                            // CBZ files
-                                            it.isFile && it.extension == "cbz" -> it.nameWithoutExtension
 
                                             // Anything else is irrelevant
                                             else -> null
@@ -239,10 +246,14 @@ class DownloadCache(
                         }
                     }
                     .awaitAll()
+
+                rootDownloadsDir = newRoot
             }
         }.also {
             it.invokeOnCompletion(onCancelling = true) { exception ->
-                if (exception != null && exception !is CancellationException) {
+                // Only canceled for another one to start, which wouldn't if this one looked like it was done
+                if (exception is CancellationException) return@invokeOnCompletion
+                if (exception != null) {
                     Logger.e(exception) { "DownloadCache: failed to create cache" }
                 }
                 lastRenew = System.currentTimeMillis()
@@ -289,6 +300,7 @@ class DownloadCache(
      * @param manga the manga of the chapter.
      */
     suspend fun addChapter(chapterDirName: String, mangaUniFile: UniFile?, manga: Manga) {
+        initialRead.join()
         rootDownloadsDirLock.withLock {
             // Retrieve the cached source directory or cache a new one
             var sourceDir = rootDownloadsDir.sourceDirs[manga.source]
@@ -321,6 +333,7 @@ class DownloadCache(
      * @param manga the manga of the chapter.
      */
     suspend fun removeChapters(chapters: List<Chapter>, manga: Manga) {
+        initialRead.join()
         rootDownloadsDirLock.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga)] ?: return
@@ -337,6 +350,7 @@ class DownloadCache(
     }
 
     suspend fun removeChapterFolders(folders: List<String>, manga: Manga) {
+        initialRead.join()
         rootDownloadsDirLock.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDir = sourceDir.mangaDirs[provider.getMangaDirName(manga)] ?: return
@@ -357,6 +371,7 @@ class DownloadCache(
      * @param manga the manga to remove.
      */
     suspend fun removeManga(manga: Manga) {
+        initialRead.join()
         rootDownloadsDirLock.withLock {
             val sourceDir = rootDownloadsDir.sourceDirs[manga.source] ?: return
             val mangaDirName = provider.getMangaDirName(manga)
@@ -369,6 +384,7 @@ class DownloadCache(
     }
 
     suspend fun removeSource(source: Source) {
+        initialRead.join()
         rootDownloadsDirLock.withLock {
             rootDownloadsDir.sourceDirs -= source.id
         }

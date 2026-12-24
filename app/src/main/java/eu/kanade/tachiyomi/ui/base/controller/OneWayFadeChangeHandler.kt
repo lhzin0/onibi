@@ -31,7 +31,7 @@ class OneWayFadeChangeHandler : AnimatorChangeHandler {
         val animator = AnimatorSet()
         if (to != null) {
             val start: Float = if (toAddedToContainer) 0F else to.alpha
-            animator.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f))
+            animator.play(ObjectAnimator.ofFloat(to, View.ALPHA, start, 1f).setDuration(200L))
         }
 
         if (from != null && (!isPush || removesFromViewOnPush)) {

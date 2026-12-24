@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.util.view.collapse
 import eu.kanade.tachiyomi.util.view.expand
 import eu.kanade.tachiyomi.util.view.isCollapsed
 import eu.kanade.tachiyomi.util.view.isExpanded
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -177,13 +178,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     activity.isScrollingThroughPagesOrChapters = true
 
                     loadingPos = position
-                    val itemView = (
-                        binding.chapterRecycler.findViewHolderForAdapterPosition(
-                            position,
-                        ) as? ReaderChapterItem.ViewHolder
-                        )?.binding
-                    itemView?.bookmarkImage?.isVisible = false
-                    itemView?.progress?.isVisible = true
+                    rowAt(position)?.setLoading(true)
                     activity.lifecycleScope.launch {
                         activity.loadChapter(item.chapter)
                     }
@@ -195,8 +190,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
             if (!sheetBehavior.isExpanded() || activity.isLoading) {
                 false
             } else {
-                viewModel.toggleRead(item.chapter)
-                refreshList()
+                refreshList(saving = viewModel.toggleRead(item.chapter))
                 true
             }
         }
@@ -217,8 +211,9 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                     item: ReaderChapterItem,
                 ) {
                     if (!activity.isLoading && sheetBehavior.isExpanded()) {
-                        viewModel.toggleBookmark(item.chapter)
-                        refreshList()
+                        // A row that looks the same keeps the item it was made with, which may be behind on its progress
+                        val current = fastAdapter.getItem(position) ?: item
+                        refreshList(saving = viewModel.toggleBookmark(current.chapter))
                     }
                 }
             },
@@ -289,26 +284,24 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
         val text = total?.let { context.getString(MR.strings.page_x_of_y, slider.value.roundToInt() + 1, it) }
         if (item.progressText == text) return
         item.progressText = text
-        adapter?.notifyItemChanged(position)
+        adapter?.notifyItemChanged(position, Unit)
     }
 
     fun resetChapter() {
-        val itemView = (
-            binding.chapterRecycler.findViewHolderForAdapterPosition(
-                loadingPos,
-            ) as? ReaderChapterItem.ViewHolder
-            )?.binding
-        itemView?.bookmarkImage?.isVisible = true
-        itemView?.progress?.isVisible = false
+        rowAt(loadingPos)?.setLoading(false)
     }
 
-    fun refreshList() {
+    private fun rowAt(position: Int) =
+        binding.chapterRecycler.findViewHolderForAdapterPosition(position) as? ReaderChapterItem.ViewHolder
+
+    /** @param saving what has to be in the database first, or the list could still show how it was before */
+    fun refreshList(saving: Job? = null) {
         launchUI {
+            saving?.join()
             val chapters = viewModel.getChapters()
 
             selectedChapterId = chapters.find { it.isCurrent }?.chapter?.id ?: -1L
-            itemAdapter.clear()
-            itemAdapter.add(chapters)
+            itemAdapter.set(chapters, true, ReaderChapterDiff(itemAdapter.adapterItems.toList(), chapters))
             showProgress()
 
             (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(

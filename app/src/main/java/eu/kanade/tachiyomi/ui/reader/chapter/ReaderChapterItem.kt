@@ -1,8 +1,11 @@
 package eu.kanade.tachiyomi.ui.reader.chapter
 
 import android.graphics.Typeface
+import android.view.LayoutInflater
 import android.view.View
 import androidx.core.graphics.drawable.DrawableCompat
+import androidx.core.view.isVisible
+import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.items.AbstractItem
 import eu.kanade.tachiyomi.R
@@ -26,6 +29,19 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
     /** Where the reader is, for the current chapter */
     var progressText: String? = null
 
+    /** What the row shows. The chapter itself changes in place once it's marked, so it can't tell what's new */
+    private val shown = listOf(
+        chapter.name,
+        chapter.chapter_number,
+        chapter.scanlator,
+        chapter.date_upload,
+        chapter.read,
+        chapter.bookmark,
+        isCurrent,
+    )
+
+    fun looksLike(other: ReaderChapterItem) = shown == other.shown && progressText == other.progressText
+
     /** defines the type defining this item. must be unique. preferably an id */
     override val type: Int = R.id.reader_chapter_layout
 
@@ -41,8 +57,22 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
     class ViewHolder(view: View) : FastAdapter.ViewHolder<ReaderChapterItem>(view) {
         val binding = ReaderChapterItemBinding.bind(view)
 
+        /** Only made once the chapter of this row is opened */
+        private var progress: CircularProgressIndicator? = null
+
+        fun setLoading(isLoading: Boolean) {
+            binding.bookmarkImage.isVisible = !isLoading
+            progress?.isVisible = isLoading
+            if (!isLoading || progress != null) return
+            val indicator = LayoutInflater.from(itemView.context)
+                .inflate(R.layout.reader_chapter_progress, binding.bookmarkButton, false) as CircularProgressIndicator
+            binding.bookmarkButton.addView(indicator)
+            progress = indicator
+        }
+
         override fun bindView(item: ReaderChapterItem, payloads: List<Any>) {
             val manga = item.manga
+            setLoading(false)
 
             val chapterColor = if (item.isCurrent) {
                 itemView.context.getResourceColor(R.attr.colorSecondary)

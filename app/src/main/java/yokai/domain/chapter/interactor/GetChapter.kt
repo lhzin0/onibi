@@ -18,6 +18,8 @@ class GetChapter(
     suspend fun awaitUnread(mangaId: Long, filterScanlators: Boolean) =
         chapterRepository.getUnread(mangaId, filterScanlators)
 
+    suspend fun awaitLatestNumber(mangaId: Long) = chapterRepository.getLatestChapterNumber(mangaId)
+
     suspend fun awaitById(id: Long) = chapterRepository.getChapterById(id)
 
     suspend fun awaitAllByUrl(chapterUrl: String, filterScanlators: Boolean) =

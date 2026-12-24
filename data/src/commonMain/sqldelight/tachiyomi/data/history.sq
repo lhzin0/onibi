@@ -39,6 +39,30 @@ JOIN chapters
 ON history.history_chapter_id = chapters._id
 WHERE chapters.manga_id = :mangaId AND history.history_chapter_id = chapters._id;
 
+getWithUrlByMangaId:
+SELECT
+    C.url,
+    H.history_last_read,
+    H.history_time_read
+FROM chapters AS C
+JOIN history AS H
+ON H.history_chapter_id = C._id
+WHERE C.manga_id = :mangaId;
+
+-- What was read of each title. CROSS JOIN keeps the order, for the same reason as in getRecentsBySeries.
+getReadingByManga:
+SELECT
+    C.manga_id,
+    sum(H.history_time_read) AS time_read,
+    min(CASE WHEN H.history_last_read > 0 THEN H.history_last_read END) AS first_read,
+    EXISTS (
+        SELECT 1 FROM chapters AS C2
+        WHERE C2.manga_id = C.manga_id AND C2.read = 1
+    ) AS has_read_chapters
+FROM history AS H CROSS JOIN chapters AS C
+ON C._id = H.history_chapter_id
+GROUP BY C.manga_id;
+
 getByChapterUrl:
 SELECT history.*
 FROM history
@@ -128,6 +152,7 @@ AND (
 ORDER BY max_last_read.history_last_read DESC
 LIMIT :limit OFFSET :offset;
 
+-- No row can be in two of its parts, and UNION would compare all that there is in each one to be sure of it
 getRecentsAll:
 SELECT  -- Recently read manga
     M.*,
@@ -168,7 +193,7 @@ AND (
     :apply_filter = 0 OR ES.scanlator IS NULL
 )
 
-UNION  -- Newly fetched chapter
+UNION ALL  -- Newly fetched chapter
 
 SELECT
     M.*,
@@ -201,7 +226,7 @@ AND (
     :apply_filter = 0 OR ES.scanlator IS NULL
 )
 
-UNION  -- Newly added manga
+UNION ALL  -- Newly added manga
 
 SELECT
     M.*,

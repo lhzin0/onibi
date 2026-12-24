@@ -66,8 +66,7 @@ class MigratingManga(
 
     private suspend fun entry(id: Long): Entry? {
         val manga = getManga.awaitById(id) ?: return null
-        val latestChapter = getChapter.awaitAll(manga, false).maxOfOrNull { it.chapter_number } ?: -1f
-        return Entry(manga, sourceManager.getOrStub(manga.source), latestChapter)
+        return Entry(manga, sourceManager.getOrStub(manga.source), getChapter.awaitLatestNumber(id))
     }
 
     class Entry(val manga: Manga, val source: Source, val latestChapter: Float)

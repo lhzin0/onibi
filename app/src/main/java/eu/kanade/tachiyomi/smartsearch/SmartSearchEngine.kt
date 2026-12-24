@@ -39,12 +39,20 @@ class SmartSearchEngine(
      * Mihon's regularSearch-by-default, deepSearch-as-fallback split) keeps that risk as a last
      * resort instead of blending it in with every migration.
      *
+     * @param otherNames that it may have in [source] instead, as in translations. What's found by its title can match
+     * them, and they are only searched for when that finds nothing.
      * @throws Exception if [source] can't be searched at all, in which case the other variations aren't tried
      */
-    suspend fun smartSearch(source: CatalogueSource, title: String): SManga? {
-        val cleanedTitle = cleanSmartSearchTitle(title)
+    suspend fun smartSearch(
+        source: CatalogueSource,
+        title: String,
+        otherNames: List<String> = emptyList(),
+    ): SManga? {
+        val names = listOf(title) + otherNames
+        val queries = getSmartSearchQueries(cleanSmartSearchTitle(title)) +
+            otherNames.map(::cleanSmartSearchTitle).filter(String::isNotEmpty)
 
-        getSmartSearchQueries(cleanedTitle).forEach { query ->
+        queries.distinct().forEach { query ->
             val builtQuery = if (extraSearchParams != null) {
                 "$query ${extraSearchParams.trim()}"
             } else {
@@ -61,7 +69,7 @@ class SmartSearchEngine(
             }
 
             val bestMatch = searchResults.mangas
-                .map { SearchEntry(it, titleSimilarity(title, it.title)) }
+                .map { result -> SearchEntry(result, names.maxOf { titleSimilarity(it, result.title) }) }
                 .filter { it.dist >= MIN_SIMILARITY }
                 .maxByOrNull { it.dist }
 

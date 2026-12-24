@@ -18,6 +18,7 @@ import androidx.recyclerview.widget.RecyclerView
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import kotlin.math.min
 import android.R as AR
 
 /** Puts the preferences on cards, one for each run of them between categories */
@@ -64,11 +65,21 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
         for (i in 0 until parent.childCount) {
             val child = parent.getChildAt(i)
             val position = parent.preferencePosition(child)
+            if (position == RecyclerView.NO_POSITION && child.outlineProvider is RowOutline) {
+                // Still there while it fades out
+                area.set(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
+                c.drawRect(area, paint)
+                continue
+            }
             if (!adapter.isRow(position)) continue
             val top = if (adapter.isRow(position - 1)) 0f else radius
             val bottom = if (adapter.isRow(position + 1)) 0f else radius
             area.set(child.left.toFloat(), child.top.toFloat(), child.right.toFloat(), child.bottom.toFloat())
             area.offset(child.translationX, child.translationY)
+            if (top == 0f) {
+                // Rows leave a gap between them while they move to where others were
+                parent.preferenceView(child, position - 1)?.let { area.top = min(area.top, it.bottom + it.translationY) }
+            }
             path.rewind()
             path.addRoundRect(
                 area,
@@ -109,6 +120,15 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
         val position = getChildAdapterPosition(view)
         val itemsBefore = (adapter as? ConcatAdapter)?.adapters?.dropLast(1)?.sumOf { it.itemCount } ?: 0
         return if (position == RecyclerView.NO_POSITION) position else position - itemsBefore
+    }
+
+    /** The one that shows next to [neighbor], which most of the time is right before it */
+    private fun RecyclerView.preferenceView(neighbor: View, position: Int): View? {
+        val index = indexOfChild(neighbor)
+        getChildAt(index - 1)?.let { if (preferencePosition(it) == position) return it }
+        return (0 until childCount).firstNotNullOfOrNull { i ->
+            getChildAt(i).takeIf { preferencePosition(it) == position }
+        }
     }
 
     private fun PreferenceGroupAdapter.isRow(position: Int) =

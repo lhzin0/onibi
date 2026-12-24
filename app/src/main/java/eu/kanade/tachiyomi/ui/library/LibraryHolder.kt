@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.ui.library
 
+import android.text.Layout
 import android.view.View
+import android.widget.TextView
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isVisible
 import com.google.android.material.card.MaterialCardView
@@ -56,6 +58,23 @@ abstract class LibraryHolder(
             item.sourceLanguage,
             this is LibraryGridHolder,
         )
+    }
+
+    /**
+     * Leaves the second line to [subtitle] when [title] only takes one, or when what was searched is in the former.
+     * Changing either of them later would lay the whole screen out again for each row that shows up, so it's worked out
+     * along with the rest of the row.
+     */
+    protected fun shareLines(title: TextView, subtitle: TextView, isSearched: Boolean, hasSubtitle: Boolean = true) {
+        val maxLines = if (isSearched) 1 else 2
+        if (title.maxLines != maxLines) title.maxLines = maxLines
+        fun show(isOneLine: Boolean) {
+            subtitle.isVisible = hasSubtitle && (isOneLine || isSearched)
+        }
+        val width = title.width - title.totalPaddingLeft - title.totalPaddingRight
+        if (width > 0) show(Layout.getDesiredWidth(title.text, title.paint) <= width)
+        // It only turns out different now and then, such as in a row that hadn't been laid out yet
+        title.post { show(title.lineCount <= 1) }
     }
 
     fun setReadingButton(item: LibraryMangaItem) {

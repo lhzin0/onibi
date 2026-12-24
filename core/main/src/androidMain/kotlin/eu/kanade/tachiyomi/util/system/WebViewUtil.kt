@@ -96,6 +96,15 @@ object WebViewUtil {
             )
 }
 
+/** Whether the caller is the part of Chromium that reads the package name to send along with requests */
+fun isChromiumCall(stackTrace: Array<StackTraceElement>): Boolean = stackTrace.any { trace ->
+    CHROMIUM_CLASSES.any { trace.className.equals(it, ignoreCase = true) } &&
+        CHROMIUM_METHODS.any { trace.methodName.equals(it, ignoreCase = true) }
+}
+
+private val CHROMIUM_CLASSES = arrayOf("org.chromium.base.BuildInfo", "org.chromium.base.ApkInfo")
+private val CHROMIUM_METHODS = arrayOf("getAll", "getPackageName", "<init>")
+
 fun WebView.isOutdated(): Boolean {
     return getWebViewMajorVersion() < WebViewUtil.MINIMUM_WEBVIEW_VERSION
 }

@@ -4,9 +4,13 @@ import eu.kanade.tachiyomi.data.database.models.LibraryManga
 import eu.kanade.tachiyomi.data.database.models.MangaImpl
 import eu.kanade.tachiyomi.source.SourceManager
 import io.mockk.mockk
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.concurrent.thread
 
 class LibrarySearchQueryTest {
 
@@ -32,6 +36,25 @@ class LibrarySearchQueryTest {
 
     private fun matches(query: String, manga: LibraryManga): Boolean {
         return LibrarySearchQuery.matches(LibrarySearchQuery.parse(query), manga, context = null, sourceManager)
+    }
+
+    @Test
+    fun `searches running at the same time do not get the terms of one another`() {
+        val queries = listOf("one", "piece", "naruto", "one piece")
+        val start = CountDownLatch(1)
+        val mixedUp = AtomicInteger(0)
+        val threads = queries.map { query ->
+            thread {
+                start.await()
+                repeat(20_000) {
+                    val terms = (LibrarySearchQuery.parse(query) as LibrarySearchExpr.And).terms
+                    if (terms != query.split(" ").map(LibrarySearchExpr::Text)) mixedUp.incrementAndGet()
+                }
+            }
+        }
+        start.countDown()
+        threads.forEach { it.join() }
+        assertEquals(0, mixedUp.get())
     }
 
     @Test

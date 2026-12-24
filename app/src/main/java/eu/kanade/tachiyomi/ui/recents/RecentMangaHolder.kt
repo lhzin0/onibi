@@ -19,6 +19,7 @@ import androidx.transition.TransitionSet
 import coil3.dispose
 import coil3.request.Disposable
 import coil3.request.crossfade
+import com.google.android.material.button.MaterialButton
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.coil.hideCover
 import eu.kanade.tachiyomi.data.coil.isCoverHidden
@@ -26,6 +27,7 @@ import eu.kanade.tachiyomi.data.coil.revealCoverOnHold
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterHistory
 import eu.kanade.tachiyomi.data.download.model.Download
+import eu.kanade.tachiyomi.databinding.RecentGroupActionsBinding
 import eu.kanade.tachiyomi.databinding.RecentMangaItemBinding
 import eu.kanade.tachiyomi.databinding.RecentSubChapterItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -69,7 +71,16 @@ class RecentMangaHolder(
     /** Whether this shows a chapter with a download button of its own */
     private var isSingle = true
 
+    /** Sums up the downloads that the row was last shown with */
+    private var shownDownloads = 0
+
     private var isShownHidden = false
+
+    /** Only made for a row that shows a group */
+    private var groupSize: MaterialButton? = null
+
+    /** Only made once a group is open */
+    private var groupActions: RecentGroupActionsBinding? = null
 
     var isOpenGroup = false
         private set
@@ -79,9 +90,6 @@ class RecentMangaHolder(
     init {
         binding.cardLayout.setOnClickListener { adapter.delegate.onCoverClick(flexibleAdapterPosition) }
         binding.removeHistory.setOnClickListener { adapter.delegate.onRemoveHistoryClicked(flexibleAdapterPosition) }
-        binding.groupSize.setOnClickListener { binding.showMoreChapters.performClick() }
-        binding.downloadGroup.setOnClickListener { adapter.delegate.downloadGroup(flexibleAdapterPosition) }
-        binding.markGroupRead.setOnClickListener { adapter.delegate.markGroupAsRead(flexibleAdapterPosition) }
         binding.showMoreChapters.setOnClickListener { _ ->
             // Before anything changes, or the chapters are gone before the rows below start moving
             val transition = TransitionSet()
@@ -115,6 +123,28 @@ class RecentMangaHolder(
         updateCards()
     }
 
+    private fun makeGroupSize(): MaterialButton {
+        val button = LayoutInflater.from(itemView.context)
+            .inflate(R.layout.recent_group_size, binding.buttonLayout, false) as MaterialButton
+        button.setOnClickListener { binding.showMoreChapters.performClick() }
+        binding.buttonLayout.addView(button, 0)
+        groupSize = button
+        return button
+    }
+
+    private fun makeGroupActions(): RecentGroupActionsBinding {
+        val actions = RecentGroupActionsBinding.inflate(LayoutInflater.from(itemView.context), binding.frontView, false)
+        actions.downloadGroup.setOnClickListener { adapter.delegate.downloadGroup(flexibleAdapterPosition) }
+        actions.markGroupRead.setOnClickListener { adapter.delegate.markGroupAsRead(flexibleAdapterPosition) }
+        actions.root.setOnTouchListener { _, event ->
+            if (event.action == MotionEvent.ACTION_DOWN) chapterId = -1L
+            false
+        }
+        binding.frontView.addView(actions.root)
+        groupActions = actions
+        return actions
+    }
+
     private fun loadCover(manga: Manga, isHidden: Boolean) {
         isShownHidden = isHidden
         coverDisposable = binding.coverThumbnail.loadManga(manga) {
@@ -140,19 +170,11 @@ class RecentMangaHolder(
             isSingle && !item.mch.manga.isLocal() && isDownloadShown(item.status, item.chapter.read)
         binding.resume.isVisible = item.isToResume
 
-        binding.cardLayout.updateLayoutParams<ConstraintLayout.LayoutParams> {
-            height = 76.dpToPx
-            width = 54.dpToPx
-        }
+        binding.cardLayout.setSize(54.dpToPx, 76.dpToPx)
         // The card always wraps the cover, so its corners are round in any proportion
         val coverSize =
             if (adapter.uniformCovers) ViewGroup.LayoutParams.MATCH_PARENT else ViewGroup.LayoutParams.WRAP_CONTENT
-        listOf(binding.coverThumbnail, binding.card).forEach {
-            it.updateLayoutParams<ViewGroup.LayoutParams> {
-                width = coverSize
-                height = coverSize
-            }
-        }
+        listOf(binding.coverThumbnail, binding.card).forEach { it.setSize(coverSize, coverSize) }
 
         binding.removeHistory.isVisible =
             item.mch.history.id != null && adapter.showRemoveHistory && !item.isToResume
@@ -229,10 +251,6 @@ class RecentMangaHolder(
             },
         )
         bindListedChapters(item)
-        binding.groupActions.setOnTouchListener { _, event ->
-            if (event.action == MotionEvent.ACTION_DOWN) chapterId = -1L
-            false
-        }
         val onTouch = { event: MotionEvent ->
             if (event.action == MotionEvent.ACTION_DOWN) {
                 binding.endView.translationY = binding.mainView.y
@@ -255,6 +273,15 @@ class RecentMangaHolder(
             isHidden = { isCoverHidden(item.mch.manga.source) },
             onTouch = onTouch,
         ) { isRevealed -> loadCover(item.mch.manga, isHidden = !isRevealed) }
+    }
+
+    /** Most rows have it already, and setting it anyway would lay them out again */
+    private fun View.setSize(width: Int, height: Int) {
+        if (layoutParams.width == width && layoutParams.height == height) return
+        updateLayoutParams<ViewGroup.LayoutParams> {
+            this.width = width
+            this.height = height
+        }
     }
 
     /** Only when they can be seen, as each one of them takes as long to make as the row itself */
@@ -287,28 +314,36 @@ class RecentMangaHolder(
 
     /** The state of the group itself, which changes along with the downloads of its chapters */
     fun bindGroup(item: RecentMangaItem) {
+        shownDownloads = downloadsOf(item)
         val isOpen = item.isGroup && binding.moreChaptersLayout.isVisible
         val context = itemView.context
         isOpenGroup = isOpen && !adapter.delegate.alwaysExpanded()
 
-        binding.groupSize.isVisible = item.isGroup && !adapter.delegate.alwaysExpanded()
-        binding.groupSize.text = (item.mch.extraChapters.size + 1).toString()
-        binding.groupSize.setIconResource(if (isOpen) R.drawable.ic_expand_less_24dp else R.drawable.ic_expand_more_24dp)
-        binding.groupSize.contentDescription = context.getString(
-            if (isOpen) MR.strings.collapse_grouped_chapters else MR.strings.show_more_chapters,
-        )
+        val showsSize = item.isGroup && !adapter.delegate.alwaysExpanded()
+        groupSize?.isVisible = showsSize
+        if (showsSize) {
+            val button = groupSize ?: makeGroupSize()
+            button.text = (item.mch.extraChapters.size + 1).toString()
+            button.setIconResource(if (isOpen) R.drawable.ic_expand_less_24dp else R.drawable.ic_expand_more_24dp)
+            button.contentDescription = context.getString(
+                if (isOpen) MR.strings.collapse_grouped_chapters else MR.strings.show_more_chapters,
+            )
+        }
 
-        binding.groupActions.isVisible = isOpen
-        if (!isOpen) return
+        if (!isOpen) {
+            groupActions?.root?.isVisible = false
+            return
+        }
+        val actions = groupActions ?: makeGroupActions()
         val pending = item.pendingDownloads.size
-        binding.downloadGroup.isVisible = pending > 0 && adapter.showDownloads != RecentMangaAdapter.ShowRecentsDLs.None
-        binding.downloadGroup.text = if (pending == item.groupChapters.size) {
+        actions.downloadGroup.isVisible = pending > 0 && adapter.showDownloads != RecentMangaAdapter.ShowRecentsDLs.None
+        actions.downloadGroup.text = if (pending == item.groupChapters.size) {
             context.getString(MR.strings.download_all_x, pending)
         } else {
             context.getString(MR.plurals.download_x_remaining, pending, pending)
         }
-        binding.markGroupRead.isVisible = item.groupChapters.any { !it.read }
-        binding.groupActions.isVisible = binding.downloadGroup.isVisible || binding.markGroupRead.isVisible
+        actions.markGroupRead.isVisible = item.groupChapters.any { !it.read }
+        actions.root.isVisible = actions.downloadGroup.isVisible || actions.markGroupRead.isVisible
     }
 
     private fun bodyText(item: RecentMangaItem, moreVisible: Boolean): String {
@@ -493,6 +528,26 @@ class RecentMangaHolder(
             RecentMangaAdapter.ShowRecentsDLs.UnreadOrDownloaded -> !isRead || isInDevice
             RecentMangaAdapter.ShowRecentsDLs.All -> true
         }
+    }
+
+    private fun downloadsOf(item: RecentMangaItem): Int {
+        if (item.mch.manga.isLocal()) return 0
+        return item.downloadInfo.fold(item.status.ordinal) { sum, info ->
+            val progress = if (info.status == Download.State.DOWNLOADING) info.progress + 1 else 0
+            (sum * 31 + info.status.ordinal) * 31 + progress
+        }
+    }
+
+    /** The rows kept ready off screen aren't told when their downloads go on */
+    fun catchUp() {
+        val item = adapter.getItem(flexibleAdapterPosition) as? RecentMangaItem ?: return
+        if (shownDownloads == downloadsOf(item) || adapter.isSelected(flexibleAdapterPosition)) return
+        notifyStatus(item.status, item.progress, item.chapter.read)
+        item.groupChapters.forEach { chapter ->
+            val info = item.downloadInfo.find { it.chapterId == chapter.id } ?: return@forEach
+            notifySubStatus(chapter, info.status, info.progress, chapter.read)
+        }
+        bindGroup(item)
     }
 
     fun notifyStatus(status: Download.State, progress: Int, isRead: Boolean, animated: Boolean = false) {

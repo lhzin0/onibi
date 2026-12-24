@@ -1,5 +1,7 @@
 package yokai.presentation.settings.appearance
 
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -44,19 +45,17 @@ import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
-import eu.kanade.tachiyomi.ui.reader.settings.ReaderBackgroundColor
 import eu.kanade.tachiyomi.ui.reader.settings.ReadingModeType
 import eu.kanade.tachiyomi.ui.reader.viewer.ViewerNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.LNavigation
 import eu.kanade.tachiyomi.ui.reader.viewer.navigation.RightAndLeftNavigation
-import eu.kanade.tachiyomi.util.system.ThemeUtil
-import eu.kanade.tachiyomi.util.system.getResourceColor
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.i18n.MR
@@ -70,18 +69,11 @@ import yokai.i18n.MR
 fun ReaderPreview(hasBars: Boolean, preferences: PreferencesHelper = Injekt.get()) {
     val context = LocalContext.current
     val colors = remember { context.previewColors() }
-    val theme by preferences.readerTheme().collectAsState()
+    val background = readerBackground(preferences)
     val defaultMode by preferences.defaultReadingMode().collectAsState()
     val hasPageNumber by preferences.showPageNumber().collectAsState()
-    val sidePadding by preferences.webtoonSidePadding().collectAsState()
     val verticalModes by preferences.readerVerticalSeekbarModes().collectAsState()
 
-    // The smart ones follow the page, which is white here
-    val background = when (ReaderBackgroundColor.fromPreference(theme)) {
-        ReaderBackgroundColor.SMART_PAGE -> Color.White
-        ReaderBackgroundColor.SMART_THEME -> Color(context.getResourceColor(R.attr.readerBackground))
-        else -> Color(ThemeUtil.readerBackgroundColor(theme))
-    }
     val mode = ReadingModeType.fromPreference(defaultMode)
     val isStrip = ReadingModeType.isWebtoonType(defaultMode)
     val modes = listOf(
@@ -98,11 +90,7 @@ fun ReaderPreview(hasBars: Boolean, preferences: PreferencesHelper = Injekt.get(
                     if (index == 0) {
                         MangaPage(Modifier.align(Alignment.Center).fillMaxWidth().height(540.dp))
                     } else {
-                        Column(
-                            Modifier
-                                .wrapContentHeight(Alignment.Top, unbounded = true)
-                                .padding(horizontal = SCREEN_WIDTH * (sidePadding / 100f)),
-                        ) { repeat(2) { MangaPage(Modifier.fillMaxWidth().height(540.dp)) } }
+                        Strip(SCREEN_WIDTH, preferences)
                     }
                     if (hasBars) {
                         ReaderBars(colors, shownMode.prefValue.toString() in verticalModes, preferences)
@@ -129,6 +117,7 @@ private fun BoxScope.PageNumber() {
 private fun BoxScope.ReaderBars(colors: PreviewColors, isVertical: Boolean, preferences: PreferencesHelper) {
     val isOnLeft by preferences.readerVerticalSeekbarDockLeft().collectAsState()
     val heightPercent by preferences.readerVerticalSeekbarHeightPercent().collectAsState()
+    val barHeight by animateFloatAsState(heightPercent / 100f, tween(250), label = "height")
     Bar(colors, Modifier.padding(16.dp).height(66.dp)) {
         Spacer(Modifier.width(20.dp))
         Symbol(R.drawable.ic_arrow_back_24dp, colors.text, 26.dp)
@@ -156,7 +145,7 @@ private fun BoxScope.ReaderBars(colors: PreviewColors, isVertical: Boolean, pref
             Box(
                 modifier = Modifier
                     .align(if (isOnLeft) Alignment.CenterStart else Alignment.CenterEnd)
-                    .fillMaxHeight(heightPercent / 100f)
+                    .fillMaxHeight(barHeight)
                     .width(56.dp)
                     .background(colors.bars, CircleShape)
                     .border(1.dp, colors.text.copy(alpha = 0.14f), CircleShape),
@@ -185,8 +174,8 @@ private fun Track(colors: PreviewColors, modifier: Modifier, isVertical: Boolean
 }
 
 @Composable
-private fun MangaPage(modifier: Modifier) {
-    Column(modifier.background(Color.White).padding(14.dp), Arrangement.spacedBy(10.dp)) {
+internal fun MangaPage(modifier: Modifier, margin: Dp = 14.dp) {
+    Column(modifier.background(Color.White).padding(margin), Arrangement.spacedBy(10.dp)) {
         CoverPicture(SampleCover.PEAK, Modifier.fillMaxWidth().weight(1f))
         Row(Modifier.weight(1f), Arrangement.spacedBy(10.dp)) {
             CoverPicture(SampleCover.STREET, Modifier.fillMaxHeight().weight(1f))

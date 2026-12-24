@@ -28,6 +28,7 @@ import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
 import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.system.contextCompatDrawable
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.flagOf
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.util.view.setText
@@ -155,15 +156,11 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
 
     @SuppressLint("SetTextI18n")
     fun bind(item: LibraryHeaderItem) {
-        val index = adapter.headerItems.indexOf(item)
+        // Goes through the whole library each time it's asked for
+        val headers = adapter.headerItems
         val previousIsCollapsed =
-            if (index > 0) {
-                (adapter.headerItems[index - 1] as? LibraryHeaderItem)?.category?.isHidden
-                    ?: false
-            } else {
-                false
-            }
-        val shorterMargin = adapter.headerItems.firstOrNull() == item
+            (headers.getOrNull(headers.indexOf(item) - 1) as? LibraryHeaderItem)?.category?.isHidden ?: false
+        val shorterMargin = headers.firstOrNull() == item
         binding.categoryTitle.updateLayoutParams<ConstraintLayout.LayoutParams> {
             topMargin = (
                 when {
@@ -188,17 +185,15 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
         val isClosed = !category.isDynamic && CategoryLock.isClosed(category.id)
         binding.categoryTitle.text = categoryName +
             if (adapter.showNumber && !isClosed) {
-                val filteredCount = adapter.currentItems.count {
-                    it is LibraryMangaItem && it.header?.catId == item.catId
-                }
                 val totalCount = adapter.itemsPerCategory[item.catId] ?: 0
-                val searchText = adapter.searchQuery
-                var countText = if (searchText.isNullOrBlank()) {
+                if (adapter.searchQuery.isNullOrBlank()) {
                     " ($totalCount)"
                 } else {
+                    val filteredCount = adapter.currentItems.count {
+                        it is LibraryMangaItem && it.header?.catId == item.catId
+                    }
                     " ($filteredCount/$totalCount)"
                 }
-                countText
             } else {
                 ""
             }
@@ -207,7 +202,7 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
             icon?.setBounds(0, 0, 32.dpToPx, 32.dpToPx)
             binding.categoryTitle.setCompoundDrawablesRelative(icon, null, null, null)
         } else if (category.langId != null) {
-            val icon = getFlagIcon(category.langId!!) ?: 0
+            val icon = itemView.context.flagOf(category.langId!!) ?: 0
             binding.categoryTitle.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, icon, 0)
         } else if (isClosed) {
             val icon = ContextCompat.getDrawable(itemView.context, R.drawable.ic_lock_24dp)?.mutate()
@@ -232,26 +227,6 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
             },
         )
         notifyStatus(adapter.libraryListener?.isCategoryUpdating(category.id) == true, category)
-    }
-
-    @SuppressLint("DiscouragedApi")
-    fun getFlagIcon(lang: String): Int? {
-        val flagId = itemView.resources.getIdentifier(
-            "ic_flag_${lang.replace("-", "_")}",
-            "drawable",
-            itemView.context.packageName,
-        ).takeIf { it != 0 } ?: (
-            if (lang.contains("-")) {
-                itemView.resources.getIdentifier(
-                    "ic_flag_${lang.split("-").first()}",
-                    "drawable",
-                    itemView.context.packageName,
-                ).takeIf { it != 0 }
-            } else {
-                null
-            }
-            )
-        return flagId
     }
 
     fun setRefreshing(refreshing: Boolean) {

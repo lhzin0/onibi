@@ -160,7 +160,6 @@ import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.merge
 import kotlinx.coroutines.flow.onEach
-import kotlinx.coroutines.flow.sample
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import uy.kohesive.injekt.injectLazy
@@ -170,6 +169,7 @@ import yokai.domain.connections.service.DiscordProgressMode
 import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.LandscapeCutoutBehaviour
 import yokai.i18n.MR
+import yokai.util.atMostEvery
 import yokai.util.lang.getString
 import java.io.ByteArrayOutputStream
 import java.text.DecimalFormat
@@ -720,9 +720,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             }
         }
         if (vertical) {
-            binding.readerNav.root.updatePaddingRelative(2.dpToPx, 12.dpToPx, 2.dpToPx, 12.dpToPx)
+            binding.readerNav.root.updatePaddingRelative(0, 8.dpToPx, 0, 8.dpToPx)
         } else {
-            binding.readerNav.root.updatePaddingRelative(8.dpToPx, 4.dpToPx, 8.dpToPx, 4.dpToPx)
+            binding.readerNav.root.updatePaddingRelative(4.dpToPx, 0, 4.dpToPx, 0)
         }
         binding.readerNav.root.updateLayoutParams<FrameLayout.LayoutParams> {
             width = if (vertical) FrameLayout.LayoutParams.WRAP_CONTENT else FrameLayout.LayoutParams.MATCH_PARENT
@@ -2398,6 +2398,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
         var showNewChapter = false
 
+        private var brightnessJob: Job? = null
+        private var colorFilterJob: Job? = null
+
         // Initializes the reader subscriptions.
         init {
             preferences.readerTheme().changesIn(scope) { theme ->
@@ -2501,9 +2504,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
          * Sets the custom brightness overlay according to [enabled].
          */
         private fun setCustomBrightness(enabled: Boolean) {
+            brightnessJob?.cancel()
             if (enabled) {
-                preferences.customBrightnessValue().changes()
-                    .sample(100)
+                brightnessJob = preferences.customBrightnessValue().changes()
+                    .atMostEvery(100)
                     .onEach { setCustomBrightnessValue(it) }
                     .launchIn(scope)
             } else {
@@ -2515,9 +2519,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
          * Sets the color filter overlay according to [enabled].
          */
         private fun setColorFilter(enabled: Boolean) {
+            colorFilterJob?.cancel()
             if (enabled) {
-                preferences.colorFilterValue().changes()
-                    .sample(100)
+                colorFilterJob = preferences.colorFilterValue().changes()
+                    .atMostEvery(100)
                     .onEach { setColorFilterValue(it) }
                     .launchIn(scope)
             } else {

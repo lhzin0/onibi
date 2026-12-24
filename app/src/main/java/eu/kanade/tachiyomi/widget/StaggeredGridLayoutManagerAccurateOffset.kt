@@ -34,13 +34,9 @@ class StaggeredGridLayoutManagerAccurateOffset(context: Context?, attr: Attribut
             return 0
         }
         rView ?: return super.computeVerticalScrollOffset(state)
-        val firstChild = (0 until childCount)
-            .mapNotNull { getChildAt(it) }
-            .mapNotNull { pos -> (pos to getPosition(pos)).takeIf { it.second != RecyclerView.NO_POSITION } }
-            .minByOrNull { it.second } ?: return 0
-        val scrolledY: Int = -firstChild.first.y.toInt()
-        return if (firstChild.second == 0) {
-            scrolledY + paddingTop
+        val firstChild = getFirstChild { true } ?: return 0
+        return if (getPosition(firstChild) == 0) {
+            -firstChild.y.toInt() + paddingTop
         } else {
             super.computeVerticalScrollOffset(state)
         }

@@ -15,6 +15,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Help
+import androidx.compose.material.icons.outlined.CleaningServices
+import androidx.compose.material.icons.outlined.Folder
+import androidx.compose.material.icons.outlined.FolderCopy
+import androidx.compose.material.icons.outlined.HideImage
+import androidx.compose.material.icons.outlined.Image
+import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material3.MultiChoiceSegmentedButtonRow
 import androidx.compose.material3.SegmentedButton
 import androidx.compose.material3.SegmentedButtonDefaults
@@ -94,9 +100,8 @@ object SettingsDataScreen : ComposableSettings() {
         val backupPreferences: BackupPreferences by injectLazy()
 
         return persistentListOf(
-            getStorageLocationPreference(storagePreferences = storagePreferences),
             getBackupAndRestoreGroup(backupPreferences = backupPreferences),
-            getDataGroup(),
+            getDataGroup(storagePreferences = storagePreferences),
         )
     }
 
@@ -109,6 +114,7 @@ object SettingsDataScreen : ComposableSettings() {
 
         return Preference.PreferenceItem.TextPreference(
             title = stringResource(MR.strings.storage_location),
+            icon = Icons.Outlined.Folder,
             subtitle = storageLocationText(storagePreferences.baseStorageDirectory()),
             onClick = {
                 try {
@@ -228,6 +234,7 @@ object SettingsDataScreen : ComposableSettings() {
                 Preference.PreferenceItem.ListPreference(
                     pref = backupPreferences.backupInterval(),
                     title = stringResource(MR.strings.backup_frequency),
+                    icon = Icons.Outlined.Schedule,
                     entries = persistentMapOf(
                         0 to stringResource(MR.strings.manual),
                         6 to stringResource(MR.strings.every_6_hours),
@@ -244,6 +251,7 @@ object SettingsDataScreen : ComposableSettings() {
                 Preference.PreferenceItem.ListPreference(
                     pref = backupPreferences.numberOfBackups(),
                     title = stringResource(MR.strings.max_auto_backups),
+                    icon = Icons.Outlined.FolderCopy,
                     entries = (1..5).associateWith { it.toString() }.toImmutableMap(),
                     enabled = backupInterval > 0,
                 ),
@@ -257,7 +265,7 @@ object SettingsDataScreen : ComposableSettings() {
     }
 
     @Composable
-    private fun getDataGroup(): Preference.PreferenceGroup {
+    private fun getDataGroup(storagePreferences: StoragePreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
         val scope = rememberCoroutineScope()
         val coverCache = remember { Injekt.get<CoverCache>() }
@@ -283,9 +291,11 @@ object SettingsDataScreen : ComposableSettings() {
                         },
                     )
                 },
+                getStorageLocationPreference(storagePreferences = storagePreferences),
 
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.clear_chapter_cache),
+                    icon = Icons.Outlined.CleaningServices,
                     subtitle = stringResource(MR.strings.used_, cacheReadableSize),
                     onClick = {
                         scope.launchNonCancellableIO {
@@ -310,6 +320,7 @@ object SettingsDataScreen : ComposableSettings() {
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.clear_cached_covers_non_library),
+                    icon = Icons.Outlined.HideImage,
                     subtitle = stringResource(
                         MR.strings.delete_all_covers__not_in_library_used_,
                         onlineCoverCacheSize,
@@ -324,6 +335,7 @@ object SettingsDataScreen : ComposableSettings() {
                 ),
                 Preference.PreferenceItem.TextPreference(
                     title = stringResource(MR.strings.clean_up_cached_covers),
+                    icon = Icons.Outlined.Image,
                     subtitle = stringResource(
                         MR.strings.delete_old_covers_in_library_used_,
                         chapterCoverCacheSize,

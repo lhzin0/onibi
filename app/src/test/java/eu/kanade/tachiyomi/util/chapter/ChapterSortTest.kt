@@ -5,9 +5,12 @@ import eu.kanade.tachiyomi.data.database.models.MangaImpl
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.util.lang.compareToCaseInsensitiveNaturalOrder
 import io.mockk.mockk
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
+import kotlin.math.sign
+import kotlin.random.Random
 
 class ChapterSortTest {
 
@@ -34,6 +37,51 @@ class ChapterSortTest {
     private fun manga(sorting: Int, descending: Boolean) = MangaImpl().apply {
         setFilterToLocal()
         setChapterOrder(sorting, if (descending) Manga.CHAPTER_SORT_DESC else Manga.CHAPTER_SORT_ASC)
+    }
+
+    @Test
+    fun `chapter numbers are ordered the same way as their texts`() {
+        val random = Random(1)
+        val numbers = listOf(-2f, -1f, -0f, 0f, 0.0001f, 0.001f, 0.5f, 1f, 1.5f, 1.25f, 10f, 10.5f, 10.25f, 1e7f, 2e9f) +
+            List(200) { random.nextInt(2_000) / 10f } +
+            List(100) { random.nextInt(300_000) / 100f }
+
+        numbers.forEach { first ->
+            numbers.forEach { second ->
+                val asTexts = first.toString().compareToCaseInsensitiveNaturalOrder(second.toString())
+                assertEquals(asTexts.sign, compareChapterNumbers(first, second).sign, "$first and $second")
+            }
+        }
+    }
+
+    @Test
+    fun `the next unread chapter is the first unread one of the sorted list`() {
+        val random = Random(2)
+        val sortings = listOf(
+            Manga.CHAPTER_SORTING_SOURCE,
+            Manga.CHAPTER_SORTING_NUMBER,
+            Manga.CHAPTER_SORTING_UPLOAD_DATE,
+        )
+        repeat(60) { round ->
+            // Many of them with the same value, such as the ones of several scanlators
+            val chapters = List(random.nextInt(40)) {
+                chapter(
+                    id = it.toLong(),
+                    sourceOrder = random.nextInt(12),
+                    chapterNumber = random.nextInt(60) / 4f,
+                    dateUpload = random.nextLong(8),
+                    read = random.nextInt(3) > 0,
+                )
+            }
+            sortings.forEach { sorting ->
+                val chapterSort = ChapterSort(manga(sorting, descending = round % 2 == 0), chapterFilter, preferences)
+                val sorted = chapters.sortedWith(chapterSort.sortComparator(true))
+
+                val nextUnread = chapterSort.getNextUnreadChapter(chapters, andFiltered = false)
+                assertEquals(sorted.find { !it.read }?.id, nextUnread?.id)
+                assertEquals(sorted.firstOrNull()?.id, chapterSort.getNextChapter(chapters, andFiltered = false)?.id)
+            }
+        }
     }
 
     @Test

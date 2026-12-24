@@ -21,6 +21,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.util.lang.addBetaTag
 import eu.kanade.tachiyomi.util.system.LocaleHelper
@@ -40,116 +41,79 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.general
 
-        intListPreference(activity) {
-            key = Keys.startingTab
-            titleRes = MR.strings.starting_screen
-            summaryRes = when (preferences.startingTab().get()) {
-                -1 -> MR.strings.library
-                -2 -> MR.strings.recents
-                -3 -> MR.strings.browse
-                else -> MR.strings.last_used_library_recents
-            }
-            entriesRes = arrayOf(
-                MR.strings.last_used_library_recents,
-                MR.strings.library,
-                MR.strings.recents,
-                MR.strings.browse,
-            )
-            entryValues = (0 downTo -3).toList()
-            defaultValue = 0
-            customSelectedValue = when (val value = preferences.startingTab().get()) {
-                in -3..-1 -> value
-                else -> 0
-            }
+        preferenceCategory {
+            titleRes = MR.strings.navigation
 
-            onChange { newValue ->
-                summaryRes = when (newValue) {
-                    0, 1 -> MR.strings.last_used_library_recents
+            intListPreference(activity) {
+                rowIcon = R.drawable.ic_home_outline_24dp
+                key = Keys.startingTab
+                titleRes = MR.strings.starting_screen
+                summaryRes = when (preferences.startingTab().get()) {
                     -1 -> MR.strings.library
                     -2 -> MR.strings.recents
                     -3 -> MR.strings.browse
                     else -> MR.strings.last_used_library_recents
                 }
-                customSelectedValue = when (newValue) {
-                    in -3..-1 -> newValue as Int
+                entriesRes = arrayOf(
+                    MR.strings.last_used_library_recents,
+                    MR.strings.library,
+                    MR.strings.recents,
+                    MR.strings.browse,
+                )
+                entryValues = (0 downTo -3).toList()
+                defaultValue = 0
+                customSelectedValue = when (val value = preferences.startingTab().get()) {
+                    in -3..-1 -> value
                     else -> 0
                 }
-                true
-            }
-        }
 
-        switchPreference {
-            key = Keys.backToStart
-            titleRes = MR.strings.back_to_start
-            summaryRes = MR.strings.pressing_back_to_start
-            defaultValue = true
-        }
-        preference {
-            key = "pref_manage_notifications"
-            titleRes = MR.strings.pref_manage_notifications
-            onClick {
-                val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
-                    putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                onChange { newValue ->
+                    summaryRes = when (newValue) {
+                        0, 1 -> MR.strings.last_used_library_recents
+                        -1 -> MR.strings.library
+                        -2 -> MR.strings.recents
+                        -3 -> MR.strings.browse
+                        else -> MR.strings.last_used_library_recents
+                    }
+                    customSelectedValue = when (newValue) {
+                        in -3..-1 -> newValue as Int
+                        else -> 0
+                    }
+                    true
                 }
-                startActivity(intent)
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_keyboard_return_24dp
+                key = Keys.backToStart
+                titleRes = MR.strings.back_to_start
+                summaryRes = MR.strings.pressing_back_to_start
+                defaultValue = true
+            }
+            listPreference(activity) {
+                rowIcon = R.drawable.ic_recents_outline_24dp
+                bindTo(basePreferences.longTapRecentsNavBehaviour())
+                titleRes = MR.strings.recents_long_tap
+
+                val values = BasePreferences.LongTapRecents.entries.toList()
+                entriesRes = values.map { it.titleResId }.toTypedArray()
+                entryValues = values.map { it.name }.toTypedArray().toList()
+            }
+            listPreference(activity) {
+                rowIcon = R.drawable.ic_browse_outline_24dp
+                bindTo(basePreferences.longTapBrowseNavBehaviour())
+                titleRes = MR.strings.browse_long_tap
+
+                val values = BasePreferences.LongTapBrowse.entries.toList()
+                entriesRes = values.map { it.titleResId }.toTypedArray()
+                entryValues = values.map { it.name }.toTypedArray().toList()
             }
         }
 
         preferenceCategory {
-            titleRes = MR.strings.app_shortcuts
+            titleRes = MR.strings.language_and_region
 
-            switchPreference {
-                key = Keys.showSeriesInShortcuts
-                titleRes = MR.strings.show_recent_series
-                summaryRes = MR.strings.includes_recently_read_updated_added
-                defaultValue = true
-            }
-
-            switchPreference {
-                key = Keys.showSourcesInShortcuts
-                titleRes = MR.strings.show_recent_sources
-                defaultValue = true
-            }
-
-            switchPreference {
-                key = Keys.openChapterInShortcuts
-                titleRes = MR.strings.series_opens_new_chapters
-                summaryRes = MR.strings.no_new_chapters_open_details
-                defaultValue = true
-            }
-        }
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isUpdaterEnabled) {
-            preferenceCategory {
-                titleRes = MR.strings.auto_updates
-
-                intListPreference(activity) {
-                    key = Keys.shouldAutoUpdate
-                    titleRes = MR.strings.auto_update_app
-                    entryRange = 0..2
-                    entriesRes =
-                        arrayOf(MR.strings.over_any_network, MR.strings.over_wifi_only, MR.strings.dont_auto_update)
-                    defaultValue = AppDownloadInstallJob.ONLY_ON_UNMETERED
-                }
-            }
-        }
-
-        preferenceCategory {
-            titleRes = MR.strings.locale
             listPreference(activity) {
-                key = Keys.dateFormat
-                titleRes = MR.strings.date_format
-                val now = Date()
-                entryValues =
-                    listOf("", "MM/dd/yy", "dd/MM/yy", "yyyy-MM-dd", "dd MMM yyyy", "MMM dd, yyyy")
-                entries = entryValues.map { value ->
-                    val displayName = value.ifEmpty { context.getString(MR.strings.system_default) }
-                    val formattedDate = preferences.dateFormat(value).format(now)
-                    "$displayName ($formattedDate)"
-                }
-                defaultValue = ""
-            }
-            listPreference(activity) {
+                rowIcon = R.drawable.ic_translate_24dp
                 bindTo(preferences.appLanguage())
                 isPersistent = false
                 title = context.getString(MR.strings.language).let {
@@ -209,27 +173,71 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) {
                 infoPreference(MR.strings.language_requires_app_restart)
             }
+            listPreference(activity) {
+                rowIcon = R.drawable.ic_calendar_text_outline_24dp
+                key = Keys.dateFormat
+                titleRes = MR.strings.date_format
+                val now = Date()
+                entryValues =
+                    listOf("", "MM/dd/yy", "dd/MM/yy", "yyyy-MM-dd", "dd MMM yyyy", "MMM dd, yyyy")
+                entries = entryValues.map { value ->
+                    val displayName = value.ifEmpty { context.getString(MR.strings.system_default) }
+                    val formattedDate = preferences.dateFormat(value).format(now)
+                    "$displayName ($formattedDate)"
+                }
+                defaultValue = ""
+            }
         }
 
         preferenceCategory {
-            titleRes = MR.strings.navigation
+            titleRes = MR.strings.notifications_and_updates
 
-            listPreference(activity) {
-                bindTo(basePreferences.longTapRecentsNavBehaviour())
-                titleRes = MR.strings.recents_long_tap
-
-                val values = BasePreferences.LongTapRecents.entries.toList()
-                entriesRes = values.map { it.titleResId }.toTypedArray()
-                entryValues = values.map { it.name }.toTypedArray().toList()
+            preference {
+                rowIcon = R.drawable.ic_notifications_outline_24dp
+                key = "pref_manage_notifications"
+                titleRes = MR.strings.pref_manage_notifications
+                onClick {
+                    val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                        putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                    }
+                    startActivity(intent)
+                }
             }
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && isUpdaterEnabled) {
+                intListPreference(activity) {
+                    rowIcon = R.drawable.ic_system_update_24dp
+                    key = Keys.shouldAutoUpdate
+                    titleRes = MR.strings.auto_update_app
+                    entryRange = 0..2
+                    entriesRes =
+                        arrayOf(MR.strings.over_any_network, MR.strings.over_wifi_only, MR.strings.dont_auto_update)
+                    defaultValue = AppDownloadInstallJob.ONLY_ON_UNMETERED
+                }
+            }
+        }
 
-            listPreference(activity) {
-                bindTo(basePreferences.longTapBrowseNavBehaviour())
-                titleRes = MR.strings.browse_long_tap
+        preferenceCategory {
+            titleRes = MR.strings.app_shortcuts
 
-                val values = BasePreferences.LongTapBrowse.entries.toList()
-                entriesRes = values.map { it.titleResId }.toTypedArray()
-                entryValues = values.map { it.name }.toTypedArray().toList()
+            switchPreference {
+                rowIcon = R.drawable.ic_library_outline_24dp
+                key = Keys.showSeriesInShortcuts
+                titleRes = MR.strings.show_recent_series
+                summaryRes = MR.strings.includes_recently_read_updated_added
+                defaultValue = true
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_extension_24dp
+                key = Keys.showSourcesInShortcuts
+                titleRes = MR.strings.show_recent_sources
+                defaultValue = true
+            }
+            switchPreference {
+                rowIcon = R.drawable.ic_start_reading_24dp
+                key = Keys.openChapterInShortcuts
+                titleRes = MR.strings.series_opens_new_chapters
+                summaryRes = MR.strings.no_new_chapters_open_details
+                defaultValue = true
             }
         }
     }

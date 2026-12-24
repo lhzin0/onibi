@@ -6,11 +6,9 @@
     android:elevation="3dp"
     android:layout_width="match_parent"
     android:layout_height="wrap_content"
-    android:paddingStart="8dp"
-    android:paddingEnd="8dp"
+    android:paddingStart="4dp"
+    android:paddingEnd="4dp"
     android:layout_gravity="top"
-    android:paddingBottom="4dp"
-    android:paddingTop="4dp"
     android:clickable="true"
     android:focusable="true"
     android:gravity="center"
@@ -19,24 +17,21 @@
 
     <FrameLayout
         android:id="@+id/start_cell"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="center">
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
+        <eu.kanade.tachiyomi.widget.LoadingRing
             android:id="@+id/left_progress"
-            app:indicatorSize="16dp"
-            app:trackThickness="3dp"
-            android:indeterminate="true"
             android:visibility="gone"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:layout_gravity="center" />
 
         <ImageButton
             android:id="@+id/left_chapter"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center"
             android:visibility="visible"
             android:background="?selectableItemBackgroundBorderless"
@@ -95,14 +90,14 @@
 
     <FrameLayout
         android:id="@+id/end_cell"
-        android:layout_width="40dp"
-        android:layout_height="40dp"
+        android:layout_width="48dp"
+        android:layout_height="48dp"
         android:layout_gravity="center">
 
         <ImageButton
             android:id="@+id/right_chapter"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="48dp"
+            android:layout_height="48dp"
             android:layout_gravity="center"
             android:background="?selectableItemBackgroundBorderless"
             android:contentDescription="@string/next_chapter"
@@ -110,17 +105,12 @@
             app:tint="?actionBarTintColor"
             app:srcCompat="@drawable/ic_skip_next_24" />
 
-        <com.google.android.material.progressindicator.CircularProgressIndicator
+        <eu.kanade.tachiyomi.widget.LoadingRing
             android:id="@+id/right_progress"
-            app:indicatorSize="16dp"
-            app:trackThickness="3dp"
-            android:indeterminate="true"
-            tools:indeterminate="false"
-            tools:progress="30"
             tools:visibility="visible"
             android:visibility="gone"
-            android:layout_width="40dp"
-            android:layout_height="40dp"
+            android:layout_width="20dp"
+            android:layout_height="20dp"
             android:layout_gravity="center" />
 
     </FrameLayout>

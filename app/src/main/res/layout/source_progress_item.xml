@@ -7,10 +7,8 @@
     xmlns:app="http://schemas.android.com/apk/res-auto"
     android:padding="8dp">
 
-    <com.google.android.material.loadingindicator.LoadingIndicator
+    <eu.kanade.tachiyomi.widget.LoadingRing
         android:id="@+id/progress_bar"
-        android:indeterminate="true"
-        app:indicatorSize="24dp"
         android:layout_width="24dp"
         android:layout_height="24dp"
         android:layout_gravity="center"/>

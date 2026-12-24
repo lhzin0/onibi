@@ -141,6 +141,7 @@ class TabbedReaderSettingsSheet(
 
     override fun dismiss() {
         super.dismiss()
+        filterView.stopFollowing()
         readerActivity.binding.appBar.isVisible = true
         if (pagedView.needsActivityRecreate) {
             readerActivity.recreate()

@@ -1,0 +1,90 @@
+# What Android compiles ahead of time instead of running it slowly until it learns which parts are used. The
+# libraries of AndroidX bring their own rules, and nobody but the app can say which of its own code matters.
+#
+# H: used often, S: used while opening the app, P: used after that. A line without them loads the class early.
+# Kept by package so that new code on these screens is covered as well. Screens that are opened now and then,
+# such as the settings and the statistics, are left out: everything in here takes space on the phone.
+
+# Opening the app and the Library
+HSPLeu/kanade/tachiyomi/App;->**(**)**
+Leu/kanade/tachiyomi/App;
+HSPLeu/kanade/tachiyomi/core/**->**(**)**
+Leu/kanade/tachiyomi/core/**;
+HSPLeu/kanade/tachiyomi/data/cache/**->**(**)**
+Leu/kanade/tachiyomi/data/cache/**;
+HSPLeu/kanade/tachiyomi/data/coil/**->**(**)**
+Leu/kanade/tachiyomi/data/coil/**;
+HSPLeu/kanade/tachiyomi/data/database/**->**(**)**
+Leu/kanade/tachiyomi/data/database/**;
+HSPLeu/kanade/tachiyomi/data/download/**->**(**)**
+Leu/kanade/tachiyomi/data/download/**;
+HSPLeu/kanade/tachiyomi/data/preference/**->**(**)**
+Leu/kanade/tachiyomi/data/preference/**;
+HSPLeu/kanade/tachiyomi/databinding/**->**(**)**
+Leu/kanade/tachiyomi/databinding/**;
+HSPLeu/kanade/tachiyomi/extension/**->**(**)**
+Leu/kanade/tachiyomi/extension/**;
+HSPLeu/kanade/tachiyomi/network/**->**(**)**
+Leu/kanade/tachiyomi/network/**;
+HSPLeu/kanade/tachiyomi/source/**->**(**)**
+Leu/kanade/tachiyomi/source/**;
+HSPLeu/kanade/tachiyomi/ui/base/**->**(**)**
+Leu/kanade/tachiyomi/ui/base/**;
+HSPLeu/kanade/tachiyomi/ui/library/**->**(**)**
+Leu/kanade/tachiyomi/ui/library/**;
+HSPLeu/kanade/tachiyomi/ui/main/**->**(**)**
+Leu/kanade/tachiyomi/ui/main/**;
+HSPLeu/kanade/tachiyomi/util/**->**(**)**
+Leu/kanade/tachiyomi/util/**;
+HSPLeu/kanade/tachiyomi/widget/**->**(**)**
+Leu/kanade/tachiyomi/widget/**;
+HSPLyokai/core/di/**->**(**)**
+Lyokai/core/di/**;
+HSPLyokai/core/migration/**->**(**)**
+Lyokai/core/migration/**;
+HSPLyokai/data/**->**(**)**
+Lyokai/data/**;
+HSPLyokai/domain/**->**(**)**
+Lyokai/domain/**;
+HSPLyokai/presentation/component/**->**(**)**
+Lyokai/presentation/component/**;
+HSPLyokai/presentation/core/**->**(**)**
+Lyokai/presentation/core/**;
+HSPLyokai/presentation/library/**->**(**)**
+Lyokai/presentation/library/**;
+HSPLyokai/presentation/theme/**->**(**)**
+Lyokai/presentation/theme/**;
+HSPLyokai/util/**->**(**)**
+Lyokai/util/**;
+
+# Recents, Browse, the page of a title and the reader
+HPLeu/kanade/tachiyomi/ui/category/**->**(**)**
+Leu/kanade/tachiyomi/ui/category/**;
+HPLeu/kanade/tachiyomi/ui/manga/**->**(**)**
+Leu/kanade/tachiyomi/ui/manga/**;
+HPLeu/kanade/tachiyomi/ui/reader/**->**(**)**
+Leu/kanade/tachiyomi/ui/reader/**;
+HPLeu/kanade/tachiyomi/ui/recents/**->**(**)**
+Leu/kanade/tachiyomi/ui/recents/**;
+HPLeu/kanade/tachiyomi/ui/source/**->**(**)**
+Leu/kanade/tachiyomi/ui/source/**;
+HPLyokai/core/archive/**->**(**)**
+Lyokai/core/archive/**;
+HPLyokai/presentation/manga/**->**(**)**
+Lyokai/presentation/manga/**;
+HPLyokai/presentation/reader/**->**(**)**
+Lyokai/presentation/reader/**;
+
+# Libraries used by those screens that bring no rules of their own
+HSPLapp/cash/sqldelight/**->**(**)**
+Lapp/cash/sqldelight/**;
+HSPLcom/bluelinelabs/conductor/**->**(**)**
+Lcom/bluelinelabs/conductor/**;
+HSPLcom/davemorrissey/labs/subscaleview/**->**(**)**
+Lcom/davemorrissey/labs/subscaleview/**;
+HSPLeu/davidea/**->**(**)**
+Leu/davidea/**;
+HSPLorg/koin/core/**->**(**)**
+Lorg/koin/core/**;
+HSPLuy/kohesive/injekt/**->**(**)**
+Luy/kohesive/injekt/**;

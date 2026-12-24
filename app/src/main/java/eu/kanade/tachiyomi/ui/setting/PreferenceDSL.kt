@@ -289,5 +289,14 @@ var Preference.summaryRes: Int
 var Preference.iconTint: Int
     get() = 0 // set only
     set(value) {
-        icon?.setTint(value)
+        // The rest of the app has the same icon in its own color
+        icon?.mutate()?.setTint(value)
+    }
+
+/** Icon of a row, in the color that all of them have */
+var Preference.rowIcon: Int
+    get() = 0 // set only
+    set(value) {
+        iconRes = value
+        iconTint = context.getResourceColor(R.attr.colorSecondary)
     }

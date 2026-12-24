@@ -18,7 +18,6 @@ import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -52,6 +51,7 @@ import uy.kohesive.injekt.injectLazy
 import yokai.domain.connections.service.ConnectionsPreferences
 import yokai.i18n.MR
 import yokai.presentation.component.AlertDialog
+import yokai.presentation.component.LoadingRing
 import yokai.util.lang.getString
 import android.R as AR
 
@@ -119,10 +119,7 @@ fun DiscordAccountsDialog(
                         enabled = !isDiscordLoggingIn,
                     ) {
                         if (isDiscordLoggingIn) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(20.dp),
-                                strokeWidth = 2.dp,
-                            )
+                            LoadingRing(size = 20.dp)
                         } else {
                             Icon(
                                 imageVector = Icons.Default.Add,
@@ -149,7 +146,7 @@ fun DiscordAccountsDialog(
                                 .padding(32.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator()
+                            LoadingRing()
                         }
                     }
 

@@ -150,6 +150,11 @@ class PagerViewerAdapter(private val viewer: PagerViewer) : ViewPagerAdapter() {
         }
     }
 
+    /** The image is as large as the screen or more, and would only be let go some time later */
+    override fun destroyView(container: ViewGroup, position: Int, view: View) {
+        (view as? PagerPageHolder)?.recycle()
+    }
+
     /**
      * Returns the current position of the given [view] on the adapter.
      */

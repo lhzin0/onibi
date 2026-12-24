@@ -21,7 +21,8 @@ import eu.kanade.tachiyomi.util.lang.withSubtitle
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.system.openInBrowser
-import eu.kanade.tachiyomi.widget.GlassSurface
+import eu.kanade.tachiyomi.widget.WindowBackdrop
+import eu.kanade.tachiyomi.widget.WindowGlassDrawable
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -36,6 +37,7 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
         ColorUtils.setAlphaComponent(activity.getResourceColor(R.attr.colorOnBackground), 184)
 
     init {
+        WindowBackdrop.of(activity)?.prepare()
         setContentView(binding.root)
 
         listOf(
@@ -128,12 +130,9 @@ class OverflowDialog(activity: MainActivity) : Dialog(activity, R.style.Overflow
         }
 
         with(binding.overflowCardView) {
-            val surface = context.getResourceColor(R.attr.colorFloatingSurface)
-            // The window behind is blurred as a whole, so the card only has to let it through
-            val alpha = if (GlassSurface.isAvailable(context)) GlassSurface.tintAlpha(surface) else 255
-            setCardBackgroundColor(ColorUtils.setAlphaComponent(surface, alpha))
-            strokeWidth = 1.dpToPx
-            strokeColor = GlassSurface.edgeColor(surface)
+            // What's behind the window is blurred as a whole, but not enough for text to be read over it
+            setCardBackgroundColor(Color.TRANSPARENT)
+            binding.scrollView.background = WindowGlassDrawable(activity, radius)
         }
         binding.overflowCardView.updateLayoutParams<ViewGroup.MarginLayoutParams> {
             topMargin = activity.toolbarHeight - 2.dpToPx

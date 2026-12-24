@@ -10,8 +10,10 @@ import android.graphics.drawable.Icon
 import co.touchlab.kermit.Logger
 import coil3.asDrawable
 import coil3.imageLoader
+import coil3.request.CachePolicy
 import coil3.request.ImageRequest
-import coil3.size.SizeResolver
+import coil3.size.Scale
+import coil3.size.Size
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.data.cache.CoverCache
@@ -40,6 +42,10 @@ class MangaShortcutManager(
 ) {
     private var updateShortcutsJob: Job? = null
 
+    /** What the current shortcuts were made from. The app is left for the reader too, with nothing new to show */
+    @Volatile
+    private var published: List<Any?>? = null
+
     fun updateShortcuts(activityContext: Context) {
         val context = activityContext.applicationContext
         updateShortcutsJob?.cancel()
@@ -48,6 +54,7 @@ class MangaShortcutManager(
             if (!preferences.showSeriesInShortcuts().get() && !preferences.showSourcesInShortcuts().get()) {
                 val shortcutManager = context.getSystemService(ShortcutManager::class.java)
                 shortcutManager.removeAllDynamicShortcuts()
+                published = null
                 return@launchIO
             }
             val shortcutManager = context.getSystemService(ShortcutManager::class.java)
@@ -73,17 +80,29 @@ class MangaShortcutManager(
                     .map { it.first }
                     .take(shortcutManager.maxShortcutCountPerActivity)
 
+            val current = recents.map { if (it is Manga) it.cover() to it.title else (it as? Source)?.id }
+            if (current == published) return@launchIO
+
+            val iconSize = Size(
+                shortcutManager.iconMaxWidth.coerceAtLeast(1),
+                shortcutManager.iconMaxHeight.coerceAtLeast(1),
+            )
+            var hasAllCovers = true
             val shortcuts = recents.mapNotNull { item ->
                 when (item) {
                     is Manga -> {
                         val request = ImageRequest.Builder(context)
                             .data(item.cover())
-                            .size(SizeResolver.ORIGINAL)
+                            .size(iconSize)
+                            .scale(Scale.FILL)
+                            // Too small for the entry that the grid reads
+                            .memoryCachePolicy(CachePolicy.READ_ONLY)
                             .build()
                         val bitmap = (
                             context.imageLoader
                                 .execute(request).image?.asDrawable(context.resources) as? BitmapDrawable
                             )?.bitmap
+                        if (bitmap == null) hasAllCovers = false
 
                         ShortcutInfo.Builder(
                             context,
@@ -145,6 +164,8 @@ class MangaShortcutManager(
             }
             Logger.d { "Shortcuts: ${shortcuts.joinToString(", ") { it.longLabel ?: "n/a" }}" }
             shortcutManager.dynamicShortcuts = shortcuts
+            // A cover that couldn't be loaded gets another chance the next time
+            published = current.takeIf { hasAllCovers }
         }
     }
 

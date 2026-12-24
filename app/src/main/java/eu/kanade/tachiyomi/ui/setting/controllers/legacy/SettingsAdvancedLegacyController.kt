@@ -1,6 +1,5 @@
 package eu.kanade.tachiyomi.ui.setting.controllers.legacy
 
-import android.R
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.Intent
@@ -18,6 +17,7 @@ import androidx.preference.PreferenceScreen
 import co.touchlab.kermit.Logger
 import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.BuildConfig
+import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.DownloadManager
 import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
@@ -54,6 +54,7 @@ import eu.kanade.tachiyomi.ui.setting.onChange
 import eu.kanade.tachiyomi.ui.setting.onClick
 import eu.kanade.tachiyomi.ui.setting.preference
 import eu.kanade.tachiyomi.ui.setting.preferenceCategory
+import eu.kanade.tachiyomi.ui.setting.rowIcon
 import eu.kanade.tachiyomi.ui.setting.summaryMRes
 import eu.kanade.tachiyomi.ui.setting.switchPreference
 import eu.kanade.tachiyomi.ui.setting.titleMRes
@@ -95,6 +96,7 @@ import yokai.domain.ui.settings.ReaderPreferences
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.io.File
+import android.R as AR
 
 @Deprecated("Migrating to compose", replaceWith = ReplaceWith("SettingsAdvancedController"))
 class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolbarInterface {
@@ -117,30 +119,60 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleMRes = MR.strings.advanced
 
-        preference {
-            key = "dump_crash_logs"
-            titleMRes = MR.strings.dump_crash_logs
-            summaryMRes = MR.strings.saves_error_logs
+        preferenceCategory {
+            titleMRes = MR.strings.app_and_diagnostics
 
-            onClick {
-                (activity as? AppCompatActivity)?.lifecycleScope?.launchIO {
-                    CrashLogUtil(context.localeContext).dumpLogs()
+            preference {
+                rowIcon = R.drawable.ic_bug_report_24dp
+                key = "dump_crash_logs"
+                titleMRes = MR.strings.dump_crash_logs
+                summaryMRes = MR.strings.saves_error_logs
+
+                onClick {
+                    (activity as? AppCompatActivity)?.lifecycleScope?.launchIO {
+                        CrashLogUtil(context.localeContext).dumpLogs()
+                    }
                 }
             }
-        }
+            switchPreference {
+                rowIcon = R.drawable.ic_code_24dp
+                bindTo(networkPreferences.verboseLogging())
+                titleMRes = MR.strings.pref_verbose_logging
+                summaryMRes = MR.strings.pref_verbose_logging_summary
+            }
+            preference {
+                rowIcon = R.drawable.ic_info_outline_24dp
+                key = "debug_info"
+                titleMRes = MR.strings.pref_debug_info
 
-        switchPreference {
-            bindTo(networkPreferences.verboseLogging())
-            titleMRes = MR.strings.pref_verbose_logging
-            summaryMRes = MR.strings.pref_verbose_logging_summary
-        }
+                onClick {
+                    router.pushController(DebugController().withFadeTransaction())
+                }
+            }
+            if (isUpdaterEnabled) {
+                switchPreference {
+                    rowIcon = R.drawable.ic_science_24dp
+                    titleMRes = MR.strings.check_for_beta_releases
+                    summaryMRes = MR.strings.no_beta_releases_yet
+                    bindTo(preferences.checkForBetas())
 
-        preference {
-            key = "debug_info"
-            titleMRes = MR.strings.pref_debug_info
-
-            onClick {
-                router.pushController(DebugController().withFadeTransaction())
+                    onChange {
+                        it as Boolean
+                        if (it != BuildConfig.BETA) {
+                            activity!!.materialAlertDialog()
+                                .setTitle(MR.strings.warning)
+                                .setMessage(
+                                    if (it) MR.strings.warning_no_beta_releases_yet else MR.strings.warning_unenroll_from_beta,
+                                )
+                                .setPositiveButton(AR.string.ok) { _, _ -> isChecked = it }
+                                .setNegativeButton(AR.string.cancel, null)
+                                .show()
+                            false
+                        } else {
+                            true
+                        }
+                    }
+                }
             }
         }
 
@@ -149,6 +181,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             val pm = context.getSystemService(Context.POWER_SERVICE) as? PowerManager?
             if (pm != null) {
                 preference {
+                    rowIcon = R.drawable.ic_battery_saver_24dp
                     key = "disable_batt_opt"
                     titleMRes = MR.strings.disable_battery_optimization
                     summaryMRes = MR.strings.disable_if_issues_with_updating
@@ -169,6 +202,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             }
 
             preference {
+                rowIcon = R.drawable.ic_monitor_heart_24dp
                 key = "pref_dont_kill_my_app"
                 title = "Don't kill my app!"
                 summaryMRes = MR.strings.about_dont_kill_my_app
@@ -179,41 +213,18 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             }
         }
 
-        if (isUpdaterEnabled) {
-            switchPreference {
-                titleMRes = MR.strings.check_for_beta_releases
-                summaryMRes = MR.strings.no_beta_releases_yet
-                bindTo(preferences.checkForBetas())
-
-                onChange {
-                    it as Boolean
-                    if (it != BuildConfig.BETA) {
-                        activity!!.materialAlertDialog()
-                            .setTitle(MR.strings.warning)
-                            .setMessage(
-                                if (it) MR.strings.warning_no_beta_releases_yet else MR.strings.warning_unenroll_from_beta,
-                            )
-                            .setPositiveButton(R.string.ok) { _, _ -> isChecked = it }
-                            .setNegativeButton(R.string.cancel, null)
-                            .show()
-                        false
-                    } else {
-                        true
-                    }
-                }
-            }
-        }
-
         preferenceCategory {
             titleMRes = MR.strings.data_management
 
             preference {
+                rowIcon = R.drawable.ic_refresh_24dp
                 titleMRes = MR.strings.force_download_cache_refresh
                 summaryMRes = MR.strings.force_download_cache_refresh_summary
                 onClick { downloadManager.refreshCache() }
             }
 
             preference {
+                rowIcon = R.drawable.ic_cleaning_services_24dp
                 key = "clean_downloaded_chapters"
                 titleMRes = MR.strings.clean_up_downloaded_chapters
 
@@ -223,7 +234,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                     activity!!.materialAlertDialog()
                         .setTitle(MR.strings.clean_up_downloaded_chapters)
                         .setMultiChoiceItems(
-                            eu.kanade.tachiyomi.R.array.clean_up_downloads,
+                            R.array.clean_up_downloads,
                             booleanArrayOf(true, true, true),
                         ) { dialog, position, _ ->
                             if (position == 0) {
@@ -231,25 +242,27 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                                 listView.setItemChecked(position, true)
                             }
                         }
-                        .setPositiveButton(R.string.ok) { dialog, _ ->
+                        .setPositiveButton(AR.string.ok) { dialog, _ ->
                             val listView = (dialog as AlertDialog).listView
                             val deleteRead = listView.isItemChecked(1)
                             val deleteNonFavorite = listView.isItemChecked(2)
                             cleanupDownloads(deleteRead, deleteNonFavorite)
                         }
-                        .setNegativeButton(R.string.cancel, null)
+                        .setNegativeButton(AR.string.cancel, null)
                         .show().apply {
                             disableItems(arrayOf(activity!!.getString(MR.strings.clean_orphaned_downloads)))
                         }
                 }
             }
             preference {
+                rowIcon = R.drawable.ic_language_24dp
                 key = "pref_clear_webview_data"
                 titleMRes = MR.strings.pref_clear_webview_data
 
                 onClick { clearWebViewData() }
             }
             preference {
+                rowIcon = R.drawable.ic_storage_24dp
                 key = "clear_database"
                 titleMRes = MR.strings.clear_database
                 summaryMRes = MR.strings.clear_database_summary
@@ -260,6 +273,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
         preferenceCategory {
             titleMRes = MR.strings.network
             preference {
+                rowIcon = R.drawable.ic_cookie_24dp
                 key = "clear_cookies"
                 titleMRes = MR.strings.clear_cookies
 
@@ -269,6 +283,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 }
             }
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_dns_24dp
                 key = PreferenceKeys.dohProvider
                 titleMRes = MR.strings.doh
                 val entryMap = mapOf(
@@ -295,6 +310,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 }
             }
             editTextPreference(activity) {
+                rowIcon = R.drawable.ic_badge_24dp
                 bindTo(networkPreferences.defaultUserAgent())
                 titleMRes = MR.strings.user_agent_string
 
@@ -317,6 +333,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             titleMRes = MR.strings.extensions
 
             listPreference(activity) {
+                rowIcon = R.drawable.ic_install_mobile_24dp
                 bindTo(basePreferences.extensionInstaller())
                 titleMRes = MR.strings.ext_installer_pref
 
@@ -333,7 +350,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                                 .setPositiveButton(MR.strings.download) { _, _ ->
                                     openInBrowser(ShizukuInstaller.Companion.downloadLink)
                                 }
-                                .setNegativeButton(R.string.cancel, null)
+                                .setNegativeButton(AR.string.cancel, null)
                                 .show()
                             false
                         } else {
@@ -361,15 +378,16 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 }
             }
             preference {
+                rowIcon = R.drawable.ic_gpp_bad_24dp
                 titleMRes = MR.strings.action_revoke_all_extensions
 
                 onClick {
                     activity?.materialAlertDialog()
                         ?.setTitle(MR.strings.confirm_revoke_all_extensions)
-                        ?.setPositiveButton(R.string.ok) { _, _ ->
+                        ?.setPositiveButton(AR.string.ok) { _, _ ->
                             trustExtension.revokeAll()
                         }
-                        ?.setNegativeButton(R.string.cancel, null)?.show()
+                        ?.setNegativeButton(AR.string.cancel, null)?.show()
                 }
             }
         }
@@ -377,6 +395,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
         preferenceCategory {
             titleMRes = MR.strings.library
             preference {
+                rowIcon = R.drawable.ic_refresh_24dp
                 key = "refresh_lib_meta"
                 titleMRes = MR.strings.refresh_library_metadata
                 summaryMRes = MR.strings.updates_covers_genres_desc
@@ -384,6 +403,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 onClick { LibraryUpdateJob.Companion.startNow(context, target = LibraryUpdateJob.Target.DETAILS) }
             }
             preference {
+                rowIcon = R.drawable.ic_sync_24dp
                 key = "refresh_teacking_meta"
                 titleMRes = MR.strings.refresh_tracking_metadata
                 summaryMRes = MR.strings.updates_tracking_details
@@ -392,6 +412,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             }
             if (BuildConfig.FLAVOR == "dev" || BuildConfig.DEBUG) {
                 switchPreference {
+                    rowIcon = R.drawable.ic_library_outline_24dp
                     bindTo(basePreferences.composeLibrary())
                     title = context.getString(MR.strings.pref_use_compose_library).addBetaTag(context)
                 }
@@ -402,6 +423,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             titleMRes = MR.strings.reader
 
             intListPreference(activity) {
+                rowIcon = R.drawable.ic_memory_24dp
                 bindTo(basePreferences.hardwareBitmapThreshold())
                 titleMRes = MR.strings.pref_hardware_bitmap_threshold
 
@@ -432,12 +454,14 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             }
 
             switchPreference {
+                rowIcon = R.drawable.ic_reader_webtoon_24dp
                 bindTo(basePreferences.alwaysDecodeLongStripWithSSIV())
                 titleMRes = MR.strings.pref_always_decode_long_strip_with_ssiv
                 summaryMRes = MR.strings.pref_always_decode_long_strip_with_ssiv_summary
             }
 
             switchPreference {
+                rowIcon = R.drawable.ic_bug_report_24dp
                 bindTo(readerPreferences.debugMode())
                 titleMRes = MR.strings.pref_reader_debug_mode
             }
@@ -447,6 +471,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
             titleMRes = MR.strings.local_source
 
             switchPreference {
+                rowIcon = R.drawable.ic_folder_outline_24dp
                 bindTo(sourcePreferences.externalLocalSource())
                 title = context.getString(MR.strings.pref_external_local_source)
             }
@@ -457,6 +482,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 title = "Danger zone!"
 
                 preference {
+                    rowIcon = R.drawable.ic_warning_white_24dp
                     title = "Crash the app!"
                     summary = "To test crashes"
                     onClick {
@@ -472,6 +498,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 }
 
                 preference {
+                    rowIcon = R.drawable.ic_cleaning_services_24dp
                     title = "Prune finished workers"
                     summary = "In case worker stuck in FAILED state and you're too impatient to wait"
                     onClick {

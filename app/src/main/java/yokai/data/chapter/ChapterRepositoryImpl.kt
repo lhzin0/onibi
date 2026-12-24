@@ -26,6 +26,9 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
             chaptersQueries.getChaptersByMangaId(mangaId, filterScanlators.toInt().toLong(), Chapter::mapper)
         }
 
+    override suspend fun getLatestChapterNumber(mangaId: Long): Float =
+        handler.awaitOne { chaptersQueries.getLatestChapterNumberByMangaId(mangaId) }.toFloat()
+
     override suspend fun getChapterById(id: Long): Chapter? =
         handler.awaitOneOrNull { chaptersQueries.getChaptersById(id, Chapter::mapper) }
 
@@ -132,6 +135,12 @@ class ChapterRepositoryImpl(private val handler: DatabaseHandler) : ChapterRepos
     private suspend fun partialUpdate(vararg updates: ChapterUpdate) {
         handler.await(inTransaction = true) {
             updates.forEach { update ->
+                val sourceOrder = update.sourceOrder
+                if (sourceOrder != null && update == ChapterUpdate(update.id, sourceOrder = sourceOrder)) {
+                    // The other one also writes the indexes again, and this is done to all of the chapters of a title
+                    chaptersQueries.updateSourceOrder(chapterId = update.id, sourceOrder = sourceOrder)
+                    return@forEach
+                }
                 chaptersQueries.update(
                     chapterId = update.id,
                     mangaId = update.mangaId,

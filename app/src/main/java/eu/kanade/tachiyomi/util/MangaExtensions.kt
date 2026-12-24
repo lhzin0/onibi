@@ -2,10 +2,8 @@ package eu.kanade.tachiyomi.util
 
 import android.app.Activity
 import android.content.Context
-import android.content.DialogInterface
 import android.view.View
 import android.widget.Toast
-import androidx.appcompat.app.AlertDialog
 import co.touchlab.kermit.Logger
 import com.bluelinelabs.conductor.Controller
 import com.google.android.material.snackbar.BaseTransientBottomBar
@@ -18,38 +16,37 @@ import eu.kanade.tachiyomi.data.track.TrackManager
 import eu.kanade.tachiyomi.data.track.TrackService
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.LocalSource
+import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.SManga
 import eu.kanade.tachiyomi.ui.category.addtolibrary.SetCategoriesSheet
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
-import eu.kanade.tachiyomi.ui.migration.MigrationFlags
+import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.ui.migration.manga.process.MigrationProcessAdapter
 import eu.kanade.tachiyomi.util.chapter.fetchAndApplyMangaUpdateOnAdd
 import eu.kanade.tachiyomi.util.chapter.syncChaptersWithTrackServiceTwoWay
-import eu.kanade.tachiyomi.util.lang.asButton
+import eu.kanade.tachiyomi.util.manga.LibraryMatcher
 import eu.kanade.tachiyomi.util.system.launchIO
-import eu.kanade.tachiyomi.util.system.launchUI
-import eu.kanade.tachiyomi.util.system.materialAlertDialog
-import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.withNonCancellableContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.setAction
-import eu.kanade.tachiyomi.util.view.setPositiveButton
-import eu.kanade.tachiyomi.util.view.setTitle
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.DelicateCoroutinesApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.GlobalScope
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.category.interactor.SetMangaCategories
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.library.LibraryPreferences
-import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.UpdateManga
 import yokai.domain.manga.models.MangaUpdate
 import yokai.domain.track.interactor.InsertTrack
@@ -57,7 +54,6 @@ import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.util.Date
 import java.util.Locale
-import android.R as AR
 
 fun Manga.isLocal() = source == LocalSource.ID
 
@@ -143,22 +139,19 @@ suspend fun List<Manga>.moveCategories(
 
     val getCategories: GetCategories = Injekt.get()
     val categories = getCategories.await()
-    val mangaCategories = map { manga ->
-        manga.id?.let { mangaId -> getCategories.awaitByMangaId(mangaId) }.orEmpty()
-    }
-    val commonCategories = mangaCategories.reduce { set1, set2 -> set1.intersect(set2.toSet()).toMutableList() }.toSet()
-    val mixedCategories = mangaCategories.flatten().distinct().subtract(commonCategories).toMutableList()
+    val idsByManga = getCategories.awaitIdsByManga()
+    val categoriesOfEach = map { manga -> idsByManga[manga.id].orEmpty() }
 
     withUIContext {
         SetCategoriesSheet(
             activity,
             this@moveCategories,
             categories.toMutableList(),
-            categories.map {
-                when (it) {
-                    in commonCategories -> TriStateCheckBox.State.CHECKED
-                    in mixedCategories -> TriStateCheckBox.State.IGNORE
-                    else -> TriStateCheckBox.State.UNCHECKED
+            categories.map { category ->
+                when (categoriesOfEach.count { category.id in it }) {
+                    size -> TriStateCheckBox.State.CHECKED
+                    0 -> TriStateCheckBox.State.UNCHECKED
+                    else -> TriStateCheckBox.State.IGNORE
                 }
             }.toTypedArray(),
             false,
@@ -168,53 +161,46 @@ suspend fun List<Manga>.moveCategories(
     }
 }
 
+/**
+ * @param askIfInLibrary for when nothing on the screen says that this would remove a title that is in the library
+ * @param onMangaAdded gets the id of the title that this one was migrated from, if any, and whether that one is still
+ * in the library
+ */
 suspend fun Manga.addOrRemoveToFavorites(
     preferences: PreferencesHelper,
     view: View,
     activity: Activity,
     sourceManager: SourceManager,
     controller: Controller,
-    checkForDupes: Boolean = true,
+    askIfInLibrary: Boolean = false,
     onMangaAdded: (Pair<Long, Boolean>?) -> Unit,
     onMangaMoved: () -> Unit,
     onMangaDeleted: () -> Unit,
     getCategories: GetCategories = Injekt.get(),
     setMangaCategories: SetMangaCategories = Injekt.get(),
-    getManga: GetManga = Injekt.get(),
     updateManga: UpdateManga = Injekt.get(),
     @OptIn(DelicateCoroutinesApi::class)
     scope: CoroutineScope = GlobalScope,
 ): Snackbar? {
     if (!favorite) {
-        if (checkForDupes) {
-            val duplicateManga = getManga.awaitDuplicateFavorite(this.title, this.source)
-            if (duplicateManga != null) {
-                showAddDuplicateDialog(
-                    this,
-                    duplicateManga,
-                    activity,
-                    sourceManager,
-                    controller,
-                    addManga = {
-                        addOrRemoveToFavorites(
-                            preferences,
-                            view,
-                            activity,
-                            sourceManager,
-                            controller,
-                            false,
-                            onMangaAdded,
-                            onMangaMoved,
-                            onMangaDeleted,
-                            scope = scope,
-                        )
-                    },
-                    migrateManga = { source, faved ->
-                        onMangaAdded(source to faved)
-                    },
-                    scope = scope,
-                )
-                return null
+        val match = Injekt.get<LibraryMatcher>().find(this)
+        if (match != null) {
+            val matchSource = sourceManager.getOrStub(match.manga.source).name
+            when (activity.askAboutLibraryMatch(match, matchSource, sourceManager.getOrStub(source).name)) {
+                InLibraryChoice.ADD -> {}
+
+                InLibraryChoice.SHOW -> {
+                    controller.open(match.manga)
+                    return null
+                }
+
+                InLibraryChoice.MIGRATE -> {
+                    val isOldInLibrary = migrateFrom(match.manga, view, activity, sourceManager) ?: return null
+                    withUIContext { onMangaAdded(match.manga.id!! to isOldInLibrary) }
+                    return null
+                }
+
+                else -> return null
             }
         }
 
@@ -332,6 +318,26 @@ suspend fun Manga.addOrRemoveToFavorites(
             }
         }
     } else {
+        if (askIfInLibrary) {
+            when (activity.askAboutTitleInLibrary(this, sourceManager.getOrStub(source).name)) {
+                InLibraryChoice.REMOVE -> {}
+
+                InLibraryChoice.SHOW -> {
+                    controller.open(this)
+                    return null
+                }
+
+                InLibraryChoice.MIGRATE -> {
+                    val skipPreMigration = preferences.skipPreMigration().get()
+                    withUIContext {
+                        PreMigrationController.navigateToMigration(skipPreMigration, controller.router, listOf(id!!))
+                    }
+                    return null
+                }
+
+                else -> return null
+            }
+        }
         val lastAddedDate = date_added
         favorite = false
         date_added = 0
@@ -375,6 +381,10 @@ suspend fun Manga.addOrRemoveToFavorites(
     return null
 }
 
+private suspend fun Controller.open(manga: Manga) = withUIContext {
+    router.pushController(MangaDetailsController(manga).withFadeTransaction())
+}
+
 private suspend fun Manga.showSetCategoriesSheet(
     activity: Activity,
     categories: List<Category>,
@@ -400,107 +410,60 @@ private suspend fun Manga.showSetCategoriesSheet(
     }
 }
 
-private suspend fun showAddDuplicateDialog(
-    newManga: Manga,
-    libraryManga: Manga,
+/**
+ * Brings what [old] has in the library to this title.
+ *
+ * @return whether [old] is still in the library, or null when nothing was migrated
+ */
+private suspend fun Manga.migrateFrom(
+    old: Manga,
+    view: View,
     activity: Activity,
     sourceManager: SourceManager,
-    controller: Controller,
-    addManga: suspend () -> Unit,
-    migrateManga: (Long, Boolean) -> Unit,
-    @OptIn(DelicateCoroutinesApi::class)
-    scope: CoroutineScope = GlobalScope,
-) = withUIContext {
-    val source = sourceManager.getOrStub(libraryManga.source)
-
-    val titles by lazy { MigrationFlags.titles(activity, libraryManga) }
-    fun migrateManga(mDialog: DialogInterface, replace: Boolean) {
-        val listView = (mDialog as AlertDialog).listView
-        val enabled = titles.indices.map { listView.isItemChecked(it) }.toTypedArray()
-        val flags = MigrationFlags.getFlagsFromPositions(enabled, libraryManga)
-        val enhancedServices by lazy { Injekt.get<TrackManager>().services.filterIsInstance<EnhancedTrackService>() }
-        scope.launchUI {
+): Boolean? = coroutineScope {
+    val source = sourceManager.getOrStub(source)
+    // Starts while the user is still choosing, as it can take a few seconds
+    val chapters = async(Dispatchers.IO) { hasChaptersToMigrateTo(source) }
+    val choice = activity.askWhatToMigrate(old)
+    if (choice == null) {
+        chapters.cancel()
+        return@coroutineScope null
+    }
+    val progress = withUIContext { view.snack(MR.strings.migrating_progress, Snackbar.LENGTH_INDEFINITE) }
+    try {
+        if (!chapters.await()) {
+            withUIContext {
+                activity.toast(
+                    activity.getString(MR.strings.could_not_load_chapters_to_migrate, source.name),
+                    Toast.LENGTH_LONG,
+                )
+            }
+            return@coroutineScope null
+        }
+        // Halfway through, the old one is already out of the library and the new one isn't in it yet
+        withNonCancellableContext {
             MigrationProcessAdapter.migrateMangaInternal(
-                flags,
-                enhancedServices,
+                choice.flags,
+                Injekt.get<TrackManager>().services.filterIsInstance<EnhancedTrackService>(),
                 Injekt.get(),
                 Injekt.get(),
+                sourceManager.getOrStub(old.source),
                 source,
-                sourceManager.getOrStub(newManga.source),
-                libraryManga,
-                newManga,
-                replace,
+                old,
+                this@migrateFrom,
+                choice.replace,
             )
         }
-        migrateManga(libraryManga.source, !replace)
+        !choice.replace
+    } finally {
+        progress.dismiss()
     }
-
-    activity.materialAlertDialog().apply {
-        setCustomTitleAndMessage(0, activity.getString(MR.strings.confirm_manga_add_duplicate, source.name))
-        setItems(
-            arrayOf(
-                activity.getString(
-                    MR.strings.show_,
-                    libraryManga.seriesType(activity, sourceManager),
-                ).asButton(activity),
-                activity.getString(MR.strings.add_to_library).asButton(activity),
-                activity.getString(MR.strings.migrate).asButton(activity, !newManga.initialized),
-            ),
-        ) { dialog, i ->
-            when (i) {
-                0 -> controller.router.pushController(
-                    MangaDetailsController(libraryManga)
-                        .withFadeTransaction(),
-                )
-
-                1 -> scope.launchIO { addManga() }
-
-                2 -> {
-                    if (!newManga.initialized) {
-                        activity.toast(MR.strings.must_view_details_before_migration, Toast.LENGTH_LONG)
-                        return@setItems
-                    }
-                    activity.materialAlertDialog().apply {
-                        setTitle(MR.strings.migration)
-                        setMultiChoiceItems(
-                            titles,
-                            titles.map { true }.toBooleanArray(),
-                            null,
-                        )
-                        setPositiveButton(MR.strings.migrate) { mDialog, _ ->
-                            migrateManga(mDialog, true)
-                        }
-                        setNegativeButton(AR.string.copy) { mDialog, _ ->
-                            migrateManga(mDialog, false)
-                        }
-                        setNeutralButton(AR.string.cancel, null)
-                        setCancelable(true)
-                    }.show()
-                }
-
-                else -> {}
-            }
-            dialog.dismiss()
-        }
-        setNegativeButton(activity.getString(AR.string.cancel)) { _, _ -> }
-        setCancelable(true)
-    }.create().apply {
-        setOnShowListener {
-            if (!newManga.initialized) {
-                val listView = (it as AlertDialog).listView
-                val view = listView.getChildAt(2)
-                view?.setOnClickListener {
-                    if (!newManga.initialized) {
-                        activity.toast(
-                            MR.strings.must_view_details_before_migration,
-                            Toast.LENGTH_LONG,
-                        )
-                    }
-                }
-            }
-        }
-    }.show()
 }
+
+/** A title that was only seen in a list has none yet, and what was read would be lost without them */
+private suspend fun Manga.hasChaptersToMigrateTo(source: Source, getChapter: GetChapter = Injekt.get()): Boolean =
+    (initialized && getChapter.awaitAll(this, false).isNotEmpty()) ||
+        fetchAndApplyMangaUpdateOnAdd(this, source, fetchDetails = true, fetchChapters = true)
 
 fun Manga.autoAddTrack(onMangaMoved: () -> Unit) {
     val loggedServices = Injekt.get<TrackManager>().services.filter { it.isLogged }

@@ -12,10 +12,12 @@ class MangaCategory {
 
     companion object {
 
-        fun create(manga: Manga, category: Category): MangaCategory {
+        fun create(manga: Manga, category: Category) = create(manga.id!!, category.id!!)
+
+        fun create(mangaId: Long, categoryId: Int): MangaCategory {
             val mc = MangaCategory()
-            mc.manga_id = manga.id!!
-            mc.category_id = category.id!!
+            mc.manga_id = mangaId
+            mc.category_id = categoryId
             return mc
         }
     }

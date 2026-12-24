@@ -8,6 +8,9 @@ interface CategoryRepository {
     suspend fun getAll(): List<Category>
     suspend fun getAllByMangaId(mangaId: Long): List<Category>
 
+    /** Ids of the categories that each title is in, by its id. The titles in none are left out */
+    suspend fun getIdsByManga(): Map<Long, Set<Int>>
+
     /** How many titles of the library are in each category, by its id. The empty ones are left out */
     suspend fun getTitleCounts(): Map<Long, Long>
 

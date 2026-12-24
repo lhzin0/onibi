@@ -52,7 +52,7 @@ class GlobalSearchPresenterTest {
         every { source.getFilterList() } returns FilterList(emptyList())
         coEvery { source.getSearchManga(any(), any(), any()) } coAnswers {
             // No results needed -- an empty MangasPage exercises the items/loadTime merge
-            // without touching GetManga/InsertManga (both skipped when `mangas` is empty).
+            // without touching GetManga/NetworkToLocalManga (both skipped when `mangas` is empty).
             delay(delayMs)
             MangasPage(emptyList(), false)
         }

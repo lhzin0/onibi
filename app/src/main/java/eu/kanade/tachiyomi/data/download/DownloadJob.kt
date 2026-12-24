@@ -63,9 +63,11 @@ class DownloadJob(val context: Context, workerParams: WorkerParameters) : Corout
 
         // Keep the worker running when needed
         return try {
+            var checks = 0
             while (active) {
                 delay(100)
-                networkCheck = checkConnectivity()
+                // It has to be asked to the system, unlike the rest
+                if (++checks % CHECKS_PER_SECOND == 0) networkCheck = checkConnectivity()
                 active = !isStopped && networkCheck && downloadManager.isRunning
             }
             Result.success()
@@ -96,6 +98,7 @@ class DownloadJob(val context: Context, workerParams: WorkerParameters) : Corout
     companion object {
         private const val TAG = "Downloader"
         private const val START_EXT_JOB_AFTER = "StartExtJobAfter"
+        private const val CHECKS_PER_SECOND = 10
 
         fun start(context: Context, alsoStartExtJob: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<DownloadJob>()

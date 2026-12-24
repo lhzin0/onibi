@@ -56,11 +56,13 @@ import eu.kanade.tachiyomi.util.system.connectivityManager
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.launchIO
+import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.setTextInput
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.w
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.applyBottomAnimatedInsets
@@ -305,7 +307,7 @@ open class BrowseSourceController(bundle: Bundle) :
                     object : androidx.recyclerview.widget.GridLayoutManager.SpanSizeLookup() {
                         override fun getSpanSize(position: Int): Int {
                             return when (adapter?.getItemViewType(position)) {
-                                R.layout.manga_grid_item, null -> 1
+                                R.layout.manga_compose_grid_item, null -> 1
                                 else -> spanCount
                             }
                         }
@@ -691,16 +693,15 @@ open class BrowseSourceController(bundle: Bundle) :
 
     private fun refreshFavoriteStatuses() {
         val items = adapter?.currentItems?.filterIsInstance<BrowseSourceItem>() ?: return
-        viewScope.launchIO {
+        if (items.isEmpty()) return
+        viewScope.launchUI {
+            val ids = items.map { it.mangaId }.distinct()
+            val titles = withIOContext { getManga.awaitByIds(ids) }.associateBy { it.id }
             items.forEach { item ->
-                val id = item.manga.id ?: return@forEach
-                val fresh = getManga.awaitById(id) ?: return@forEach
-                if (fresh.favorite != item.manga.favorite) {
-                    withUIContext {
-                        val holder = getHolder(item.mangaId)
-                        if (holder != null) item.updateManga(holder, fresh)
-                    }
-                }
+                val fresh = titles[item.mangaId] ?: return@forEach
+                if (fresh.favorite == item.manga.favorite) return@forEach
+                val holder = getHolder(item.mangaId)
+                if (holder != null) item.updateManga(holder, fresh) else item.updateMangaSilently(fresh)
             }
         }
     }
@@ -1018,7 +1019,7 @@ open class BrowseSourceController(bundle: Bundle) :
      *
      * Adds the manga to the default category if none is set it shows a list of categories for the user to put the manga
      * in, the list consists of the default category plus the user's categories. The default category is preselected on
-     * new manga, and on already favorited manga the manga's categories are preselected.
+     * new manga. What is already in the library, here or in another source, is asked about instead.
      *
      * @param position the position of the element clicked.
      */
@@ -1028,23 +1029,27 @@ open class BrowseSourceController(bundle: Bundle) :
         val activity = activity ?: return
         viewScope.launchIO {
             withUIContext { snack?.dismiss() }
-            snack = manga.addOrRemoveToFavorites(
+            val newSnack = manga.addOrRemoveToFavorites(
                 preferences,
                 view,
                 activity,
                 presenter.sourceManager,
                 this@BrowseSourceController,
-                onMangaAdded = {
+                askIfInLibrary = true,
+                onMangaAdded = { migratedFrom ->
+                    // The one that it replaced may be from this source too
+                    if (migratedFrom != null) refreshFavoriteStatuses()
                     adapter?.notifyItemChanged(position)
                     snack = view.snack(MR.strings.added_to_library)
                 },
                 onMangaMoved = { adapter?.notifyItemChanged(position) },
                 onMangaDeleted = { presenter.confirmDeletion(manga) },
                 scope = viewScope,
-            )
-            if (snack?.duration == Snackbar.LENGTH_INDEFINITE) {
+            ) ?: return@launchIO
+            snack = newSnack
+            if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
                 withUIContext {
-                    (activity as? MainActivity)?.setUndoSnackBar(snack)
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack)
                 }
             }
         }

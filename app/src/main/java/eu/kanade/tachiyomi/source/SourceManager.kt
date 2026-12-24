@@ -18,19 +18,30 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.runBlocking
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.CountDownLatch
 
 class SourceManager(
     private val context: Context,
     private val extensionManager: ExtensionManager,
 ) {
 
-    private val scope = CoroutineScope(Job() + Dispatchers.IO)
+    /** Apart from the threads of [Dispatchers.IO], as all of those could be waiting for the sources that it finds */
+    private val scope = CoroutineScope(Job() + Dispatchers.IO.limitedParallelism(1))
 
     private val sourcesMapFlow = MutableStateFlow(ConcurrentHashMap<Long, Source>())
+
+    /** Opens once the sources of the extensions already installed are known */
+    private val loaded = CountDownLatch(1)
+
+    /** Whoever needs a source too early waits, as not finding it would tell that it isn't installed */
+    private val sourcesMap: Map<Long, Source>
+        get() {
+            loaded.await()
+            return sourcesMapFlow.value
+        }
 
     private val stubSourcesMap = ConcurrentHashMap<Long, StubSource>()
 
@@ -53,18 +64,17 @@ class SourceManager(
                         }
                     }
                     sourcesMapFlow.value = mutableMap
+                    loaded.countDown()
                 }
         }
     }
 
     fun get(sourceKey: Long): Source? {
-        return sourcesMapFlow.value[sourceKey]
+        return sourcesMap[sourceKey]
     }
 
     fun getOrStub(sourceKey: Long): Source {
-        return sourcesMapFlow.value[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) {
-            runBlocking { StubSource(sourceKey) }
-        }
+        return sourcesMap[sourceKey] ?: stubSourcesMap.getOrPut(sourceKey) { StubSource(sourceKey) }
     }
 
     fun isDelegatedSource(source: Source): Boolean {
@@ -75,9 +85,9 @@ class SourceManager(
         return delegatedSources.values.find { it.urlName == urlName }?.delegatedHttpSource
     }
 
-    fun getOnlineSources() = sourcesMapFlow.value.values.filterIsInstance<HttpSource>()
+    fun getOnlineSources() = sourcesMap.values.filterIsInstance<HttpSource>()
 
-    fun getCatalogueSources() = sourcesMapFlow.value.values.filterIsInstance<CatalogueSource>()
+    fun getCatalogueSources() = sourcesMap.values.filterIsInstance<CatalogueSource>()
 
     @Suppress("OverridingDeprecatedMember")
     inner class StubSource(override val id: Long) : Source {

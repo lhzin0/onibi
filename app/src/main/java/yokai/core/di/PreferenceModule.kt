@@ -45,7 +45,7 @@ fun preferenceModule(application: Application) = module {
         NetworkPreferences(
             get(),
             BuildConfig.FLAVOR == "dev" || BuildConfig.DEBUG,
-            WebViewUtil.getDefaultUserAgent(),
+            WebViewUtil::getDefaultUserAgent,
         )
     }
 

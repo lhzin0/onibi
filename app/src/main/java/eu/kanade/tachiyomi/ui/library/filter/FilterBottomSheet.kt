@@ -8,6 +8,7 @@ import android.widget.Button
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
+import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updatePaddingRelative
 import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
@@ -394,14 +395,14 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
             val libraryManga = controller?.presenter?.currentLibraryItems ?: return@withIOContext
             checked = true
             var types = mutableSetOf<StringResource>()
-            libraryManga.forEach {
-                if (it !is LibraryMangaItem) return@forEach
-                when (it.manga.manga.seriesType(sourceManager = sourceManager)) {
+            for (item in libraryManga) {
+                if (item !is LibraryMangaItem) continue
+                when (item.manga.manga.seriesType(sourceManager = sourceManager)) {
                     Manga.TYPE_MANHWA, Manga.TYPE_WEBTOON -> types.add(MR.strings.manhwa)
                     Manga.TYPE_MANHUA -> types.add(MR.strings.manhua)
                     Manga.TYPE_COMIC -> types.add(MR.strings.comic)
                 }
-                if (types.size == 3) return@forEach
+                if (types.size == 3) break
             }
             val sortedTypes = arrayOf(MR.strings.manhwa, MR.strings.manhua, MR.strings.comic)
             types = types.sortedBy { sortedTypes.indexOf(it) }.toMutableSet()
@@ -631,16 +632,17 @@ class FilterBottomSheet @JvmOverloads constructor(context: Context, attrs: Attri
     }
 
     private fun reSortViews() {
-        binding.filterLayout.removeAllViews()
-        binding.filterLayout.addView(fullFilterButton)
-        filterItems.filter { it.isActivated }.forEach {
-            binding.filterLayout.addView(it)
+        val (active, inactive) = filterItems.partition { it.isActivated }
+        val views = buildList {
+            add(fullFilterButton)
+            addAll(active)
+            addAll(inactive)
+            if (active.isNotEmpty()) add(clearButton)
         }
-        filterItems.filterNot { it.isActivated }.forEach {
-            binding.filterLayout.addView(it)
-        }
-        if (filterItems.any { it.isActivated }) {
-            binding.filterLayout.addView(clearButton)
+        // Asked for a few times while the library opens, mostly for the order they are already in
+        if (binding.filterLayout.children.toList() != views) {
+            binding.filterLayout.removeAllViews()
+            views.forEach(binding.filterLayout::addView)
         }
         binding.filterScroll.scrollTo(0, 0)
     }

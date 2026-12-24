@@ -12,6 +12,7 @@ import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlurEffect
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.translate
@@ -24,6 +25,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import eu.kanade.tachiyomi.widget.GlassEdge
 import eu.kanade.tachiyomi.widget.GlassSurface
 
 /** Keeps in [backdrop] what is drawn, for the [glass] over it */
@@ -58,5 +60,9 @@ fun Modifier.glass(backdrop: GraphicsLayer, shape: Shape): Modifier = composed {
             }
             drawRect(tint)
         }
-        .border(1.dp, Color(GlassSurface.edgeColor(surface)), shape)
+        .border(
+            GlassEdge.WIDTH.dp,
+            Brush.verticalGradient(listOf(Color(GlassEdge.topColor(surface)), Color(GlassEdge.bottomColor(surface)))),
+            shape,
+        )
 }

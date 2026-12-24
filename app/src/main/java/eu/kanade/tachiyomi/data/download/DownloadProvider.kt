@@ -32,13 +32,15 @@ class DownloadProvider(private val context: Context) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     /**
-     * The root directory for downloads.
+     * The root directory for downloads. The system may take long to answer about it, so it's left for who needs it.
      */
-    private var downloadsDir = storageManager.getDownloadsDirectory()
+    @Volatile
+    private var lazyDownloadsDir = lazy { storageManager.getDownloadsDirectory() }
+    private val downloadsDir get() = lazyDownloadsDir.value
 
     init {
         storageManager.changes.onEach {
-            downloadsDir = storageManager.getDownloadsDirectory()
+            lazyDownloadsDir = lazyOf(storageManager.getDownloadsDirectory())
         }.launchIn(scope)
     }
 
@@ -85,10 +87,35 @@ class DownloadProvider(private val context: Context) {
      * @param source the source of the chapter.
      */
     fun findChapterDir(chapter: Chapter, manga: Manga, source: Source): UniFile? {
-        val mangaDir = findMangaDir(manga, source)
-        return getValidChapterDirNames(chapter).asSequence()
-            .mapNotNull { mangaDir?.findFile(it) ?: mangaDir?.findFile("$it.cbz") }
-            .firstOrNull()
+        val mangaDir = findMangaDir(manga, source) ?: return null
+        return findChapterDir(chapter, mangaDir::findFile)
+    }
+
+    private inline fun findChapterDir(chapter: Chapter, find: (String) -> UniFile?): UniFile? {
+        return getValidChapterDirNames(chapter).firstNotNullOfOrNull { find(it) ?: find("$it.cbz") }
+    }
+
+    /**
+     * Returns the chapters that aren't downloaded yet, going by what is in the folder.
+     *
+     * @param chapters the chapters to query.
+     * @param manga the manga of the chapters.
+     * @param source the source of the chapters.
+     */
+    fun filterNotDownloaded(chapters: List<Chapter>, manga: Manga, source: Source): List<Chapter> {
+        val find = findMangaDir(manga, source)?.finderFor(chapters) ?: return chapters
+        return chapters.filter { findChapterDir(it, find) == null }
+    }
+
+    /**
+     * Returns how to find a file by its name in this folder. Each search asks the system about the folder and then
+     * about the file, a few times per chapter, so when there are many it's asked only once for all that is in it.
+     */
+    private fun UniFile.finderFor(chapters: List<Chapter>): (String) -> UniFile? {
+        if (chapters.size < CHAPTERS_WORTH_LISTING) return ::findFile
+        // The storage of Android doesn't tell upper from lower case either
+        val files = listFiles().orEmpty().associateBy { it.name?.lowercase() }
+        return { files[it.lowercase()] }
     }
 
     /**
@@ -99,12 +126,8 @@ class DownloadProvider(private val context: Context) {
      * @param source the source of the chapter.
      */
     fun findChapterDirs(chapters: List<Chapter>, manga: Manga, source: Source): List<UniFile> {
-        val mangaDir = findMangaDir(manga, source) ?: return emptyList()
-        return chapters.mapNotNull { chapter ->
-            getValidChapterDirNames(chapter).map { listOf(it, "$it.cbz") }.flatten().asSequence()
-                .mapNotNull { mangaDir.findFile(it) }
-                .firstOrNull()
-        }
+        val find = findMangaDir(manga, source)?.finderFor(chapters) ?: return emptyList()
+        return chapters.mapNotNull { findChapterDir(it, find) }
     }
 
     fun renameMangaFolder(from: String, to: String, sourceId: Long) {
@@ -170,11 +193,11 @@ class DownloadProvider(private val context: Context) {
      * @param source the source of the chapter.
      */
     fun findTempChapterDirs(chapters: List<Chapter>, manga: Manga, source: Source): List<UniFile> {
-        val mangaDir = findMangaDir(manga, source) ?: return emptyList()
+        val find = findMangaDir(manga, source)?.finderFor(chapters) ?: return emptyList()
         return chapters.flatMap {
             listOfNotNull(
-                mangaDir.findFile("${getChapterDirName(it)}_tmp"),
-                mangaDir.findFile("${getChapterDirName(it, includeId = true)}_tmp"),
+                find("${getChapterDirName(it)}_tmp"),
+                find("${getChapterDirName(it, includeId = true)}_tmp"),
             )
         }
     }
@@ -222,17 +245,26 @@ class DownloadProvider(private val context: Context) {
      *
      * @param chapter the chapter to query.
      */
-    fun getValidChapterDirNames(chapter: Chapter): List<String> {
-        return buildList {
-            add(getChapterDirName(chapter))
-            add(getChapterDirName(chapter, includeBlank = true))
+    fun getValidChapterDirNames(chapter: Chapter): List<String> = validChapterDirNames(chapter).distinct().toList()
 
-            add(getChapterDirName(chapter, includeBlank = false, includeId = true))
-            add(getChapterDirName(chapter, includeBlank = true, includeId = true))
+    /** Whether [dirNames] has the chapter. It's nearly always under the first name, so the others are only made without it */
+    fun hasChapterDir(dirNames: Set<String>, chapter: Chapter): Boolean =
+        dirNames.isNotEmpty() && validChapterDirNames(chapter).any { it in dirNames }
 
-            // Legacy chapter directory name used in v0.8.4 and before
-            add(DiskUtil.buildValidFilename(chapter.name))
-        }.distinct()
+    private fun validChapterDirNames(chapter: Chapter) = sequence {
+        yield(getChapterDirName(chapter))
+        yield(getChapterDirName(chapter, includeBlank = true))
+
+        yield(getChapterDirName(chapter, includeBlank = false, includeId = true))
+        yield(getChapterDirName(chapter, includeBlank = true, includeId = true))
+
+        // Legacy chapter directory name used in v0.8.4 and before
+        yield(DiskUtil.buildValidFilename(chapter.name))
+    }
+
+    private companion object {
+        /** From how many chapters on it's faster to read the whole folder than to look for each one of them */
+        const val CHAPTERS_WORTH_LISTING = 3
     }
 }
 
