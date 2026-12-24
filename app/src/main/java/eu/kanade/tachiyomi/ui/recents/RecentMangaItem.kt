@@ -29,12 +29,13 @@ class RecentMangaItem(
         get() = (listOf(ChapterHistory(chapter)) + mch.extraChapters).sortedBy { it.chapter_number }
 
     val pendingDownloads: List<Chapter>
-        get() = groupChapters.filter { chapter ->
-            !chapter.read && !mch.manga.isLocal() &&
-                downloadInfo.find { it.chapterId == chapter.id }?.status.let {
-                    it == Download.State.NOT_DOWNLOADED || it == Download.State.ERROR
-                }
-        }.map { it.chapter }
+        get() {
+            if (mch.manga.isLocal()) return emptyList()
+            val pending = downloadInfo
+                .filter { it.status == Download.State.NOT_DOWNLOADED || it.status == Download.State.ERROR }
+                .mapTo(HashSet()) { it.chapterId }
+            return groupChapters.filter { !it.read && it.id in pending }.map { it.chapter }
+        }
 
     override fun getLayoutRes(): Int = R.layout.recent_manga_item
 

@@ -278,22 +278,25 @@ class MangaDetailsPresenter(
 
         val fetchMangaNeeded = !manga.initialized
         val fetchChaptersNeeded = runBlocking { getChaptersNow() }.isEmpty()
+        val isFetchNeeded = fetchMangaNeeded || fetchChaptersNeeded
+        // Before the page is laid out, or what's left for later holds up the transition that opens it
+        if (!isFetchNeeded) controller.updateChapters()
 
         presenterScope.launch {
-            isLoading = true
-            withUIContext {
-                controller.updateHeader()
-            }
-            if (fetchMangaNeeded || fetchChaptersNeeded) {
+            if (isFetchNeeded) {
+                isLoading = true
+                withUIContext {
+                    controller.updateHeader()
+                }
                 fetchMangaUpdateFromSource(
                     fetchDetails = fetchMangaNeeded,
                     fetchChapters = fetchChaptersNeeded,
                     manualFetch = false,
                 )
-            }
-            isLoading = false
-            withUIContext {
-                controller.updateChapters()
+                isLoading = false
+                withUIContext {
+                    controller.updateChapters()
+                }
             }
 
             tracksAndNotesJob?.join()
@@ -302,7 +305,7 @@ class MangaDetailsPresenter(
             // against an empty list and silently does nothing.
             refreshTracking(false)
 
-            // Runs after updateHeader() so the manga header (and its related-manga section) has
+            // Runs after updateChapters() so the manga header (and its related-manga section) has
             // already been created - otherwise the first push from here can be dropped because
             // there's no view to update yet.
             fetchRelatedMangaIfEnabled()

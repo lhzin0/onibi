@@ -18,6 +18,16 @@ internal fun mergeChapters(
     new: List<ChapterHistory>,
 ): List<ChapterHistory> = (current + new).filter { it.id != first.id }.distinctBy { it.id }
 
+/**
+ * What a page of [pageSize] results has, without its last group when the page may have cut it, as its count would
+ * change along with the next page
+ */
+internal fun <T> List<T>.withoutCutGroup(pageSize: Int, group: (T) -> Any?): List<T> {
+    if (size < pageSize) return this
+    val last = group(last())
+    return dropLastWhile { group(it) == last }.ifEmpty { this }
+}
+
 /** What a group is about: the chapters left to read, or all of them once there are none */
 internal fun List<Chapter>.unreadOrAll() = filterNot { it.read }.ifEmpty { this }
 

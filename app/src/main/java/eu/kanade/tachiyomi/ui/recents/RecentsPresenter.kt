@@ -79,6 +79,10 @@ class RecentsPresenter(
             field = value
             resetOffsets()
         }
+
+    /** The start of each list as it was last seen, to show at once when going back to it */
+    private val lastSeen = mutableMapOf<RecentsViewType, List<RecentMangaItem>>()
+
     private val newAdditionsHeader = RecentMangaHeaderItem(RecentMangaHeaderItem.NEWLY_ADDED)
     private val newChaptersHeader = RecentMangaHeaderItem(RecentMangaHeaderItem.NEW_CHAPTERS)
     private val continueReadingHeader = RecentMangaHeaderItem(RecentMangaHeaderItem.CONTINUE_READING)
@@ -97,6 +101,13 @@ class RecentsPresenter(
         shouldMoveToTop = true
         pageOffset = 0
         expandedSectionsMap.clear()
+    }
+
+    /** When what the lists are made of has changed */
+    private fun restart() {
+        lastSeen.clear()
+        resetOffsets()
+        getRecents()
     }
 
     private var pageOffset = 0
@@ -145,18 +156,12 @@ class RecentsPresenter(
         ).forEach {
             it.changes()
                 .drop(1)
-                .onEach {
-                    resetOffsets()
-                    getRecents()
-                }
+                .onEach { restart() }
                 .launchIn(presenterScope)
         }
         CategoryLock.closedFlow
             .drop(1)
-            .onEach {
-                resetOffsets()
-                getRecents()
-            }
+            .onEach { restart() }
             .launchIn(presenterScope)
         recentsPreferences.groupRecentsByType().changes()
             .drop(1)
@@ -164,12 +169,13 @@ class RecentsPresenter(
             .launchIn(presenterScope)
     }
 
-    fun getRecents(updatePageCount: Boolean = false) {
+    /** @param isAwaited when it's what the user has just asked for */
+    fun getRecents(updatePageCount: Boolean = false, isAwaited: Boolean = false) {
         val oldQuery = query
         recentsJob?.cancel()
         recentsJob = presenterScope.launch {
             // Coalesces bursts of near-simultaneous calls (several fire during a cold start).
-            delay(100)
+            if (!isAwaited) delay(100)
             runRecents(oldQuery, updatePageCount)
         }
     }
@@ -196,13 +202,7 @@ class RecentsPresenter(
     ) {
         if (retryCount > 5) {
             finished = true
-            setDownloadedChapters(recentItems)
-            if (customViewType == null) {
-                withContext(Dispatchers.Main) {
-                    view?.showLists(recentItems, false)
-                    isLoading = false
-                }
-            }
+            showRecents(hasNewItems = false, isShown = customViewType == null)
             return
         }
         val viewType = customViewType ?: viewType
@@ -215,6 +215,7 @@ class RecentsPresenter(
 
         val isCustom = customViewType != null
         val isEndless = isUngrouped && limit != 0
+        val isResuming = !updatePageCount && !isOnFirstPage
         var extraCount = 0
         val cReading: List<MangaChapterHistory> = when (viewType) {
             RecentsViewType.GroupedAll, RecentsViewType.UngroupedAll -> {
@@ -222,7 +223,7 @@ class RecentsPresenter(
                     showRead,
                     true,
                     isEndless,
-                    !updatePageCount && !isOnFirstPage,
+                    isResuming,
                     query,
                     (if (isCustom) ENDLESS_LIMIT else pageOffset).toLong(),
                 )
@@ -232,14 +233,14 @@ class RecentsPresenter(
                 val items = if (groupChaptersHistory == GroupType.BySeries) {
                     getRecents.awaitBySeries(
                         true,
-                        !updatePageCount && !isOnFirstPage,
+                        isResuming,
                         query,
                         (if (isCustom) ENDLESS_LIMIT else pageOffset).toLong(),
                     )
                 } else {
                     getRecents.awaitUngrouped(
                         true,
-                        !updatePageCount && !isOnFirstPage,
+                        isResuming,
                         query,
                         (if (isCustom) ENDLESS_LIMIT else pageOffset).toLong(),
                     )
@@ -293,13 +294,16 @@ class RecentsPresenter(
                 dateFormat.applyPattern("yyyy-MM-dd")
                 dateFormat.calendar.firstDayOfWeek =
                     Calendar.getInstance().get(Calendar.DAY_OF_WEEK)
-                getRecents.awaitUpdates(
+                val updates = getRecents.awaitUpdates(
                     true,
-                    !updatePageCount && !isOnFirstPage,
+                    isResuming,
                     query,
                     (if (isCustom) ENDLESS_LIMIT else pageOffset).toLong(),
                     recentsPreferences.filterUpdatesCategories().get().mapNotNull { it.toLongOrNull() },
-                ).groupBy {
+                )
+                if (updates.size < if (isResuming) pageOffset else UPDATES_LIMIT) finished = true
+                val whole = if (isResuming) updates else updates.withoutCutGroup(UPDATES_LIMIT) { it.manga.id }
+                whole.groupBy {
                     val date = it.chapter.date_fetch
                     it.manga.id to if (date <= 0L) "-1" else dateFormat.format(Date(date))
                 }
@@ -329,7 +333,7 @@ class RecentsPresenter(
             }
         }
         val extraChapterCount = cReading.sumOf { it.extraChapters.size }
-        if (cReading.size + extraChapterCount + extraCount < ENDLESS_LIMIT) {
+        if (!viewType.isUpdates && cReading.size + extraChapterCount + extraCount < ENDLESS_LIMIT) {
             finished = true
         }
 
@@ -452,24 +456,24 @@ class RecentsPresenter(
                 recentItems + newItems
             }
         }
-        val newCount = itemCount + newItems.size + extraCount +
-            if (viewType.isAll) 0 else newItems.sumOf { it.mch.extraChapters.size }
+        val newCount = itemCount + newItems.size
         val hasNewItems = newItems.isNotEmpty()
-        if (updatePageCount && (newCount < if (limit > 0) limit else 25) &&
-            (viewType != RecentsViewType.GroupedAll || query.isNotEmpty()) && limit != 0
-        ) {
+        // By rows and not by chapters, as a few titles can take whole pages, and the list would grow bit by bit
+        if (limit == -1 && isUngrouped && !finished && newCount < MIN_NEW_ROWS) {
             runRecents(oldQuery, true, retryCount + (if (hasNewItems) 0 else 1), newCount)
             return
         }
-        if (limit == -1) {
-            setDownloadedChapters(recentItems)
-            if (customViewType == null) {
-                withContext(Dispatchers.Main) {
-                    view?.showLists(recentItems, hasNewItems, shouldMoveToTop)
-                    isLoading = false
-                    shouldMoveToTop = false
-                }
-            }
+        if (limit == -1) showRecents(hasNewItems, isShown = customViewType == null)
+    }
+
+    private suspend fun showRecents(hasNewItems: Boolean, isShown: Boolean) {
+        setDownloadedChapters(recentItems)
+        if (!isShown) return
+        withContext(Dispatchers.Main) {
+            if (query.isEmpty()) lastSeen[viewType] = recentItems.take(LAST_SEEN_ROWS)
+            view?.showLists(recentItems, hasNewItems, shouldMoveToTop)
+            isLoading = false
+            shouldMoveToTop = false
         }
     }
 
@@ -523,7 +527,13 @@ class RecentsPresenter(
         }
         viewType = pref
         resetOffsets()
-        getRecents()
+        isLoading = true
+        lastSeen[pref]?.takeIf { query.isEmpty() }?.let {
+            recentItems = it
+            view?.showLists(it, hasNewItems = true, shouldMoveToTop = true)
+            shouldMoveToTop = false
+        }
+        getRecents(isAwaited = true)
     }
 
     /**
@@ -695,7 +705,7 @@ class RecentsPresenter(
     fun requestNext() {
         if (!isLoading) {
             isLoading = true
-            getRecents(true)
+            getRecents(updatePageCount = true, isAwaited = true)
         }
     }
 
@@ -739,6 +749,13 @@ class RecentsPresenter(
         }
 
         const val ENDLESS_LIMIT = 50
+
+        /** Chapters of the updates to load at a time, which takes as long as a few of them */
+        const val UPDATES_LIMIT = 500
+
+        /** More than what fits in a screen */
+        private const val MIN_NEW_ROWS = 15
+        private const val LAST_SEEN_ROWS = 30
         var SHORT_LIMIT = 25
             private set
 

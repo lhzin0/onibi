@@ -56,6 +56,7 @@ import androidx.core.view.WindowInsetsCompat.Type.ime
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.children
 import androidx.core.view.descendants
+import androidx.core.view.doOnNextLayout
 import androidx.core.view.forEach
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
@@ -306,6 +307,13 @@ fun NavigationBarView.getItemView(@IdRes id: Int): NavigationBarItemView? {
     val order = (menu as MenuBuilder).findItemIndex(id)
     val menuView = getChildAt(0) as? NavigationBarMenuView ?: return null
     return menuView.getChildAt(order) as? NavigationBarItemView
+}
+
+/** Shows what the list is about to change to at once, animating again from then on */
+fun RecyclerView.skipNextAnimations() {
+    val animator = itemAnimator ?: return
+    itemAnimator = null
+    doOnNextLayout { itemAnimator = animator }
 }
 
 fun RecyclerView.smoothScrollToTop() {

@@ -2,14 +2,19 @@ package yokai.util
 
 import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 
-fun limitAndOffset(isEndless: Boolean, isResuming: Boolean, offset: Long): Pair<Long, Long> {
+fun limitAndOffset(
+    isEndless: Boolean,
+    isResuming: Boolean,
+    offset: Long,
+    pageSize: Int = RecentsPresenter.ENDLESS_LIMIT,
+): Pair<Long, Long> {
     return when {
         isResuming && isEndless && offset > 0 -> {
             offset to 0L
         }
 
         isEndless -> {
-            RecentsPresenter.ENDLESS_LIMIT.toLong() to offset
+            pageSize.toLong() to offset
         }
 
         else -> {

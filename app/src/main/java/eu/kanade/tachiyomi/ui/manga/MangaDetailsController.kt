@@ -144,6 +144,7 @@ import eu.kanade.tachiyomi.util.system.setCustomTitleAndMessage
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.w
+import eu.kanade.tachiyomi.util.system.withDefContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.GroupedRowDivider
 import eu.kanade.tachiyomi.util.view.activityBinding
@@ -716,13 +717,6 @@ class MangaDetailsController :
                 onSuccess = { image ->
                     val drawable = image.asDrawable(view.context.resources)
 
-                    val copy = (drawable as? BitmapDrawable)?.let {
-                        BitmapDrawable(
-                            view.context.resources,
-                            it.bitmap.copy(Bitmap.Config.HARDWARE, false),
-                        )
-                    } ?: drawable
-
                     // Don't use 'copy', Palette doesn't like its bitmap, could be caused by mutability is disabled,
                     // or perhaps because it's HARDWARE configured, not entirely sure why, the behaviour is not
                     // documented by Google.
@@ -776,8 +770,14 @@ class MangaDetailsController :
                             }
                         }
                     }
-                    binding.mangaCoverFull.setImageDrawable(copy)
-                    getHeader()?.updateCover(manga!!)
+                    viewScope.launchUI {
+                        // A full size cover takes longer to copy than a frame lasts
+                        val copy = bitmap?.let { withDefContext { it.copy(Bitmap.Config.HARDWARE, false) } }
+                        binding.mangaCoverFull.setImageDrawable(
+                            copy?.let { BitmapDrawable(view.context.resources, it) } ?: drawable,
+                        )
+                        getHeader()?.updateCover(manga!!)
+                    }
                 },
                 onError = {
                     val file = presenter.coverCache.getCoverFile(manga!!.thumbnail_url, !manga!!.favorite)

@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.manga
 import android.animation.AnimatorInflater
 import android.annotation.SuppressLint
 import android.content.res.ColorStateList
+import android.content.res.Resources
 import android.graphics.Bitmap
 import android.graphics.Color
 import android.graphics.RenderEffect
@@ -15,6 +16,7 @@ import android.os.Build
 import android.text.Selection
 import android.text.Spannable
 import android.text.method.LinkMovementMethod
+import android.view.Gravity
 import android.view.LayoutInflater
 import android.view.MotionEvent
 import android.view.View
@@ -23,7 +25,6 @@ import androidx.appcompat.widget.TooltipCompat
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
-import androidx.core.graphics.drawable.toDrawable
 import androidx.core.text.buildSpannedString
 import androidx.core.text.scale
 import androidx.core.view.isInvisible
@@ -827,12 +828,17 @@ class MangaHeaderHolder(
             binding?.backdrop?.setImageDrawable(drawable)
             return
         }
-        val yOffset = (bitmap.height / 2 * 0.33).toInt()
-        binding?.backdrop?.setImageDrawable(
-            Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height - yOffset)
-                .toDrawable(itemView.resources),
-        )
+        binding?.backdrop?.setImageDrawable(TopOfCoverDrawable(itemView.resources, bitmap))
         applyBlur()
+    }
+
+    /** Leaves the bottom of the cover out. Cutting the bitmap itself takes longer than a few frames. */
+    private class TopOfCoverDrawable(resources: Resources, bitmap: Bitmap) : BitmapDrawable(resources, bitmap) {
+        init {
+            gravity = Gravity.TOP or Gravity.FILL_HORIZONTAL
+        }
+
+        override fun getIntrinsicHeight() = (super.getIntrinsicHeight() * 0.835f).toInt()
     }
 
     fun expand() {

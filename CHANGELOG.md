@@ -50,6 +50,9 @@ First version of Onibi, with its own name, icon and app ID. It installs next to 
 - The default storage folder of new installs is now called "Onibi"
 
 ### Fixes
+- Recents opens each of its lists at once, without fading the one before, and scrolls without stutters. The number of chapters of a title no longer changes along the way
+- The rows of Recents no longer jump while searching or opening the chapters of a title
+- The page of a title opens without leaving the top of the screen black for a moment
 - Fixed the buttons of Recents staying out of sight when the page had no titles
 - Fixed the library filters keeping "Unread" on after it was turned off, and "Clear filters" leaving the content type on
 - Fixed the reader closing when automatic scrolling started

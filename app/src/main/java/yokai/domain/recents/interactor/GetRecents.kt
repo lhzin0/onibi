@@ -2,6 +2,7 @@ package yokai.domain.recents.interactor
 
 import eu.kanade.tachiyomi.data.database.models.MangaChapter
 import eu.kanade.tachiyomi.data.database.models.MangaChapterHistory
+import eu.kanade.tachiyomi.ui.recents.RecentsPresenter
 import yokai.domain.chapter.ChapterRepository
 import yokai.domain.history.HistoryRepository
 import yokai.util.limitAndOffset
@@ -17,7 +18,7 @@ class GetRecents(
         offset: Long = 0L,
         categoryIds: Collection<Long> = emptyList(),
     ): List<MangaChapter> {
-        val (limit, actualOffset) = limitAndOffset(true, isResuming, offset)
+        val (limit, actualOffset) = limitAndOffset(true, isResuming, offset, RecentsPresenter.UPDATES_LIMIT)
 
         return searchByTitle(search, limit, actualOffset, { it.manga.ogTitle }) { query, queryLimit, queryOffset ->
             chapterRepository.getRecents(filterScanlators, query, queryLimit, queryOffset, categoryIds)

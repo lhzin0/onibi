@@ -20,6 +20,9 @@ class LinearLayoutManagerAccurateOffset(context: Context?) : LinearLayoutManager
     var rView: RecyclerView? = null
     var computedRange: Int? = null
 
+    // Heights only change with a layout, and this is asked for several times on every frame of a scroll
+    private var heightAbove: Pair<Int, Int>? = null
+
     private val toolbarHeight by lazy {
         val attrsArray = intArrayOf(R.attr.mainActionBarSize)
         val array = (context ?: rView?.context)?.obtainStyledAttributes(attrsArray)
@@ -31,6 +34,7 @@ class LinearLayoutManagerAccurateOffset(context: Context?) : LinearLayoutManager
     override fun onLayoutCompleted(state: RecyclerView.State) {
         super.onLayoutCompleted(state)
         computedRange = null
+        heightAbove = null
         for (i in 0 until childCount) {
             val child = getChildAt(i) ?: return
             val position = getPosition(child)
@@ -67,10 +71,12 @@ class LinearLayoutManagerAccurateOffset(context: Context?) : LinearLayoutManager
             .mapNotNull { getChildAt(it) }
             .mapNotNull { pos -> getPosition(pos).takeIf { it != RecyclerView.NO_POSITION } }
             .minOrNull() ?: 0
-        val childAvgHeightMap = HashMap<Int, Int>()
-        val scrolledY: Int = -firstChild.y.toInt() +
+        val above = heightAbove?.takeIf { it.first == firstChildPosition }?.second ?: run {
+            val childAvgHeightMap = HashMap<Int, Int>()
             (0 until firstChildPosition).sumOf { getItemHeight(it, childAvgHeightMap) }
-        return scrolledY + paddingTop
+                .also { heightAbove = firstChildPosition to it }
+        }
+        return -firstChild.y.toInt() + above + paddingTop
     }
 
     private fun getItemHeight(pos: Int, childAvgHeightMap: HashMap<Int, Int>): Int {

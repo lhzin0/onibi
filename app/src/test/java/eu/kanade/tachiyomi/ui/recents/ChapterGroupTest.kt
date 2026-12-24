@@ -59,4 +59,14 @@ class ChapterGroupTest {
         assertEquals(RecentsViewType.GroupedAll, RecentsViewType.ofTab(0, isGrouped = true))
         assertEquals(RecentsViewType.Updates, RecentsViewType.ofTab(2, isGrouped = true))
     }
+
+    @Test
+    fun `A full page leaves out the last group, as the page may have cut it`() {
+        val page = listOf("a1", "a2", "b1", "c1", "c2")
+        assertEquals(listOf("a1", "a2", "b1"), page.withoutCutGroup(5) { it.first() })
+        // The last page has everything
+        assertEquals(page, page.withoutCutGroup(6) { it.first() })
+        // There would be nothing to show
+        assertEquals(listOf("a1", "a2"), listOf("a1", "a2").withoutCutGroup(2) { it.first() })
+    }
 }

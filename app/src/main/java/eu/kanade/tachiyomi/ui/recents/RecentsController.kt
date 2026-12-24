@@ -89,6 +89,7 @@ import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setOnQueryTextChangeListener
 import eu.kanade.tachiyomi.util.view.setPositiveButton
 import eu.kanade.tachiyomi.util.view.setStyle
+import eu.kanade.tachiyomi.util.view.skipNextAnimations
 import eu.kanade.tachiyomi.util.view.smoothScrollToTop
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
@@ -141,6 +142,7 @@ class RecentsController(bundle: Bundle? = null) :
             field = value
             presenter.query = value
         }
+    private var shownQuery = ""
 
     override val mainRecycler: RecyclerView
         get() = binding.recycler
@@ -188,6 +190,7 @@ class RecentsController(bundle: Bundle? = null) :
         binding.recycler.setHasFixedSize(true)
         binding.recycler.recycledViewPool.setMaxRecycledViews(0, 0)
         adapter.isSwipeEnabled = true
+        adapter.setEndlessScrollThreshold(ROWS_BEFORE_LOADING)
         adapter.itemTouchHelperCallback.setSwipeFlags(
             if (view.resources.isLTR) ItemTouchHelper.LEFT else ItemTouchHelper.RIGHT,
         )
@@ -484,9 +487,8 @@ class RecentsController(bundle: Bundle? = null) :
 
     fun setRefreshing(refresh: Boolean) {
         isRefreshing = refresh
-        // The first row of the updates already tells how it's going, and this would cover it
-        binding.swipeRefresh.isRefreshing = refresh &&
-            !(presenter.viewType.isUpdates && adapter.itemCount > 0 && adapter.getItem(0) is DateItem)
+        // The updates already tell how it's going, and this would cover the first row for as long as it takes
+        binding.swipeRefresh.isRefreshing = refresh && adapter.itemCount == 0
     }
 
     override fun onItemMove(fromPosition: Int, toPosition: Int) { }
@@ -592,7 +594,9 @@ class RecentsController(bundle: Bundle? = null) :
         binding.progress.isVisible = false
         (activity as? MainActivity)?.splashState?.ready = true
         binding.recentsFrameLayout.alpha = 1f
-        adapter.removeAllScrollableHeaders()
+        // Another list takes the place of this one at once, instead of having every row fade out and in
+        if (shouldMoveToTop || shownQuery != query) binding.recycler.skipNextAnimations()
+        shownQuery = query
         adapter.updateDataSet(recents)
         adapter.onLoadMoreComplete(null)
         setRefreshing(isRefreshing)
@@ -1089,5 +1093,10 @@ class RecentsController(bundle: Bundle? = null) :
         adapter.onLoadMoreComplete(null)
         progressItem = ProgressItem()
         adapter.setEndlessScrollListener(this, progressItem!!)
+    }
+
+    private companion object {
+        /** For the next page to be there before getting to it */
+        const val ROWS_BEFORE_LOADING = 12
     }
 }
