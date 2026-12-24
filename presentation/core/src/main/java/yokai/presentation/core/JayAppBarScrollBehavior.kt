@@ -299,7 +299,7 @@ interface SettlingAppBarScrollBehavior : JayAppBarScrollBehavior {
                     animationSpec = snapAnimationSpec,
                 ) {
                     scrollOffset = value - when {
-                        !isTopAndTotalPxValid -> abs(scrollOffsetLimit)
+                        !isTopAndTotalPxValid -> 0f
                         searchHeightPx > 0f -> bottomHeightPx + topHeightPx - insetPaddingForSearchPx
                         else -> bottomHeightPx
                     }

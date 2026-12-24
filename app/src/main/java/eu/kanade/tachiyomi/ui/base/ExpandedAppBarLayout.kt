@@ -161,6 +161,10 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
             }
         }
 
+    /** A part of the bar never scrolls away. Without the clock, the room above it would be left empty */
+    val staysBelowClock: Boolean
+        get() = minTabletHeight > 0
+
     /** The tabs stay in sight, below the status bar, when everything else is scrolled away */
     private val keepsTabs: Boolean
         get() = tabsFrameLayout?.isVisible == true && !context.isTablet() && !compactSearchMode
@@ -551,13 +555,18 @@ class ExpandedAppBarLayout@JvmOverloads constructor(context: Context, attrs: Att
                 }
             }
             yAnimator?.start()
+            // The bar comes back, and so does the clock above it
+            if (!closerToTop) mainActivity?.statusBar?.show()
             useSearchToolbarForMenu(true)
             lastY
         } else {
             val isToolbarGone = (mainToolbar?.alpha ?: 0f) <= 0f
             useSearchToolbarForMenu(isToolbarGone)
-            // What's too short to scroll the toolbar away would leave it half faded. The clock is hidden by then
-            if (!isToolbarGone && !scrollView.canScrollVertically(1)) mainToolbar?.animate()?.alpha(1f)
+            // Only the search bar is left, and it's below the clock
+            if (isToolbarGone && toolbarMode == ToolbarState.EXPANDED) mainActivity?.statusBar?.show()
+            // What's too short to scroll the toolbar away would leave it half faded. The clock is hidden by then,
+            // unless a part of the bar stays below it
+            if (!isToolbarGone && !staysBelowClock && !scrollView.canScrollVertically(1)) mainToolbar?.animate()?.alpha(1f)
             y
         }
     }

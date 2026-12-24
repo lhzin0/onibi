@@ -11,12 +11,15 @@ import androidx.core.view.WindowInsetsAnimationCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.core.view.WindowInsetsControllerCompat
+import eu.kanade.tachiyomi.ui.base.ExpandedAppBarLayout
 import eu.kanade.tachiyomi.util.system.dpToPx
 import kotlin.math.abs
 import kotlin.math.sign
 
 /**
  * Hides the status bar as a page is scrolled down, and brings it back as it's scrolled up.
+ *
+ * Pages where a part of the top bar never leaves don't ask for it, see [ExpandedAppBarLayout.staysBelowClock].
  *
  * Pages keep the room of the status bar either way, or everything would jump each time.
  *
@@ -71,6 +74,11 @@ class StatusBarOnScroll(private val activity: Activity, private val onShownChang
     fun show() {
         direction.reset()
         setHidden(false)
+    }
+
+    fun hide() {
+        direction.reset()
+        setHidden(true)
     }
 
     private fun setHidden(hide: Boolean) {

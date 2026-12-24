@@ -485,7 +485,9 @@ fun Controller.scrollViewWith(
                 lastY = 0f
                 if (isToolbarColor) colorToolbar(false)
             } else {
-                (activity as? MainActivity)?.statusBar?.onScrolled(dy)
+                if (activityBinding?.appBar?.staysBelowClock == false) {
+                    (activity as? MainActivity)?.statusBar?.onScrolled(dy)
+                }
                 activityBinding?.appBar?.let { it.y -= dy }
                 activityBinding?.appBar?.updateAppBarAfterY(recycler)
                 activityBinding?.bottomNav?.let { bottomNav ->

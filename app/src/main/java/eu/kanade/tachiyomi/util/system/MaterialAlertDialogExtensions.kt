@@ -6,6 +6,7 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.InputMethodManager
+import android.widget.CheckBox
 import android.widget.TextView
 import androidx.annotation.CheckResult
 import androidx.appcompat.app.AlertDialog
@@ -18,6 +19,7 @@ import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.CustomDialogTitleMessageBinding
+import eu.kanade.tachiyomi.databinding.DialogCheckboxBinding
 import eu.kanade.tachiyomi.databinding.DialogQuadstateBinding
 import eu.kanade.tachiyomi.databinding.DialogTextInputBinding
 import eu.kanade.tachiyomi.widget.TriStateCheckBox
@@ -36,22 +38,19 @@ fun Context.materialAlertDialog(): MaterialAlertDialogBuilder {
 fun MaterialAlertDialogBuilder.addCheckBoxPrompt(
     stringRes: StringResource,
     isChecked: Boolean = false,
-    listener: MaterialAlertDialogBuilderOnCheckClickListener? = null,
 ): MaterialAlertDialogBuilder {
-    return addCheckBoxPrompt(context.getString(stringRes), isChecked, listener)
+    return addCheckBoxPrompt(context.getString(stringRes), isChecked)
 }
 
 fun MaterialAlertDialogBuilder.addCheckBoxPrompt(
     text: CharSequence,
     isChecked: Boolean = false,
-    listener: MaterialAlertDialogBuilderOnCheckClickListener? = null,
 ): MaterialAlertDialogBuilder {
-    return setMultiChoiceItems(
-        arrayOf(text),
-        booleanArrayOf(isChecked),
-    ) { dialog, _, checked ->
-        listener?.onClick(dialog, checked)
-    }
+    // Not a list with a single row: its height leaves out the lines that only wrap once the dialog has its width
+    val binding = DialogCheckboxBinding.inflate(LayoutInflater.from(context))
+    binding.dialogCheckbox.text = text
+    binding.dialogCheckbox.isChecked = isChecked
+    return setView(binding.root)
 }
 
 fun AlertDialog.disableItems(items: Array<String>) {
@@ -161,11 +160,7 @@ internal fun MaterialAlertDialogBuilder.setNegativeStateItems(
 }
 
 val DialogInterface.isPromptChecked: Boolean
-    get() = (this as? AlertDialog)?.listView?.isItemChecked(0) ?: false
-
-fun interface MaterialAlertDialogBuilderOnCheckClickListener {
-    fun onClick(var1: DialogInterface?, var3: Boolean)
-}
+    get() = (this as? AlertDialog)?.findViewById<CheckBox>(R.id.dialog_checkbox)?.isChecked ?: false
 
 fun MaterialAlertDialogBuilder.setTextInput(
     hint: String? = null,

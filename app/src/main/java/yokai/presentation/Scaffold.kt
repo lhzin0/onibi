@@ -26,6 +26,7 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowInsetsControllerCompat
@@ -36,6 +37,7 @@ import yokai.presentation.component.ToolTipButton
 import yokai.presentation.core.JayAppBarScrollBehavior
 import yokai.presentation.core.JayExpandedTopAppBar
 import yokai.presentation.core.JayTopAppBar
+import yokai.presentation.core.collapsedFraction
 import yokai.presentation.core.enterAlwaysAppBarScrollBehavior
 import kotlin.math.roundToInt
 
@@ -70,7 +72,7 @@ fun YokaiScaffold(
 
     Scaffold(
         modifier = modifier
-            .nestedScroll(rememberStatusBarScroll())
+            .nestedScroll(rememberStatusBarScroll(scrollBehaviorOrDefault))
             .nestedScroll(scrollBehaviorOrDefault.nestedScrollConnection),
         floatingActionButton = fab,
         topBar = {
@@ -129,13 +131,19 @@ fun YokaiScaffold(
 
 /** Hides the clock along with the bar, the same as the pages made of views */
 @Composable
-private fun rememberStatusBarScroll(): NestedScrollConnection {
+private fun rememberStatusBarScroll(scrollBehavior: JayAppBarScrollBehavior): NestedScrollConnection {
     val statusBar = (LocalView.current.context as? MainActivity)?.statusBar
-    return remember(statusBar) {
+    return remember(statusBar, scrollBehavior) {
         object : NestedScrollConnection {
             override fun onPostScroll(consumed: Offset, available: Offset, source: NestedScrollSource): Offset {
                 statusBar?.onScrolled(-consumed.y.roundToInt())
                 return Offset.Zero
+            }
+
+            // The bar has settled by now, and takes the clock along: no empty room above it, no text under the clock
+            override suspend fun onPostFling(consumed: Velocity, available: Velocity): Velocity {
+                if (scrollBehavior.collapsedFraction < 0.99f) statusBar?.show() else statusBar?.hide()
+                return Velocity.Zero
             }
         }
     }
