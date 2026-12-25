@@ -103,8 +103,6 @@ MangaUpdates has no login page: enter the user name and password of your account
 
 Trackers go by the original or English title. When one does not know the name that your source uses, Onibi also looks for the original title in MangaUpdates, for the names in the description and for the author. If nothing comes up, type the original title.
 
-If the login page returns to another app, that app uses the same return address: choose Onibi when Android asks.
-
 <a id="problems"></a>
 ## Common problems
 

@@ -43,7 +43,7 @@ body:
     attributes:
       label: Crash logs
       description: |
-        If you're experiencing crashes, share the crash logs from **More → Settings → Advanced** then press **Dump crash logs**.
+        If you're experiencing crashes, share the crash logs from **Settings → Advanced**: press **Dump crash logs**.
       placeholder: |
         You can paste the crash logs in pure text or upload it as an attachment.
 
@@ -51,7 +51,7 @@ body:
     id: onibi-version
     attributes:
       label: Onibi version
-      description: You can find your Onibi version in **More → About**.
+      description: You can find your Onibi version in **Settings → About**.
       placeholder: |
         Example: "1.0.0"
     validations:

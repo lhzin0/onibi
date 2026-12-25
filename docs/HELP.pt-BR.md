@@ -10,7 +10,7 @@
 - [O aviso sobre atualizações e downloads grandes](#bulk)
 - [Mudar títulos de fonte](#migration)
 - [Fonte local](#local)
-- [Rastreamento](#tracking)
+- [Monitoramento](#tracking)
 - [Problemas comuns](#problems)
 - [Cloudflare](#cloudflare)
 
@@ -93,17 +93,15 @@ local/
 Os capítulos podem ser pastas de imagens ou arquivos `.zip`, `.cbz`, `.rar`, `.cbr`, `.7z`, `.cb7`, `.tar`, `.cbt` e `.epub`. Depois abra **Fonte local** em **Navegar**.
 
 <a id="tracking"></a>
-## Rastreamento
+## Monitoramento
 
 Esta versão funciona com AniList, MyAnimeList e MangaUpdates. Os vínculos com outros serviços que vierem em um backup são guardados, mas não são atualizados.
 
-Entre em um serviço em **Configurações > Rastreamento**. Depois abra um título, toque no botão de rastreamento e ligue-o ao mesmo título no serviço. A partir daí, seu progresso é enviado enquanto você lê.
+Entre em um serviço em **Configurações > Monitoramento**. Depois abra um título, toque no botão de monitoramento e ligue-o ao mesmo título no serviço. A partir daí, seu progresso é enviado enquanto você lê.
 
 O MangaUpdates não tem página de login: digite o usuário e a senha da sua conta de lá. Eles são enviados só ao MangaUpdates.
 
 Os rastreadores usam o título original ou em inglês. Quando um deles não conhece o nome que a sua fonte usa, o Onibi também procura o título original no MangaUpdates, os nomes que estão na descrição e o autor. Se nada aparecer, digite o título original.
-
-Se a página de login voltar para outro aplicativo, é porque ele usa o mesmo endereço de retorno: escolha o Onibi quando o Android perguntar.
 
 <a id="problems"></a>
 ## Problemas comuns
