@@ -18,6 +18,15 @@
 > [!NOTE]
 > O Onibi está se preparando para a versão 1.0.0. Ainda não há versão pública: por enquanto, [compile a partir do código](#compile-você-mesmo).
 
+<p align="center">
+  <a href="#veja-em-movimento">Veja em movimento</a> ·
+  <a href="#o-que-ele-faz">O que ele faz</a> ·
+  <a href="#desempenho">Desempenho</a> ·
+  <a href="#privado-desde-o-início">Privacidade</a> ·
+  <a href="#compile-você-mesmo">Compilar</a> ·
+  <a href="docs/HELP.pt-BR.md">Ajuda</a>
+</p>
+
 ## Veja em movimento
 
 <table>
@@ -40,7 +49,7 @@
 
 ## Escuro, claro ou a sua cor
 
-<img src=".github/readme-images/dark-light.webp" alt="Recentes e a página do mangá em preto puro e no tema claro" width="100%">
+<img src=".github/readme-images/dark-light-pt.webp" alt="Recentes e a página do mangá em preto puro e no tema claro" width="100%">
 
 <table>
   <tr>
@@ -53,7 +62,7 @@
         <li>Preto puro para telas AMOLED.</li>
         <li>Vidro de desligado a forte, em todas as barras e painéis flutuantes.</li>
         <li>Doze ícones para o app.</li>
-        <li>Uma prévia ao vivo mostra cada escolha sem sair das configurações.</li>
+        <li>Prévias vivas do app e do leitor acompanham cada escolha, dentro das configurações.</li>
       </ul>
     </td>
   </tr>
@@ -61,20 +70,35 @@
 
 ## O que ele faz
 
-<img src=".github/readme-images/screens.webp" alt="Biblioteca, leitor e configurações de aparência" width="100%">
+<img src=".github/readme-images/screens-pt.webp" alt="Biblioteca, leitor e configurações de aparência" width="100%">
 
 | Encontrar | Ler | Guardar |
 |---|---|---|
-| Biblioteca com categorias, filtros e grupos dinâmicos | Leitor por páginas e em webtoon, com rolagem automática | Backups, na hora ou agendados |
+| Biblioteca com categorias, filtros e grupos dinâmicos | Leitor por páginas e em webtoon, com rolagem automática | Backups, na hora ou agendados, conferidos antes de apagar os antigos |
 | Recentes em três abas: tudo, histórico e atualizações | Duas páginas lado a lado em telas grandes | Restauração que mostra o que falta e pode deixar de fora o que você não usa |
 | Busca em todas as suas fontes de uma vez | Lista de capítulos e página de fim de capítulo dentro do leitor | Notas em cada título, salvas nos backups |
 | Migração de títulos entre fontes, um a um ou em lote | Downloads que continuam de onde pararam, e os próximos capítulos adiantados | Estatísticas de leitura com resumo da semana |
-| Títulos que pararam de atualizar ficam numa lista, prontos para migrar ou excluir | Capítulos ordenados e filtrados com um toque | Categorias trancadas com a digital |
+| Títulos que falham ao atualizar ficam numa lista que diz o motivo, prontos para tentar de novo, migrar ou excluir | Capítulos ordenados e filtrados com um toque | Categorias trancadas com a digital |
 | Arquivos locais, com suporte a ComicInfo | Widget "Continuar lendo" na tela inicial | Progresso enviado ao MyAnimeList, ao AniList e ao MangaUpdates |
 
-<img src=".github/readme-images/panels.webp" alt="Classificar e filtrar capítulos, opções de exibição da biblioteca e a lista de títulos com problema" width="100%">
+<img src=".github/readme-images/panels-pt.webp" alt="Classificar e filtrar capítulos, configurações do leitor com as prévias e a lista de títulos com problema" width="100%">
 
 O Onibi não tem conteúdo próprio. Ele abre arquivos do seu aparelho e funciona com extensões de repositórios que você escolhe adicionar.
+
+### Atualizações que não desistem
+
+Uma fonte lenta não custa a sua atualização. O Onibi espera por ela, tenta cada título até três vezes, com pausas cada vez maiores, e deixa uma última rodada para o fim. O que ainda falhar aparece com o motivo e pode ser tentado de novo à parte.
+
+## Desempenho
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme-images/performance-pt-dark.svg">
+  <img src=".github/readme-images/performance-pt-light.svg" alt="Milissegundos da linha principal, no Rokku e depois no Onibi. Abrir o app: 595, 629. Rolar a Biblioteca: 315, 251. Rolar as Atualizações: 552, 205. Trocar de aba em Recentes 6 vezes: 530, 294. Trocar de tela 6 vezes: 1.009, 722. Abrir um título e voltar 3 vezes: 677, 422." width="100%">
+</picture>
+
+Medido no emulador do Android, com os mesmos passos e a mesma biblioteca de 841 títulos e 75.399 capítulos nos dois aplicativos. É o tempo de processador da linha principal, mediana de três rodadas. Abrir o app é um empate: a diferença é menor que a de uma rodada para outra.
+
+O gráfico deixa de fora as linhas que desenham a imagem: no emulador, os números delas mudam demais de uma rodada para outra para comparar. O vidro acrescenta trabalho ali, e pode ser desligado na aparência. Um celular dá outros números, e as telas dos dois não são iguais.
 
 ## Privado desde o início
 
@@ -91,9 +115,6 @@ Você precisa do JDK 21 e do Android SDK (o Android Studio traz os dois).
 ```
 
 Os APKs ficam em `app/build/outputs/apk/standard/debug`. O app de teste se instala ao lado de outras versões, com dados próprios.
-
-> [!NOTE]
-> O login de alguns rastreadores ainda passa pelos cadastros do Rokku, o projeto de base, até o Onibi ter os seus. Se os dois aplicativos estiverem instalados, o Android pergunta qual deles deve receber o login: escolha o Onibi.
 
 ## De onde ele vem
 

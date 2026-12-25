@@ -18,6 +18,15 @@
 > [!NOTE]
 > Onibi is getting ready for version 1.0.0. There is no public release yet: for now, [build it from the source](#build-it-yourself).
 
+<p align="center">
+  <a href="#see-it-move">See it move</a> ·
+  <a href="#what-it-does">What it does</a> ·
+  <a href="#performance">Performance</a> ·
+  <a href="#private-by-default">Privacy</a> ·
+  <a href="#build-it-yourself">Build</a> ·
+  <a href="docs/HELP.md">Help</a>
+</p>
+
 ## See it move
 
 <table>
@@ -53,7 +62,7 @@
         <li>Pure black for AMOLED screens.</li>
         <li>Glass from off to strong, on every floating bar and panel.</li>
         <li>Twelve launcher icons.</li>
-        <li>A live preview shows each choice before you leave the settings.</li>
+        <li>Live previews of the app and of the reader move along with each choice, right in the settings.</li>
       </ul>
     </td>
   </tr>
@@ -65,16 +74,31 @@
 
 | Find | Read | Keep |
 |---|---|---|
-| Library with categories, filters and dynamic groups | Paged and webtoon readers, with automatic scrolling | Backups, on demand or on a schedule |
+| Library with categories, filters and dynamic groups | Paged and webtoon readers, with automatic scrolling | Backups, on demand or on a schedule, checked before the old ones go |
 | Recents in three tabs: all, history and updates | Two pages side by side on large screens | Restore that names what is missing and can leave out what you do not use |
 | Search in all your sources at once | Chapter list and an end-of-chapter page inside the reader | Notes for each title, saved in the backups |
 | Move titles from one source to another, one by one or in bulk | Downloads that resume, and the next chapters ahead of time | Reading statistics with a weekly summary |
-| Titles that stop updating stay in a list, ready to migrate or remove | Sort and filter chapters with a tap | Categories locked with your fingerprint |
+| Titles that fail to update stay in a list that tells why, ready to try again, migrate or remove | Sort and filter chapters with a tap | Categories locked with your fingerprint |
 | Local files, with ComicInfo support | "Continue reading" widget on the home screen | Progress sent to MyAnimeList, AniList and MangaUpdates |
 
-<img src=".github/readme-images/panels.webp" alt="Sort and filter of chapters, display options of the library and the list of titles with problems" width="100%">
+<img src=".github/readme-images/panels.webp" alt="Sort and filter of chapters, settings of the reader with their previews and the list of titles with problems" width="100%">
 
 Onibi has no content of its own. It opens files on your device and works with extensions from repositories that you choose to add.
+
+### Updates that don't give up
+
+A slow source doesn't cost you the update. Onibi waits for it, tries each title up to three times with longer and longer pauses, and leaves a last round for the end. What still fails is listed with the reason, and can be tried again on its own.
+
+## Performance
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset=".github/readme-images/performance-dark.svg">
+  <img src=".github/readme-images/performance-light.svg" alt="Milliseconds of the main thread, Rokku and then Onibi. Open the app: 595, 629. Scroll the library: 315, 251. Scroll the updates: 552, 205. Change tabs in Recents 6 times: 530, 294. Change screens 6 times: 1,009, 722. Open a title and go back 3 times: 677, 422." width="100%">
+</picture>
+
+Measured on the Android emulator, with the same steps and the same library of 841 titles and 75,399 chapters in both apps. It is the processor time of the main thread, median of three rounds. Opening the app is a tie: the difference is smaller than the one between rounds.
+
+The chart leaves out the threads that draw the picture: on the emulator their numbers change too much from one round to the next to be compared. The glass adds work there, and can be turned off in the appearance settings. A phone gives other numbers, and the screens of the two apps are not the same.
 
 ## Private by default
 
@@ -91,9 +115,6 @@ You need JDK 21 and the Android SDK (Android Studio brings both).
 ```
 
 The APKs go to `app/build/outputs/apk/standard/debug`. The debug app installs next to other versions, with its own data.
-
-> [!NOTE]
-> The login to some trackers still goes through the registrations of Rokku, the base project, until Onibi has its own. If both apps are installed, Android asks which one should receive the login: choose Onibi.
 
 ## Where it comes from
 
