@@ -59,6 +59,7 @@ class SourceHolder(view: View, val adapter: SourceAdapter) :
                 ),
             )
             compatToolTipText = context.getString(if (isPinned) MR.strings.unpin else MR.strings.pin)
+            contentDescription = compatToolTipText
             setImageResource(
                 if (isPinned) {
                     R.drawable.ic_pin_24dp

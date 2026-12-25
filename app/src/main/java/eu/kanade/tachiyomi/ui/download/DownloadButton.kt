@@ -3,7 +3,6 @@ package eu.kanade.tachiyomi.ui.download
 import android.animation.ObjectAnimator
 import android.animation.ValueAnimator
 import android.content.Context
-import android.graphics.Color
 import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
@@ -18,6 +17,8 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.download.model.Download
 import eu.kanade.tachiyomi.databinding.DownloadButtonBinding
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import yokai.i18n.MR
+import yokai.util.lang.getString
 
 class DownloadButton @JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) :
     FrameLayout(context, attrs) {
@@ -105,6 +106,16 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
     fun setDownloadStatus(state: Download.State, progress: Int = 0, animated: Boolean = false) {
         isDownloading = state == Download.State.DOWNLOADING
         updateIconAnimation()
+        contentDescription = context.getString(
+            when (state) {
+                Download.State.CHECKED -> MR.strings.selected
+                Download.State.NOT_DOWNLOADED -> MR.strings.download
+                Download.State.QUEUE -> MR.strings.in_download_queue
+                Download.State.DOWNLOADING -> MR.strings.downloading
+                Download.State.DOWNLOADED -> MR.strings.downloaded
+                Download.State.ERROR -> MR.strings.download_error
+            },
+        )
         binding.downloadIcon.setImageDrawable(
             if (state == Download.State.CHECKED) {
                 checkDrawable
@@ -119,7 +130,7 @@ class DownloadButton @JvmOverloads constructor(context: Context, attrs: Attribut
                 binding.downloadBorder.isVisible = true
                 binding.downloadBorder.setImageDrawable(filledCircle)
                 binding.downloadBorder.drawable.setTint(activeColor)
-                binding.downloadIcon.drawable.setTint(Color.WHITE)
+                binding.downloadIcon.drawable.setTint(downloadedTextColor)
             }
 
             Download.State.NOT_DOWNLOADED -> {

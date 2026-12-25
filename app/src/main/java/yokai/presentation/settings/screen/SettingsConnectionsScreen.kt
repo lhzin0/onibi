@@ -145,7 +145,9 @@ object SettingsConnectionsScreen : ComposableSettings() {
                                     } else {
                                         Icons.Filled.VisibilityOff
                                     },
-                                    contentDescription = null,
+                                    contentDescription = stringResource(
+                                        if (hidePassword) MR.strings.show_password else MR.strings.hide_password,
+                                    ),
                                 )
                             }
                         },

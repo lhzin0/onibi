@@ -59,7 +59,7 @@
     <string name="bookmarked">Favorito</string>
     <string name="marked_as_read">Marcado como lido</string>
     <string name="marked_as_unread">Marcado como não lido</string>
-    <string name="removed_bookmark">Removido da Biblioteca</string>
+    <string name="removed_bookmark">Removido dos favoritos</string>
     <string name="chapters_removed">Capítulos removidos</string>
     <!-- Category -->
     <string name="category">Categoria</string>
@@ -328,7 +328,7 @@
     <string name="search_parameter_eg">Parâmetro de pesquisa (ex., language:english)</string>
     <string name="include_extra_search_parameter">Incluir parâmetro extra ao pesquisar</string>
     <string name="skip_this_step_next_time">Pular esta etapa na próxima vez</string>
-    <string name="to_show_again_setting_sources">Para ver esta tela novamente, vá em Configurações -&gt; Fontes</string>
+    <string name="to_show_again_setting_sources">Para rever esta tela: Configurações &gt; Navegar &gt; Pular pré-migração</string>
     <string name="migrating_to">migrando para</string>
     <string name="dont_migrate">Não migrar</string>
     <string name="search_manually">Pesquisar manualmente</string>
@@ -472,8 +472,8 @@
     <string name="last_read_chapter">Último capítulo lido</string>
     <string name="second_to_last">Penúltimo capítulo</string>
     <string name="third_to_last">Antepenúltimo capítulo</string>
-    <string name="fourth_to_last">Quarto capítulo antes do último</string>
-    <string name="fifth_to_last">Quinto capítulo antes do último</string>
+    <string name="fourth_to_last">Quarto a contar do último</string>
+    <string name="fifth_to_last">Quinto a contar do último</string>
     <string name="download_new_chapters">Download de novos capítulos</string>
     <string name="delete_removed_chapters">Excluir capítulos removidos</string>
     <string name="delete_downloaded_if_removed_online">Exclua os capítulos baixados se a fonte removê-los</string>
@@ -629,7 +629,7 @@
     <string name="clean_up_source_settings">Ajustes de fontes que você não usa: %1$d</string>
     <string name="clean_up_confirm">Limpar ao restaurar</string>
     <string name="clean_up_nothing">Não há nada para limpar neste arquivo.</string>
-    <string name="restore_missing_trackers">Monitoradores sem login realizado:</string>
+    <string name="restore_missing_trackers">Serviços de monitoramento sem login:</string>
     <string name="restore_content_full">Os dados do arquivo de backup serão restaurados.\n\nVocê precisará instalar as extensões ausentes e fazer login nos serviços de monitoramento depois para utilizá-los</string>
     <string name="restoring_backup_canceled">Restauração cancelada</string>
     <string name="restore_duration">%1$02d min e %2$02d seg</string>
@@ -834,8 +834,8 @@
     <string name="not_bookmarked">Não favorito</string>
     <string name="default_behavior">Comportamento padrão</string>
     <string name="by_default_side_nav_info">Por padrão, a navegação lateral é utilizada para certos celulares e pequenos tablets quando em modo panorama, e sempre ativa em tablets maiores</string>
-    <string name="keep_both_on_service">Mantenha ambos em %1$s e apenas substitua localmente</string>
-    <string name="remove_x_from_service_and_add_y">Remova %1$s de %2$s e adicione%3$s</string>
+    <string name="keep_both_on_service">Manter ambos no %1$s e substituir só aqui</string>
+    <string name="remove_x_from_service_and_add_y">Remover %1$s do %2$s e adicionar %3$s</string>
     <string name="select_an_entry">Selecione uma entrada</string>
     <string name="affects_library_grid">Também muda a grade da biblioteca</string>
     <string name="getting_started_guide">Guia de introdução</string>
@@ -871,7 +871,7 @@
     <string name="bars">Barras</string>
     <string name="manga_page">Página do mangá</string>
     <string name="colors">Cores</string>
-    <string name="remove_previous_tracker">Remover rastreadores anteriores\?</string>
+    <string name="remove_previous_tracker">Remover o monitoramento anterior\?</string>
     <string name="strawberry_daiquiri">Coquetel de Morango</string>
     <string name="sapphire_dusk">Safira Sombreado</string>
     <string name="teal_ocean">Verde Azulado Oceânico</string>
@@ -892,7 +892,7 @@
     <string name="log_out_from_">Sair de %1$s\?</string>
     <string name="remove_from_">Remover de %1$s</string>
     <string name="filter_groups">Filtrar grupos de scanlators</string>
-    <string name="cannot_remove_tracking_while_offline">Monitorador não pode ser removido do %1$s enquanto offline</string>
+    <string name="cannot_remove_tracking_while_offline">Sem internet, não é possível remover o monitoramento do %1$s</string>
     <string name="notification_size_warning">Grandes atualizações podem levar ao aumento do uso da bateria e as fontes a ficarem lentas. Toque para saber mais.</string>
     <string name="channel_errors">Erros</string>
     <string name="show_outline_around_covers">Mostrar contorno ao redor da capa</string>
@@ -911,7 +911,7 @@
     <string name="on_hiatus">Em hiato</string>
     <string name="local_invalid_format">Formato de capítulo inválido</string>
     <string name="order_by">Ordenar por</string>
-    <string name="navigate_pan">Navegar para o painel</string>
+    <string name="navigate_pan">Mover a página ampliada antes de virar</string>
     <string name="grayscale">Nível de cinza</string>
     <string name="pref_inverted_colors">Invertido</string>
     <string name="custom_filter">Filtros</string>
@@ -927,8 +927,8 @@
 \n
 \nVocê deseja continuar mesmo assim\?</string>
     <string name="select_inverse">Inverter a seleção</string>
-    <string name="notification_update_error">%1$d atualização(ões) falhou(aram)</string>
-    <string name="notification_update_skipped">%1$d atualização(ões) pulada(s)</string>
+    <string name="notification_update_error">Títulos com falha ao atualizar: %1$d</string>
+    <string name="notification_update_skipped">Títulos pulados: %1$d</string>
     <string name="skipped_reason_completed">Pulado porque a série está finalizada</string>
     <string name="skipped_reason_not_caught_up">Pulado porque há capítulos não lidos</string>
     <string name="skipped_reason_not_started">Pulado porque nenhum capítulo foi lido</string>
@@ -1006,12 +1006,12 @@
     <string name="language_requires_app_restart">Algumas línguas podem necessitar que o aplicativo seja reiniciado para serem visualizadas corretamente</string>
     <string name="titles_in_library">Títulos na Biblioteca</string>
     <string name="tags">Tags</string>
-    <string name="trackers">Rastreadores</string>
+    <string name="trackers">Serviços de monitoramento</string>
     <string name="read_duration">Duração da leitura</string>
     <string name="manga_status_distribution">Distribuição de Status</string>
     <string name="count">Títulos</string>
-    <string name="tracker">Rastreador</string>
-    <string name="clear_db_exclude_read">Mantenha mangás como capítulos lidos</string>
+    <string name="tracker">Monitoramento</string>
+    <string name="clear_db_exclude_read">Manter os títulos com capítulos lidos</string>
     <string name="statistics_details">Detalhes das estatísticas</string>
     <string name="all_read_manga">Todos os mangás lidos</string>
     <string name="statistics">Estatísticas</string>
@@ -1075,7 +1075,7 @@
     <string name="pref_debug_info">Informações de depuração</string>
     <string name="label_background_activity">Atividade em segundo plano</string>
     <string name="action_revoke_all_extensions">Revogar todas as extensões confiáveis</string>
-    <string name="backup_private_pref">Incluir configurações sensíveis (por exemplo, tokens de login de rastreadores)</string>
+    <string name="backup_private_pref">Incluir configurações sensíveis (por exemplo, o login dos serviços de monitoramento)</string>
     <string name="file_picker_uri_permission_unsupported">Falha ao adquirir acesso persistente à pasta. O aplicativo pode se comportar de forma inesperada.</string>
     <string name="last_auto_backup_info">Último backup automático: %s</string>
     <string name="create_folders_by_manga_title">Cria pastas de acordo com o título do mangá</string>
@@ -1088,7 +1088,7 @@
     <string name="download_with_id_details">Pode corrigir problemas com conflitos de capítulos baixados quando eles têm o mesmo nome</string>
     <string name="pref_display_profile">Perfil de exibição personalizado</string>
     <string name="recents_long_tap_default">Mostrar fila de downloads</string>
-    <string name="crash_screen_description">%s encontrou um erro inesperado. Sugerimos que você tire uma captura de tela desta mensagem, faça o dump dos logs de falha e compartilhe em um problema no GitHub.</string>
+    <string name="crash_screen_description">O %s encontrou um erro inesperado. Tire uma captura desta tela, exporte os registros de travamentos e envie os dois em um relato no GitHub.</string>
     <string name="pref_legacy_cutout">Abrir configurações de recorte legado</string>
     <string name="recents_long_tap_last_read">Abrir o último capítulo lido</string>
     <string name="recents_long_tap">Comportamento do toque longo em \'Recentes\'</string>
@@ -1115,6 +1115,15 @@
     <string name="last_chapter_read">Você está em dia</string>
     <string name="not_selected">Não selecionado</string>
     <string name="selected">Selecionado</string>
+    <string name="partly_selected">Selecionado em parte</string>
+    <string name="excluded">Excluído</string>
+    <string name="expanded">Expandido</string>
+    <string name="collapsed">Recolhido</string>
+    <string name="in_download_queue">Na fila de download</string>
+    <string name="previous_category">Categoria anterior</string>
+    <string name="next_category">Próxima categoria</string>
+    <string name="show_password">Mostrar senha</string>
+    <string name="hide_password">Ocultar senha</string>
     <string name="open_random_series_global">Abrir uma série aleatória (Global)</string>
     <string name="pref_use_compose_library">Usar composição experimental de biblioteca</string>
     <string name="pref_behavior">Comportamento</string>
@@ -1153,7 +1162,7 @@
     <string name="sfw">SFW</string>
     <string name="nsfw">NSFW</string>
     <string name="content_type">Tipo de conteúdo</string>
-    <string name="crash_screen_restart_application">Reiniciar a aplicação</string>
+    <string name="crash_screen_restart_application">Reiniciar o aplicativo</string>
     <string name="refresh">Atualizar</string>
     <string name="migrating_progress">Migrando…</string>
     <string name="vertical_seekbar">Usar barra de navegação vertical em</string>
@@ -1196,7 +1205,7 @@
     <string name="track_not_added">Não adicionado</string>
     <string name="track_will_be_private">Privado</string>
     <string name="track_found_by_">Mostrando o que foi achado por “%1$s”</string>
-    <string name="track_name_unknown_">O %1$s não conhece este nome. Os rastreadores usam o título original ou em inglês: procure por ele e digite acima.</string>
+    <string name="track_name_unknown_">O %1$s não conhece este nome. Esses serviços usam o título original ou em inglês: procure por ele e digite acima.</string>
     <string name="search_the_web">Procurar na web</string>
     <string name="custom_lists">Listas Customizadas</string>
     <string name="download_paused_low_space">Downloads pausados, pouco espaço de armazenamento disponível</string>

@@ -192,6 +192,15 @@
     <string name="updating_library">Updating library</string>
     <string name="not_selected">Not selected</string>
     <string name="selected">Selected</string>
+    <string name="partly_selected">Partly selected</string>
+    <string name="excluded">Excluded</string>
+    <string name="expanded">Expanded</string>
+    <string name="collapsed">Collapsed</string>
+    <string name="in_download_queue">In the download queue</string>
+    <string name="previous_category">Previous category</string>
+    <string name="next_category">Next category</string>
+    <string name="show_password">Show password</string>
+    <string name="hide_password">Hide password</string>
     <string name="selected_">Selected: %1$d</string>
     <string name="local">Local</string>
     <string name="library_search_hint">Search title, tags, source</string>
@@ -758,8 +767,7 @@
     <string name="search_parameter_eg">Search parameter (e.g. language:english)</string>
     <string name="include_extra_search_parameter">Include extra search parameter when searching</string>
     <string name="skip_this_step_next_time">Skip this step next time</string>
-    <string name="to_show_again_setting_sources">To show this screen again, go to Settings -&gt;
-        Sources</string>
+    <string name="to_show_again_setting_sources">To show this screen again: Settings &gt; Browse &gt; Skip pre-migration</string>
     <string name="migrating_to">migrating to</string>
     <string name="dont_migrate">Don\'t migrate</string>
     <string name="search_manually">Search manually</string>

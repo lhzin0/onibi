@@ -133,7 +133,7 @@ fun DiscordAccountsDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Default.Close,
-                            contentDescription = null,
+                            contentDescription = stringResource(MR.strings.close),
                         )
                     }
                 }

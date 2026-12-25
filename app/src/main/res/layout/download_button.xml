@@ -13,7 +13,7 @@
         android:layout_width="30dp"
         android:layout_height="30dp"
         android:layout_gravity="center"
-        android:contentDescription="@string/download"
+        android:contentDescription="@null"
         android:src="@drawable/border_circle"
         android:padding="3dp"
         tools:visibility="visible" />
@@ -25,7 +25,7 @@
         app:tint="?attr/colorSecondary"
         android:layout_gravity="center"
         android:layout_width="30dp"
-        android:contentDescription="@string/download"
+        android:contentDescription="@null"
         android:layout_height="30dp"
         android:background="?selectableItemBackgroundBorderless"
         android:padding="5dp"

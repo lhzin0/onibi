@@ -91,7 +91,7 @@ object SettingsTrackingScreen : ComposableSettings() {
         IconButton(onClick = { uriHandler.openUri(helpUrl("tracking")) }) {
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.HelpOutline,
-                contentDescription = null,
+                contentDescription = stringResource(MR.strings.help),
             )
         }
     }
@@ -300,7 +300,9 @@ object SettingsTrackingScreen : ComposableSettings() {
                                 } else {
                                     Icons.Rounded.VisibilityOff
                                 },
-                                contentDescription = null,
+                                contentDescription = stringResource(
+                                    if (hidePassword) MR.strings.show_password else MR.strings.hide_password,
+                                ),
                             )
                         }
                     },

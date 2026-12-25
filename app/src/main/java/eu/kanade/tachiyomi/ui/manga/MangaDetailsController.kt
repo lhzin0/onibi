@@ -571,6 +571,8 @@ class MangaDetailsController :
     }
 
     override fun onDestroyView(view: View) {
+        // Its bar goes away with the activity, and the next tap would still pick the end of a range
+        destroyActionModeIfNeeded()
         snack?.dismiss()
         removalSnack = null
         adapter = null
@@ -720,7 +722,7 @@ class MangaDetailsController :
     }
 
     /** Get the color of the manga cover*/
-    fun setPaletteColor() {
+    fun setPaletteColor(canRetry: Boolean = true) {
         val view = view ?: return
         val cover = presenter.manga.cover()
 
@@ -801,7 +803,8 @@ class MangaDetailsController :
                     val file = presenter.coverCache.getCoverFile(manga!!.thumbnail_url, !manga!!.favorite)
                     if (file != null && file.exists()) {
                         file.delete()
-                        setPaletteColor()
+                        // The source may keep on sending something that isn't an image
+                        if (canRetry) setPaletteColor(canRetry = false)
                     }
                 },
             ).build()
@@ -965,6 +968,8 @@ class MangaDetailsController :
             if (router.backstack.lastOrNull()?.controller is DialogController) {
                 return
             }
+            // Closing it later would bring back the bar of this page over the next one
+            destroyActionModeIfNeeded()
 
             if (type == ControllerChangeType.POP_EXIT &&
                 router.backstack.lastOrNull()?.controller !is MangaDetailsController

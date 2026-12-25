@@ -5,6 +5,7 @@ import android.util.AttributeSet
 import android.view.View
 import android.view.ViewGroup
 import android.widget.LinearLayout
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
@@ -12,6 +13,7 @@ import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.databinding.FilterTagGroupBinding
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
+import yokai.i18n.MR
 import yokai.util.lang.getString
 
 class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: AttributeSet? = null) : LinearLayout
@@ -104,6 +106,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
     fun reset() {
         buttons.forEach {
             it.isActivated = false
+            describeState(it)
         }
         for (i in 0 until itemCount) {
             buttons[i].isVisible = true
@@ -111,6 +114,12 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
         }
         for (i in 0 until (itemCount - 1)) separators[i].isVisible = true
     }
+
+    /** Only the color shows it on the screen */
+    private fun describeState(button: View) = ViewCompat.setStateDescription(
+        button,
+        if (button.isActivated) context.getString(MR.strings.selected) else null,
+    )
 
     private fun toggleButton(index: Int, callBack: Boolean = true) {
         if (index < 0 || itemCount == 0 ||
@@ -128,6 +137,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
         }
         if (itemCount == 1) {
             binding.firstButton.isActivated = !binding.firstButton.isActivated
+            describeState(binding.firstButton)
             binding.firstButton.setTextColor(
                 context.getResourceColor(
                     if (binding.firstButton.isActivated) {
@@ -163,6 +173,7 @@ class FilterTagGroup@JvmOverloads constructor(context: Context, attrs: Attribute
             buttons.forEach { if (it != mainButton) it.isVisible = false }
             separators.forEach { it.isVisible = false }
         }
+        describeState(mainButton)
         mainButton.setTextColor(
             context.getResourceColor(
                 if (mainButton.isActivated) {

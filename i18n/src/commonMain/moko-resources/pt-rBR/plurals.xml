@@ -115,24 +115,24 @@
         <item quantity="other">Próximos %d capítulos não lidos</item>
     </plurals>
     <plurals name="_series_types">
-        <item quantity="one">%d Tipo de série</item>
-        <item quantity="many">%d Tipos de séries</item>
-        <item quantity="other">%d Outras séries</item>
+        <item quantity="one">%d tipo de série</item>
+        <item quantity="many">%d tipos de série</item>
+        <item quantity="other">%d tipos de série</item>
     </plurals>
     <plurals name="_languages">
-        <item quantity="one">%d Idioma</item>
-        <item quantity="many">%d Idiomas</item>
-        <item quantity="other">%d Outros Idiomas</item>
+        <item quantity="one">%d idioma</item>
+        <item quantity="many">%d idiomas</item>
+        <item quantity="other">%d idiomas</item>
     </plurals>
     <plurals name="_sources">
-        <item quantity="one">%d Fonte</item>
-        <item quantity="many">%d Fontes</item>
-        <item quantity="other">%d Outras Fontes</item>
+        <item quantity="one">%d fonte</item>
+        <item quantity="many">%d fontes</item>
+        <item quantity="other">%d fontes</item>
     </plurals>
     <plurals name="_statuses">
         <item quantity="one">%d estado</item>
         <item quantity="many">%d estados</item>
-        <item quantity="other">%d outros estados</item>
+        <item quantity="other">%d estados</item>
     </plurals>
     <plurals name="missing_chapters_count">
         <item quantity="one">Faltando %1$d capítulo</item>

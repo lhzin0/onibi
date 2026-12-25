@@ -118,6 +118,8 @@ import yokai.domain.track.interactor.GetTrack
 import yokai.domain.track.interactor.InsertTrack
 import yokai.domain.ui.UiPreferences
 import yokai.i18n.MR
+import yokai.presentation.libraryUpdateError.sourceErrorReason
+import yokai.presentation.libraryUpdateError.sourceErrorText
 import yokai.util.isLewd
 import yokai.util.lang.getString
 import java.io.File
@@ -791,6 +793,12 @@ class MangaDetailsPresenter(
     }
 
     private fun trimException(e: Throwable): String {
+        val context = view?.view?.context
+        val message = e.message
+        // Before anything is cut from it, as that may be the part that says what happened
+        if (context != null && message != null && sourceErrorReason(message).text != null) {
+            return e.sourceErrorText(context, isTitlePage = true)
+        }
         return (
             if (e !is SourceNotFoundException &&
                 e.message?.contains(": ") == true
@@ -1085,16 +1093,13 @@ class MangaDetailsPresenter(
     fun shareManga() {
         val context = Injekt.get<Application>()
 
-        val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
-
         presenterScope.launchIO {
-            try {
-                val uri = saveCover(destDir)
-                withUIContext {
-                    view?.shareManga(uri.uri.toFile())
-                }
-            } catch (_: java.lang.Exception) {
-            }
+            // The link is what's being shared, and it doesn't need the cover
+            val cover = runCatching {
+                val destDir = UniFile.fromFile(context.cacheDir)!!.createDirectory("shared_image")!!
+                saveCover(destDir).uri.toFile()
+            }.getOrNull()
+            withUIContext { view?.shareManga(cover) }
         }
     }
 

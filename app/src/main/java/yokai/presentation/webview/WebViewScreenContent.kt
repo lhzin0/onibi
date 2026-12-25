@@ -2,6 +2,8 @@ package yokai.presentation.webview
 
 import android.content.pm.ApplicationInfo
 import android.graphics.Bitmap
+import android.os.Handler
+import android.os.Looper
 import android.os.Message
 import android.webkit.JsPromptResult
 import android.webkit.JsResult
@@ -120,7 +122,12 @@ fun WebViewScreenContent(
     var isActive by remember { mutableStateOf(true) }
 
     DisposableEffect(Unit) {
-        onDispose { isActive = false }
+        onDispose {
+            isActive = false
+            // They would go on running with nothing on the screen. The views are only taken off it after this
+            val webViews = windowStack.items.mapNotNull { it.webView }
+            Handler(Looper.getMainLooper()).post { webViews.forEach { it.destroy() } }
+        }
     }
 
     val webClient = remember {

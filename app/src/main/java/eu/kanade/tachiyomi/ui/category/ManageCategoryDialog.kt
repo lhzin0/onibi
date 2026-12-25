@@ -4,6 +4,7 @@ import android.app.Activity
 import android.app.Dialog
 import android.content.DialogInterface
 import android.os.Bundle
+import androidx.appcompat.app.AlertDialog
 import androidx.core.view.isVisible
 import androidx.core.widget.addTextChangedListener
 import com.google.android.material.dialog.MaterialAlertDialogBuilder
@@ -49,14 +50,15 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
     override fun onCreateDialog(savedViewState: Bundle?): Dialog {
         val dialog = dialog(activity!!).create()
         onViewCreated()
-        dialog.setOnShowListener {
-            dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
-                if (onPositiveButtonClick()) {
-                    dialog.dismiss()
-                }
-            }
-        }
+        dialog.setOnShowListener { stayOpenOnError(dialog) }
         return dialog
+    }
+
+    /** A dialog always closes with its own listener, along with the message about the name */
+    private fun stayOpenOnError(dialog: AlertDialog) {
+        dialog.getButton(DialogInterface.BUTTON_POSITIVE)?.setOnClickListener {
+            if (onPositiveButtonClick()) dialog.dismiss()
+        }
     }
 
     fun dialog(activity: Activity): MaterialAlertDialogBuilder {
@@ -77,6 +79,7 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
         val dialog = dialog(activity).create()
         onViewCreated()
         dialog.setOnShowListener {
+            stayOpenOnError(dialog)
             binding.title.requestFocus()
         }
         dialog.show()
@@ -111,16 +114,13 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
                 return false
             }
         }
-        when (
+        // With the downloads off the box shows up empty, which says nothing about the categories chosen before
+        if (preferences.downloadNewChapters().get() || !binding.downloadNew.isUnchecked) {
             updatePref(
                 preferences.downloadNewChaptersInCategories(),
                 preferences.excludeCategoriesInDownloadNew(),
                 binding.downloadNew,
-            )
-        ) {
-            true -> preferences.downloadNewChapters().set(true)
-            false -> preferences.downloadNewChapters().set(false)
-            else -> {}
+            )?.let { preferences.downloadNewChapters().set(it) }
         }
         if (preferences.libraryUpdateInterval().get() > 0 &&
             updatePref(
@@ -188,7 +188,7 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
         )
     }
 
-    /** Update a pref based on checkbox, and return if the pref is not empty */
+    /** Update a pref based on checkbox, and return what [categorySwitch] says about the option it belongs to */
     private fun updatePref(
         categories: Preference<Set<String>>,
         excludeCategories: Preference<Set<String>>,
@@ -196,7 +196,8 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
     ): Boolean? {
         val categoryId = category?.id ?: return null
         if (!box.isVisible) return null
-        val updateCategories = categories.get().toMutableSet()
+        val categoriesBefore = categories.get()
+        val updateCategories = categoriesBefore.toMutableSet()
         val excludeUpdateCategories = excludeCategories.get().toMutableSet()
         when (box.state) {
             TriStateCheckBox.State.CHECKED -> {
@@ -216,7 +217,7 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
         }
         categories.set(updateCategories)
         excludeCategories.set(excludeUpdateCategories)
-        return updateCategories.isNotEmpty()
+        return categorySwitch(box.isChecked, categoriesBefore, updateCategories)
     }
 
     private fun setCheckbox(
@@ -236,4 +237,14 @@ class ManageCategoryDialog(bundle: Bundle? = null) :
             }
         }
     }
+}
+
+/**
+ * Whether an option goes on or off along with the categories it includes, or null to leave it as it is.
+ * Without any the option means all of them, so it only goes off when the last one is taken out.
+ */
+internal fun categorySwitch(isIncluded: Boolean, before: Set<String>, after: Set<String>): Boolean? = when {
+    isIncluded -> true
+    before.isNotEmpty() && after.isEmpty() -> false
+    else -> null
 }

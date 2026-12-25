@@ -40,6 +40,8 @@ class SearchActivity : MainActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Only the tabs of the main screen have something to wait for
+        splashState.ready = true
         binding.toolbar.setLabeledNavigationIcon(backDrawable)
         binding.toolbar.setNavigationOnClickListener { popToRoot() }
         binding.searchToolbar.setNavigationOnClickListener {

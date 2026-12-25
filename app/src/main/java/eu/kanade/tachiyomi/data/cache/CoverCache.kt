@@ -36,6 +36,7 @@ class CoverCache(val context: Context) {
         private const val COVERS_DIR = "covers"
         private const val CUSTOM_COVERS_DIR = "covers/custom"
         private const val ONLINE_COVERS_DIR = "online_covers"
+        private const val MAX_ONLINE_COVERS_SIZE = 200L * 1024 * 1024
     }
 
     private val getManga: GetManga by injectLazy()
@@ -88,6 +89,9 @@ class CoverCache(val context: Context) {
             )
         }
     }
+
+    /** Covers of titles out of the library are only kept to show up faster, and every search brings more of them */
+    fun trimOnlineCovers() = deleteOldestFiles(onlineCoverDirectory, MAX_ONLINE_COVERS_SIZE)
 
     /**
      * Clear out all online covers
@@ -266,5 +270,16 @@ class CoverCache(val context: Context) {
     private fun getCacheDir(dir: String): File {
         return context.getExternalFilesDir(dir)
             ?: File(context.filesDir, dir).also { it.mkdirs() }
+    }
+}
+
+/** Takes files out of [directory], the ones used longest ago first, until what is left fits in [maxSize] */
+internal fun deleteOldestFiles(directory: File, maxSize: Long) {
+    val files = directory.listFiles().orEmpty().map { Triple(it, it.length(), it.lastModified()) }
+    var size = files.sumOf { (_, length) -> length }
+    if (size <= maxSize) return
+    for ((file, length) in files.sortedBy { (_, _, usedAt) -> usedAt }) {
+        if (size <= maxSize) return
+        if (file.delete()) size -= length
     }
 }

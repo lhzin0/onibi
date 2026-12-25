@@ -24,7 +24,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/round_ripple"
-            android:contentDescription="@string/previous_title"
+            android:contentDescription="@string/previous_category"
             android:src="@drawable/ic_expand_less_24dp"
             app:tint="?actionBarTintColor" />
 
@@ -42,7 +42,7 @@
             android:layout_width="48dp"
             android:layout_height="48dp"
             android:background="@drawable/round_ripple"
-            android:contentDescription="@string/next_title"
+            android:contentDescription="@string/next_category"
             android:src="@drawable/ic_expand_more_24dp"
             app:tint="?actionBarTintColor" />
     </LinearLayout>

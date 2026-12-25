@@ -14,6 +14,7 @@ import androidx.core.net.toUri
 import androidx.lifecycle.lifecycleScope
 import androidx.preference.PreferenceScreen
 import com.hippo.unifile.UniFile
+import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
 import eu.kanade.tachiyomi.data.backup.create.BackupCreatorJob
@@ -183,7 +184,6 @@ class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInt
             preference {
                 key = CLEAR_CACHE_KEY
                 titleRes = MR.strings.clear_chapter_cache
-                summary = context.getString(MR.strings.used_, chapterCache.readableSize)
 
                 onClick { clearChapterCache() }
             }
@@ -191,10 +191,7 @@ class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInt
             preference {
                 key = "clear_cached_not_library"
                 titleRes = MR.strings.clear_cached_covers_non_library
-                summary = context.getString(
-                    MR.strings.delete_all_covers__not_in_library_used_,
-                    coverCache.getOnlineCoverCacheSize(),
-                )
+                summary = textWithoutSize(MR.strings.delete_all_covers__not_in_library_used_)
 
                 onClick {
                     context.toast(MR.strings.starting_cleanup)
@@ -207,10 +204,7 @@ class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInt
             preference {
                 key = "clean_cached_covers"
                 titleRes = MR.strings.clean_up_cached_covers
-                summary = context.getString(
-                    MR.strings.delete_old_covers_in_library_used_,
-                    coverCache.getChapterCacheSize(),
-                )
+                summary = textWithoutSize(MR.strings.delete_old_covers_in_library_used_)
 
                 onClick {
                     context.toast(MR.strings.starting_cleanup)
@@ -221,6 +215,10 @@ class SettingsDataLegacyController : SettingsLegacyController(), SmallToolbarInt
             }
         }
     }
+
+    /** Only the search of the settings reads this page, and a size means asking for every file in the main thread */
+    private fun PreferenceScreen.textWithoutSize(text: StringResource) =
+        context.getString(text, "").substringBefore('\n').trim()
 
     override fun onCreateOptionsMenu(menu: Menu, inflater: MenuInflater) {
         inflater.inflate(R.menu.settings_backup, menu)

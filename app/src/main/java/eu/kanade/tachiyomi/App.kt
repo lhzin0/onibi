@@ -34,6 +34,7 @@ import coil3.util.DebugLogger
 import eu.kanade.tachiyomi.appwidget.TachiyomiWidgetManager
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
+import eu.kanade.tachiyomi.data.cache.CoverCache
 import eu.kanade.tachiyomi.data.coil.BufferedSourceFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverFetcher
 import eu.kanade.tachiyomi.data.coil.MangaCoverKeyer
@@ -64,6 +65,7 @@ import eu.kanade.tachiyomi.util.system.setToDefault
 import eu.kanade.tachiyomi.widget.GlassLevel
 import eu.kanade.tachiyomi.widget.GlassSurface
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
 import okio.Path.Companion.toOkioPath
@@ -84,6 +86,7 @@ import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.io.File
 import java.security.Security
+import kotlin.time.Duration.Companion.seconds
 
 open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.Factory {
 
@@ -131,6 +134,11 @@ open class App : Application(), DefaultLifecycleObserver, SingletonImageLoader.F
 
         MangaCoverMetadata.load()
         scope.launchIO { WeeklySummaryJob.setupTask(this@App) }
+        scope.launchIO {
+            // Nothing waits for this, and the start of the app needs the disk
+            delay(10.seconds)
+            Injekt.get<CoverCache>().trimOnlineCovers()
+        }
         preferences.nightMode().changes()
             .onEach { AppCompatDelegate.setDefaultNightMode(it) }
             .launchIn(scope)

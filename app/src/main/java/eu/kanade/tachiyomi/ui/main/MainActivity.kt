@@ -759,7 +759,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 ) {
                     statusBar.show()
                     to?.view?.alpha = 1f
-                    syncActivityViewWithController(to, from, isPush)
+                    // Nothing comes in when a page under the new one is taken out
+                    syncActivityViewWithController(to ?: router.backstack.lastOrNull()?.controller, from, isPush)
                     binding.appBar.isVisible = !hideAppBar
                     binding.appBar.alpha = 1f
                     if (binding.backShadow.isVisible && !isPush) {

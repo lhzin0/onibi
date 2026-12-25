@@ -9,6 +9,7 @@ import android.view.View
 import android.view.ViewGroup
 import androidx.core.animation.doOnEnd
 import androidx.core.animation.doOnStart
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.marginEnd
 import androidx.core.view.marginStart
@@ -108,6 +109,11 @@ class ChapterHolder(
         localSource = manga.isLocal()
 
         ChapterUtil.setTextViewForChapter(binding.chapterTitle, item, hideStatus = isLocked)
+
+        ViewCompat.setStateDescription(
+            itemView,
+            if (isLocked) null else ChapterUtil.stateText(itemView.context, item),
+        )
 
         val statuses = mutableListOf<String>()
 

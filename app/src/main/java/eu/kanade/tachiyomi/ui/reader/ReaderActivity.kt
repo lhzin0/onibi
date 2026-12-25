@@ -171,6 +171,7 @@ import yokai.domain.connections.service.DiscordProgressMode
 import yokai.domain.ui.settings.ReaderPreferences
 import yokai.domain.ui.settings.ReaderPreferences.LandscapeCutoutBehaviour
 import yokai.i18n.MR
+import yokai.presentation.libraryUpdateError.sourceErrorText
 import yokai.util.atMostEvery
 import yokai.util.lang.getString
 import java.io.ByteArrayOutputStream
@@ -346,6 +347,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         setCutoutMode()
 
         splashScreen?.configure()
+        // Only the tabs of the main screen have something to wait for
+        splashState.ready = true
 
         wic.isAppearanceLightStatusBars = lightStatusBar
         wic.isAppearanceLightNavigationBars = lightStatusBar
@@ -745,10 +748,16 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 rightPageText.text = pageText
 
                 val tooltip = leftChapter.compatToolTipText
-                leftChapter.compatToolTipText = rightChapter.compatToolTipText
-                rightChapter.compatToolTipText = tooltip
+                setChapterButtonTexts(rightChapter.compatToolTipText, tooltip)
             }
         }
+    }
+
+    private fun setChapterButtonTexts(left: CharSequence?, right: CharSequence?) = with(binding.readerNav) {
+        leftChapter.compatToolTipText = left
+        leftChapter.contentDescription = left
+        rightChapter.compatToolTipText = right
+        rightChapter.contentDescription = right
     }
 
     // root's height may not be measured yet on first call; a persistent layout listener retries this later.
@@ -1367,7 +1376,8 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         if (lastPage == null) {
             isScrollingThroughPagesOrChapters = false
             val error = (chapter.state as? ReaderChapter.State.Error)?.error
-            toast(getString(MR.strings.failed_to_load_pages_, error?.message.orEmpty()))
+            val text = error?.sourceErrorText(this) ?: getString(MR.strings.unknown_error)
+            toast(getString(MR.strings.failed_to_load_pages_, text))
             return
         }
         scope.launchUI {
@@ -1678,11 +1688,9 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         binding.viewerContainer.addView(newViewer.getView())
 
         if (newViewer is R2LPagerViewer && !binding.readerNav.pageSeekbar.isVertical) {
-            binding.readerNav.leftChapter.compatToolTipText = getString(MR.strings.next_chapter)
-            binding.readerNav.rightChapter.compatToolTipText = getString(MR.strings.previous_chapter)
+            setChapterButtonTexts(getString(MR.strings.next_chapter), getString(MR.strings.previous_chapter))
         } else {
-            binding.readerNav.leftChapter.compatToolTipText = getString(MR.strings.previous_chapter)
-            binding.readerNav.rightChapter.compatToolTipText = getString(MR.strings.next_chapter)
+            setChapterButtonTexts(getString(MR.strings.previous_chapter), getString(MR.strings.next_chapter))
         }
 
         if (newViewer is PagerViewer) {
@@ -1878,7 +1886,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     private fun setInitialChapterError(error: Throwable) {
         Logger.e(error)
         finish()
-        toast(error.message)
+        toast(error.sourceErrorText(this))
     }
 
     /**
@@ -2637,7 +2645,10 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
         private fun setLayerPaint(grayscale: Boolean, invertedColors: Boolean) {
             val paint = if (grayscale || invertedColors) getCombinedPaint(grayscale, invertedColors) else null
-            binding.viewerContainer.setLayerType(View.LAYER_TYPE_HARDWARE, paint)
+            binding.viewerContainer.setLayerType(
+                if (paint == null) View.LAYER_TYPE_NONE else View.LAYER_TYPE_HARDWARE,
+                paint,
+            )
         }
     }
 }

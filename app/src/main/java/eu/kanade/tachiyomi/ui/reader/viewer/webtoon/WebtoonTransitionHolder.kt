@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import yokai.i18n.MR
 import yokai.presentation.component.LoadingRing
+import yokai.presentation.libraryUpdateError.sourceErrorText
 import yokai.presentation.theme.YokaiTheme
 import yokai.util.lang.getString
 
@@ -144,7 +145,7 @@ class WebtoonTransitionHolder(
     private fun setError(error: Throwable, transition: ChapterTransition) {
         val textView = AppCompatTextView(context).apply {
             wrapContent()
-            text = context.getString(MR.strings.failed_to_load_pages_, error.message ?: "")
+            text = context.getString(MR.strings.failed_to_load_pages_, error.sourceErrorText(context))
             setTextColor(ThemeUtil.readerContentColor(viewer.config.readerTheme, currentTextColor))
             gravity = Gravity.CENTER
         }

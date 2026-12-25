@@ -45,6 +45,12 @@ class ChapterUtil {
             }
         }
 
+        /** What the color and the icon of a row say about its chapter, for who can't see them */
+        fun stateText(context: Context, chapter: Chapter): String = listOfNotNull(
+            if (chapter.read) MR.strings.read else MR.strings.unread,
+            MR.strings.bookmarked.takeIf { chapter.bookmark },
+        ).joinToString { context.getString(it) }
+
         fun setTextViewForChapter(
             textView: TextView,
             chapter: Chapter,

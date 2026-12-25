@@ -93,6 +93,7 @@ import yokai.domain.source.browse.filter.models.SavedSearch
 import yokai.i18n.MR
 import yokai.presentation.core.icons.CustomIcons
 import yokai.presentation.core.icons.LocalSource
+import yokai.presentation.libraryUpdateError.sourceErrorText
 import yokai.util.lang.getString
 import kotlin.math.roundToInt
 
@@ -847,14 +848,11 @@ open class BrowseSourceController(bundle: Bundle) :
             return activity!!.getString(MR.strings.no_results_found)
         }
 
-        return when {
-            error.message == null -> ""
-
-            error.message!!.startsWith(
-                "HTTP error",
-            ) -> "${error.message}: ${activity!!.getString(MR.strings.check_site_in_web)}"
-
-            else -> error.message!!
+        val text = error.sourceErrorText(activity!!)
+        return if (text.startsWith("HTTP error")) {
+            "$text: ${activity!!.getString(MR.strings.check_site_in_web)}"
+        } else {
+            text
         }
     }
 

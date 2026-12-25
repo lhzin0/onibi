@@ -7,12 +7,14 @@ import android.util.AttributeSet
 import android.view.LayoutInflater
 import android.widget.FrameLayout
 import androidx.core.graphics.ColorUtils
+import androidx.core.view.ViewCompat
 import androidx.core.view.updateLayoutParams
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.TriStateCheckBoxBinding
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.util.view.setAnimVectorCompat
 import eu.kanade.tachiyomi.util.view.setVectorCompat
+import yokai.i18n.MR
 import yokai.util.lang.getString
 import kotlin.math.roundToInt
 import android.R as AR
@@ -48,6 +50,17 @@ class TriStateCheckBox constructor(context: Context, attrs: AttributeSet?) :
         set(value) {
             field = value
             updateDrawable()
+            ViewCompat.setStateDescription(
+                this,
+                context.getString(
+                    when {
+                        value == State.CHECKED -> MR.strings.selected
+                        value == State.UNCHECKED -> MR.strings.not_selected
+                        useIndeterminateForIgnore -> MR.strings.partly_selected
+                        else -> MR.strings.excluded
+                    },
+                ),
+            )
         }
 
     var isUnchecked: Boolean
@@ -57,7 +70,7 @@ class TriStateCheckBox constructor(context: Context, attrs: AttributeSet?) :
         }
 
     var isChecked: Boolean
-        get() = state == State.UNCHECKED
+        get() = state == State.CHECKED
         set(value) {
             state = if (value) State.CHECKED else State.UNCHECKED
         }

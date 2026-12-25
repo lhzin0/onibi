@@ -23,6 +23,7 @@ import coil3.asDrawable
 import coil3.dispose
 import coil3.imageLoader
 import coil3.request.CachePolicy
+import coil3.request.Disposable
 import coil3.request.ImageRequest
 import coil3.request.crossfade
 import coil3.size.Precision
@@ -75,6 +76,9 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     private var fallback: Pair<BufferedSource, Config>? = null
 
+    /** The page being decoded. Its view may be showing another one by the time it's done, so it stops along with the page */
+    private var request: Disposable? = null
+
     var onImageLoaded: (() -> Unit)? = null
     var onImageLoadError: (() -> Unit)? = null
     var onScaleChanged: ((newScale: Float) -> Unit)? = null
@@ -103,6 +107,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(drawable: Drawable, config: Config) {
+        request?.dispose()
         this.config = config
         if (drawable is Animatable) {
             prepareAnimatedImageView()
@@ -114,6 +119,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     fun setImage(source: BufferedSource, isAnimated: Boolean, config: Config) {
+        request?.dispose()
         if (isAnimated) {
             prepareAnimatedImageView()
             setAnimatedImage(source, config)
@@ -125,6 +131,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
 
     fun recycle() = pageView?.let {
         fallback = null
+        request?.dispose()
         when (it) {
             is SubsamplingScaleImageView -> it.recycle()
             is AppCompatImageView -> it.dispose()
@@ -301,7 +308,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
     }
 
     private fun SubsamplingScaleImageView.loadWithCoil(data: BufferedSource, config: Config) {
-        ImageRequest.Builder(context)
+        request = ImageRequest.Builder(context)
             .data(data)
             .memoryCachePolicy(CachePolicy.DISABLED)
             .diskCachePolicy(CachePolicy.DISABLED)
@@ -395,7 +402,7 @@ open class ReaderPageImageView @JvmOverloads constructor(
             )
             .crossfade(false)
             .build()
-        context.imageLoader.enqueue(request)
+        this@ReaderPageImageView.request = context.imageLoader.enqueue(request)
     }
 
     private fun Int.getSystemScaledDuration(): Int {

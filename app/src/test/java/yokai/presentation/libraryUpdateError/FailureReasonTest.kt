@@ -30,6 +30,13 @@ class FailureReasonTest {
     }
 
     @Test
+    fun `an error of a source keeps its own words only when there are no better ones`() {
+        sourceErrorReason("HTTP error 503") shouldBe FailureReason(MR.strings.reason_site_down, "503")
+        sourceErrorReason("No chapters found") shouldBe FailureReason(MR.strings.no_chapters_error)
+        sourceErrorReason("Oops") shouldBe FailureReason(null, "Oops")
+    }
+
+    @Test
     fun `a title without chapters isn't the same as one without a page`() {
         failureReason(LibraryUpdateErrorKind.NOT_FOUND, "No chapters found") shouldBe
             FailureReason(MR.strings.reason_no_chapters)

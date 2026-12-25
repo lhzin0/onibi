@@ -1,10 +1,12 @@
 package yokai.presentation.extension.repo
 
+import android.app.Application
 import androidx.compose.runtime.Immutable
 import cafe.adriel.voyager.core.model.StateScreenModel
 import cafe.adriel.voyager.core.model.screenModelScope
 import dev.icerock.moko.resources.StringResource
 import eu.kanade.tachiyomi.extension.ExtensionManager
+import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.collections.immutable.ImmutableList
 import kotlinx.collections.immutable.toImmutableList
@@ -13,6 +15,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.extension.repo.interactor.CreateExtensionRepo
 import yokai.domain.extension.repo.interactor.DeleteExtensionRepo
@@ -53,7 +57,7 @@ class ExtensionRepoScreenModel : StateScreenModel<ExtensionRepoScreenModel.State
 
                 is CreateExtensionRepo.Result.InvalidUrl,
                 is CreateExtensionRepo.Result.Error,
-                -> eventChannel.send(ExtensionRepoEvent.InvalidUrl)
+                -> eventChannel.send(failure())
 
                 is CreateExtensionRepo.Result.RepoAlreadyExists ->
                     eventChannel.send(ExtensionRepoEvent.RepoAlreadyExists)
@@ -66,6 +70,10 @@ class ExtensionRepoScreenModel : StateScreenModel<ExtensionRepoScreenModel.State
             }
         }
     }
+
+    /** The address can't be checked without internet, so it may be right */
+    private fun failure() =
+        if (Injekt.get<Application>().isOnline()) ExtensionRepoEvent.InvalidUrl else ExtensionRepoEvent.NoConnection
 
     fun replaceRepo(newRepo: ExtensionRepo) {
         screenModelScope.launchIO {
@@ -83,7 +91,7 @@ class ExtensionRepoScreenModel : StateScreenModel<ExtensionRepoScreenModel.State
 
                 is CreateExtensionRepo.Result.InvalidUrl,
                 is CreateExtensionRepo.Result.Error,
-                -> eventChannel.send(ExtensionRepoEvent.InvalidUrl)
+                -> eventChannel.send(failure())
 
                 is CreateExtensionRepo.Result.RepoAlreadyExists ->
                     eventChannel.send(ExtensionRepoEvent.RepoAlreadyExists)
@@ -137,6 +145,7 @@ sealed class RepoDialog {
 sealed class ExtensionRepoEvent {
     sealed class LocalizedMessage(val stringRes: StringResource) : ExtensionRepoEvent()
     data object InvalidUrl : LocalizedMessage(MR.strings.invalid_repo_url)
+    data object NoConnection : LocalizedMessage(MR.strings.no_network_connection)
     data object RepoAlreadyExists : LocalizedMessage(MR.strings.repo_already_exists)
     data class ShowDialog(val dialog: RepoDialog) : ExtensionRepoEvent()
     data object Success : ExtensionRepoEvent()

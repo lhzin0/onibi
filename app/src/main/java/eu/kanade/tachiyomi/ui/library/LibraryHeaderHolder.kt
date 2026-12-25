@@ -10,6 +10,7 @@ import android.view.View
 import androidx.annotation.DrawableRes
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.isVisible
 import androidx.core.view.marginTop
 import androidx.core.view.updateLayoutParams
@@ -219,6 +220,12 @@ class LibraryHeaderHolder(val view: View, val adapter: LibraryCategoryAdapter) :
 
         binding.categorySort.setCompoundDrawablesRelativeWithIntrinsicBounds(0, 0, sortDrawable, 0)
         binding.categorySort.setText(category.sortRes())
+        ViewCompat.setStateDescription(
+            binding.categoryTitle,
+            itemView.context.getString(
+                if (category.isHidden || isClosed) MR.strings.collapsed else MR.strings.expanded,
+            ),
+        )
         binding.collapseArrow.setImageResource(
             if (category.isHidden || isClosed) {
                 R.drawable.ic_expand_more_24dp

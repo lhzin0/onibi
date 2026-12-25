@@ -13,6 +13,9 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 ## [Unreleased]
 
 ### Changes
+- Errors of a source are told in words in the page of a title, in Browse and in the reader, such as a source that asks for a login or that blocked the access
+- Covers of titles out of the library no longer pile up without an end: the ones not seen for the longest time go once they take more than 200 MB
+- Screen readers say what only colors and icons showed: if a chapter is read or bookmarked, how its download is, if a filter is on, if a category is open, and the names of the buttons that had none
 - The settings are grouped by what they are for, with an icon in each row. The ones of the reader have a page for each way of reading and another for the bars and controls
 - The settings of the reader show how the pages fit on the screen, upright and on its side, and change along with each option
 - The description of a title opens and closes like a curtain, without the tags going over the chapters
@@ -33,6 +36,20 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - Rows of settings line up their icons, texts and dividers in every page, and the options with a long explanation show what was chosen too
 
 ### Fixes
+- Changing the name of a category no longer turns off the automatic downloads and updates that are on for all of them
+- A category name that can't be used shows why, instead of closing the window along with what was written
+- The reader and the search opened from a shortcut or from another app no longer stay behind the opening screen for longer than needed
+- The global search is still there after the system closes the app in the background
+- Tapping the notification of the new chapters with a title open no longer leaves Recents without its search bar
+- Closing the WebView stops what its page was doing
+- A page that is no longer on the screen of the reader stops being decoded, and pages without a color filter take less of the graphics memory
+- A cover that the source sends broken is asked for again only once, instead of over and over
+- Data and storage opens right away, and the space that each thing takes shows up after that
+- Leaving the page of a title while picking a range of chapters no longer leaves the picking on for the next one
+- Sharing a title works also when its cover can't be loaded
+- Adding a repository without internet says so, instead of telling that the address is wrong
+- The check mark of the selected chapters can be seen in the light themes
+- Some texts in Brazilian Portuguese were rewritten, such as "Removed bookmark", which said that the title had left the library
 - The errors of the reader and the page between chapters can be read over any background color, and a picture that couldn't be saved says so
 - Searching the settings tells when nothing was found, and creating a backup in a folder that is gone tells what's wrong instead of doing nothing
 - The buttons to update the app, the names in the bar of the reader and the "Duplicate" label fit and can be read with large fonts and light themes

@@ -16,7 +16,7 @@ import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toWebViewHeaders
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.view.setComposeContent
-import okhttp3.HttpUrl.Companion.toHttpUrl
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.presentation.webview.WebViewScreenContent
@@ -92,8 +92,8 @@ open class WebViewActivity : BaseWebViewActivity() {
     }
 
     private fun clearCookies(url: String) {
-        val cleared = network.cookieJar.remove(url.toHttpUrl())
-        toast("Cleared $cleared cookies for: $url")
+        url.toHttpUrlOrNull()?.let { network.cookieJar.remove(it) }
+        toast(MR.strings.cookies_cleared)
     }
 
     companion object {

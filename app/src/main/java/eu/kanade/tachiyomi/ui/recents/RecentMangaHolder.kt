@@ -10,6 +10,7 @@ import android.view.ViewGroup
 import androidx.constraintlayout.widget.ConstraintLayout
 import androidx.core.text.buildSpannedString
 import androidx.core.text.color
+import androidx.core.view.ViewCompat
 import androidx.core.view.children
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
@@ -186,6 +187,7 @@ class RecentMangaHolder(
             item.mch.history.id != null && adapter.showRemoveHistory && !item.isToResume
         val context = itemView.context
         binding.cardLayout.contentDescription = item.mch.manga.title
+        ViewCompat.setStateDescription(itemView, if (item.isGroup) null else ChapterUtil.stateText(context, item))
         val group = item.groupChapters
         val isRead = group.all { it.read }
         val chapterName = when {

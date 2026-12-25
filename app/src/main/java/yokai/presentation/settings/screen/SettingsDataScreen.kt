@@ -28,6 +28,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
@@ -51,6 +52,7 @@ import eu.kanade.tachiyomi.util.system.DeviceUtil
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.system.toast
+import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.collections.immutable.persistentListOf
 import kotlinx.collections.immutable.persistentMapOf
@@ -267,6 +269,11 @@ object SettingsDataScreen : ComposableSettings() {
         )
     }
 
+    /** Every file has to be asked for its size, so the page doesn't wait for it */
+    @Composable
+    private fun produceSize(key: Any, size: () -> String) =
+        produceState("…", key) { value = withIOContext { size() } }
+
     @Composable
     private fun getDataGroup(storagePreferences: StoragePreferences): Preference.PreferenceGroup {
         val context = LocalContext.current
@@ -274,11 +281,11 @@ object SettingsDataScreen : ComposableSettings() {
         val coverCache = remember { Injekt.get<CoverCache>() }
         val chapterCache = remember { Injekt.get<ChapterCache>() }
         var cacheReadableSizeSema by remember { mutableIntStateOf(0) }
-        val cacheReadableSize = remember(cacheReadableSizeSema) { chapterCache.readableSize }
+        val cacheReadableSize by produceSize(cacheReadableSizeSema) { chapterCache.readableSize }
         var onlineCoverCacheSizeSema by remember { mutableIntStateOf(0) }
-        val onlineCoverCacheSize = remember(onlineCoverCacheSizeSema) { coverCache.getOnlineCoverCacheSize() }
+        val onlineCoverCacheSize by produceSize(onlineCoverCacheSizeSema) { coverCache.getOnlineCoverCacheSize() }
         var chapterCoverCacheSizeSema by remember { mutableIntStateOf(0) }
-        val chapterCoverCacheSize = remember(chapterCoverCacheSizeSema) { coverCache.getChapterCacheSize() }
+        val chapterCoverCacheSize by produceSize(chapterCoverCacheSizeSema) { coverCache.getChapterCacheSize() }
 
         return Preference.PreferenceGroup(
             title = stringResource(MR.strings.storage_usage),

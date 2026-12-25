@@ -61,6 +61,10 @@ open class GlobalSearchController(
     GlobalSearchAdapter.OnTitleClickListener,
     GlobalSearchCardAdapter.OnMangaClickListener {
 
+    /** Used to make the page again after the system closed the app */
+    @Suppress("unused")
+    constructor(bundle: Bundle) : this(bundle.getString(QUERY_KEY), bundle.getString(FILTER_KEY), bundle)
+
     /**
      * Start activity in a safe way: post to view and use activity context.
      */
@@ -118,6 +122,8 @@ open class GlobalSearchController(
 
     // Called when controller is initialized.
     init {
+        args.putString(QUERY_KEY, initialQuery)
+        args.putString(FILTER_KEY, extensionFilter)
         setHasOptionsMenu(true)
     }
 
@@ -241,6 +247,7 @@ open class GlobalSearchController(
             }
             searchHistory.setVisible(false)
             val query = it ?: ""
+            args.putString(QUERY_KEY, query)
             // If the query is a manga URL from an already-installed source, open it directly
             // instead of running a full search across every enabled source.
             if (!presenter.trySearchMangaByUrl(query, isRetry = true)) {
@@ -490,5 +497,10 @@ open class GlobalSearchController(
         presenter.query = ""
         presenter.search(query)
         setTitle()
+    }
+
+    private companion object {
+        const val QUERY_KEY = "query"
+        const val FILTER_KEY = "extension_filter"
     }
 }

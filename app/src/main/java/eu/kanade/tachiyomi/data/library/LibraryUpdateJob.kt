@@ -847,7 +847,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     ): File {
         try {
             if (errors.isNotEmpty()) {
-                val file = context.createFileInCacheDir("tachiyomi_update_$fileName.txt")
+                val file = context.createFileInCacheDir("onibi_update_$fileName.txt")
                 file.bufferedWriter().use { out ->
                     additionalInfo?.let { out.write("$it\n\n") }
                     // Error file format:
