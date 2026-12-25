@@ -36,11 +36,13 @@ import eu.kanade.tachiyomi.util.system.rootWindowInsetsCompat
 import eu.kanade.tachiyomi.util.system.withUIContext
 import eu.kanade.tachiyomi.util.view.activityBinding
 import eu.kanade.tachiyomi.util.view.isControllerVisible
+import eu.kanade.tachiyomi.util.view.performAction
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.setOnQueryTextChangeListener
 import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
+import kotlinx.coroutines.Job
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
@@ -91,6 +93,10 @@ open class GlobalSearchController(
      * Snackbar containing an error message when a request fails.
      */
     private var snack: Snackbar? = null
+
+    /** The title that was just taken out of the library, and the message that offers to put it back */
+    private var removal: Pair<Long?, Snackbar>? = null
+    private var favoriteJob: Job? = null
     private var lastPosition: Int = -1
 
     protected open val supportsSearchHistory: Boolean = true
@@ -155,7 +161,11 @@ open class GlobalSearchController(
 
         val view = view ?: return
         val activity = activity ?: return
-        viewScope.launchIO {
+        // Putting it back while that can still be undone. The message going away would delete the downloads meanwhile
+        if (!manga.favorite && removal?.takeIf { it.first == manga.id }?.second?.performAction() == true) return
+        // Looking for it in the library may take a moment, and the user may press again meanwhile
+        if (favoriteJob?.isActive == true) return
+        favoriteJob = viewScope.launchIO {
             withUIContext { snack?.dismiss() }
             val newSnack = manga.addOrRemoveToFavorites(
                 preferences,
@@ -175,8 +185,12 @@ open class GlobalSearchController(
             ) ?: return@launchIO
             snack = newSnack
             if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
+                removal = manga.id to newSnack
                 withUIContext {
-                    (activity as? MainActivity)?.setUndoSnackBar(newSnack)
+                    // Pressing it again undoes it, so that touch can't take the message away
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack) {
+                        adapter.recyclerView?.findViewHolderForAdapterPosition(position)?.itemView
+                    }
                 }
             }
         }
@@ -315,6 +329,7 @@ open class GlobalSearchController(
 
     override fun onDestroyView(view: View) {
         adapter = null
+        removal = null
         searchHistory.onDestroyView()
         super.onDestroyView(view)
     }

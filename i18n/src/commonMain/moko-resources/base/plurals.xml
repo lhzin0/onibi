@@ -98,6 +98,10 @@
         <item quantity="one">%d series migrated</item>
         <item quantity="other">%d series migrated</item>
     </plurals>
+    <plurals name="manga_not_migrated">
+        <item quantity="one">%d series could not be migrated, and is still on the list</item>
+        <item quantity="other">%d series could not be migrated, and are still on the list</item>
+    </plurals>
 
     <plurals name="restore_completed_message">
         <item quantity="one">Done in %1$s with %2$s error</item>

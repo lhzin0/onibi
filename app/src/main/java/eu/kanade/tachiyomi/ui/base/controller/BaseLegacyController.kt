@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.base.controller
 
+import android.annotation.SuppressLint
 import android.graphics.drawable.Drawable
 import android.os.Bundle
 import android.view.LayoutInflater
@@ -38,6 +39,10 @@ abstract class BaseLegacyController<VB : ViewBinding>(bundle: Bundle? = null) :
         }
         super.onChangeStarted(handler, type)
     }
+
+    /** The page underneath is still there, and would get the touches that nothing in this one takes */
+    @SuppressLint("ClickableViewAccessibility")
+    protected fun blockTouchesBehind(view: View) = view.setOnTouchListener { _, _ -> true }
 
     abstract fun createBinding(inflater: LayoutInflater): VB
 

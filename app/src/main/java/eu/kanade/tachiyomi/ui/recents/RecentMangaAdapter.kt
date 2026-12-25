@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.ui.recents
 
+import android.text.format.DateUtils
 import android.view.View
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -12,6 +13,7 @@ import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.preference.changesIn
 import eu.kanade.tachiyomi.ui.manga.chapter.BaseChapterAdapter
+import eu.kanade.tachiyomi.util.system.timeOrSpanInSentence
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.drop
@@ -27,6 +29,7 @@ import yokai.domain.ui.UiPreferences
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
 import java.text.SimpleDateFormat
+import java.time.LocalDate
 import java.util.*
 
 class RecentMangaAdapter(val delegate: RecentsInterface) :
@@ -70,6 +73,21 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
             .apply { decimalSeparator = '.' },
     )
     val dateFormat = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault())
+
+    /** Formatting a date is the slowest part of showing a row. Until the day changes, one from before today is the same */
+    private val updatedTexts = HashMap<Long, String>()
+    private var updatedTextsDay = LocalDate.now()
+
+    fun updatedText(date: Long): String {
+        val context = recyclerView.context
+        if (date == 0L || DateUtils.isToday(date)) return date.timeOrSpanInSentence(context)
+        val today = LocalDate.now()
+        if (today != updatedTextsDay) {
+            updatedTexts.clear()
+            updatedTextsDay = today
+        }
+        return updatedTexts.getOrPut(date) { date.timeOrSpanInSentence(context) }
+    }
 
     init {
         setDisplayHeadersAtStartUp(true)

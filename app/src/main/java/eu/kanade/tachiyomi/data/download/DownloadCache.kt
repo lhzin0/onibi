@@ -9,10 +9,12 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.extension
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.launchNonCancellableIO
 import eu.kanade.tachiyomi.util.system.nameWithoutExtension
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -363,6 +365,29 @@ class DownloadCache(
         }
 
         notifyChanges()
+    }
+
+    /**
+     * Finds the chapters of a title by its new name, which would only happen at the next renewal
+     *
+     * @param dirNames the only ones that went to the new name, or null for all of them
+     */
+    fun renameManga(from: String, to: String, sourceId: Long, dirNames: Set<String>? = null) {
+        scope.launch {
+            initialRead.join()
+            rootDownloadsDirLock.withLock {
+                val sourceDir = rootDownloadsDir.sourceDirs[sourceId] ?: return@launch
+                val fromName = DiskUtil.buildValidFilename(from)
+                val toName = DiskUtil.buildValidFilename(to)
+                val mangaDir = sourceDir.mangaDirs[fromName] ?: return@launch
+                val newDir = sourceDir.mangaDirs[toName] ?: MangaDirectory(sourceDir.dir?.findFile(toName))
+                val moved = mangaDir.chapterDirs.filterTo(HashSet()) { dirNames == null || it in dirNames }
+                newDir.chapterDirs += moved
+                if (dirNames == null) sourceDir.mangaDirs -= fromName else mangaDir.chapterDirs -= moved
+                sourceDir.mangaDirs += toName to newDir
+            }
+            notifyChanges()
+        }
     }
 
     /**

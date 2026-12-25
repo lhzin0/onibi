@@ -16,6 +16,7 @@ import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupExtensionRepo
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
 import eu.kanade.tachiyomi.data.backup.models.BackupPreference
+import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.models.BackupSource
 import eu.kanade.tachiyomi.data.backup.models.BackupSourcePreferences
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -29,6 +30,7 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.backup.BackupPreferences
 import yokai.domain.manga.interactor.GetManga
+import yokai.domain.source.browse.filter.interactor.GetSavedSearch
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.io.FileOutputStream
@@ -43,6 +45,7 @@ class BackupCreator(
     private val sourcesBackupCreator: SourcesBackupCreator = SourcesBackupCreator(),
     private val extensionReposBackupCreator: ExtensionReposBackupCreator = ExtensionReposBackupCreator(),
     private val getManga: GetManga = Injekt.get(),
+    private val getSavedSearch: GetSavedSearch = Injekt.get(),
 ) {
 
     val parser = ProtoBuf
@@ -56,21 +59,16 @@ class BackupCreator(
      */
     suspend fun createBackup(uri: Uri, options: BackupOptions, isAutoBackup: Boolean): String {
         var file: UniFile? = null
+        val dir = if (isAutoBackup) UniFile.fromUri(context, uri) else null
+        val unfinishedBackup = backupPreferences.unfinishedAutoBackup()
         try {
             file = if (isAutoBackup) {
                 // Get dir of file and create
-                val dir = UniFile.fromUri(context, uri)
-
-                // Delete older backups
-                val numberOfBackups = backupPreferences.numberOfBackups().get()
-                dir?.listFiles { _, filename -> Backup.filenameRegex.matches(filename) }
-                    .orEmpty()
-                    .sortedByDescending { it.name }
-                    .drop(numberOfBackups - 1)
-                    .forEach { it.delete() }
+                // The last one was cut off if the system closed the app in the middle of it, so it's of no use
+                unfinishedBackup.get().takeIf { it.isNotEmpty() }?.let { dir?.findFile(it)?.delete() }
 
                 // Create new file to place backup
-                dir?.createFile(Backup.getBackupFilename())
+                dir?.createFile(Backup.getBackupFilename())?.also { unfinishedBackup.set(it.name.orEmpty()) }
             } else {
                 UniFile.fromUri(context, uri)
             } ?: throw BackupCreateException(context.getString(MR.strings.backup_location_unavailable))
@@ -80,7 +78,8 @@ class BackupCreator(
             }
 
             val readNotFavorites = if (options.readManga) getManga.awaitReadNotFavorites() else emptyList()
-            val backupManga = backupMangas(getManga.awaitFavorites() + readNotFavorites, options)
+            val backupCategories = backupCategories(options)
+            val backupManga = backupMangas(getManga.awaitFavorites() + readNotFavorites, options, backupCategories)
 
             try {
                 file.openOutputStream().also {
@@ -96,11 +95,12 @@ class BackupCreator(
                     writer.writeMetadata(
                         Backup(
                             backupManga = emptyList(),
-                            backupCategories = backupCategories(options),
+                            backupCategories = backupCategories,
                             backupSources = backupSources(sourceIds),
                             backupPreferences = backupAppPreferences(options),
                             backupSourcePreferences = backupSourcePreferences(options),
                             backupExtensionRepo = backupExtensionRepos(options),
+                            backupSavedSearches = backupSavedSearches(options),
                         ),
                     )
                     if (writer.isEmpty) {
@@ -116,6 +116,8 @@ class BackupCreator(
             BackupFileValidator().validate(context, fileUri)
 
             if (isAutoBackup) {
+                unfinishedBackup.delete()
+                dir?.deleteBackupsOlderThan(file)
                 backupPreferences.lastAutoBackupTimestamp().set(Instant.now().toEpochMilli())
             }
 
@@ -127,16 +129,35 @@ class BackupCreator(
         }
     }
 
+    /** Only once there's a new one that is fine, or a failure would leave the user with fewer than before */
+    private fun UniFile.deleteBackupsOlderThan(newest: UniFile) {
+        try {
+            listFiles { _, filename -> Backup.filenameRegex.matches(filename) }
+                .orEmpty()
+                .filter { it.name != newest.name }
+                // By the date, which comes after the name of the app that made it
+                .sortedByDescending { it.name?.substringAfter('_') }
+                .drop(backupPreferences.numberOfBackups().get() - 1)
+                .forEach { it.delete() }
+        } catch (e: Exception) {
+            Logger.w(e) { "Failed to delete older backups" }
+        }
+    }
+
     private suspend fun backupCategories(options: BackupOptions): List<BackupCategory> {
         if (!options.categories) return emptyList()
 
         return categoriesBackupCreator()
     }
 
-    private fun backupMangas(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> {
+    private fun backupMangas(
+        mangas: List<Manga>,
+        options: BackupOptions,
+        categories: List<BackupCategory>,
+    ): Flow<BackupManga> {
         if (!options.libraryEntries) return emptyFlow()
 
-        return mangaBackupCreator(mangas, options)
+        return mangaBackupCreator(mangas, options, categories)
     }
 
     private fun backupSources(sourceIds: Set<Long>): List<BackupSource> {
@@ -159,5 +180,11 @@ class BackupCreator(
         if (!options.extensionRepos) return emptyList()
 
         return extensionReposBackupCreator()
+    }
+
+    private suspend fun backupSavedSearches(options: BackupOptions): List<BackupSavedSearch> {
+        if (!options.sourcePrefs) return emptyList()
+
+        return getSavedSearch.awaitAll().map(BackupSavedSearch::copyFrom)
     }
 }

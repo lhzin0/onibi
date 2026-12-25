@@ -26,6 +26,35 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - Menus grow out of the button that opens them, and pages and tabs come and go without the window behind them blinking through
 
 ### Fixes
+- Restoring a backup no longer takes titles out of the library, nor brings back an older reading position, set of categories or edited details: what went further stays, and the rest is added up
+- Automatic backups only delete the older ones after the new one is checked, and one that was cut short is thrown away
+- Backups keep the saved searches, the manual order of the library, the update interval of a title and private tracking
+- Options that mention categories follow them by name when restoring, instead of pointing to other categories
+- Restoring keeps the entry that each tracker follows here, and the manual order of the titles that only are here
+- Titles no longer land in the wrong category when restoring a backup made after an earlier restore
+- An edited title is no longer saved over the original one with each update, and its downloads stay with it
+- A title whose name changes in the source takes its downloads along
+- Updating the library no longer undoes what was changed while it ran, nor brings back titles removed meanwhile
+- Removing a title, cleaning up the downloads, or a new name in the source no longer touch the downloads of another title with the same name in the same source
+- Downloads are still found when a source only changes upper and lower case in a name, and when it renames a chapter while "Download with ID" is on
+- Titles that fail to migrate stay on the list, with a message, instead of counting as migrated
+- Tapping the heart, or holding the cover, again after removing a title undoes it, instead of deleting its downloads, cover and edits at once
+- Migrating only adds to the title it goes to, and no longer marks chapters read there as unread
+- Updating all extensions with Shizuku installs them again
+- Sharing a backup or the crash log from its notification works again
+- Searching the chapters of a title shows them, instead of an empty page, and no longer says that the ones left out are missing
+- The text of a search no longer sticks to the edge of its bar, when the back button is apart from it
+- Selecting a range of chapters takes the right ones when some are missing or the list is searched
+- Rotating the screen during a migration no longer closes the app
+- Undoing "mark as read" for many titles waits for the marking to stop, so that none is left behind
+- Tapping twice on the heart, on tracking, or on the filters no longer does it twice
+- The search of one tracker no longer shows up in another one
+- The filters of a source work again after rotating the screen, and "Popular" no longer goes back to the global search
+- Touches no longer go through the pages of a migration, and touching outside of the editor of a title no longer throws the text away
+- Deleting a second category while the first can still be undone no longer brings the wrong one back
+- The lines between the settings start at the text also after scrolling, and their titles are no longer cut
+- Some settings in Brazilian Portuguese say what they do, such as the one that deletes the downloads of read chapters
+- Scrolling the updates takes less work, as the dates of the rows are only written once
 - The pages of the settings stop listening to the options once they are closed, as does the search of the settings
 - The search of the settings opens the page that has the option, also for data, storage, security and the pages of the reader
 - The page of a title reads its chapters while it's being made, instead of after that

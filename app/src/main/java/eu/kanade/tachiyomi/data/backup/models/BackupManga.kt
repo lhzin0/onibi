@@ -56,6 +56,10 @@ data class BackupManga(
     // skipping 803 due to using duplicate value in previous builds
     @ProtoNumber(804) var customDescription: String? = null,
     @ProtoNumber(805) var customGenre: List<String>? = null,
+    // For the order of the titles in each category
+    @ProtoNumber(806) var id: Long = 0,
+    // Only when the user chose it, which makes it negative
+    @ProtoNumber(807) var fetchInterval: Int = 0,
 
     // Same field number as Mihon's `notes` so backups are interchangeable
     @ProtoNumber(110) var notes: String = "",
@@ -89,6 +93,7 @@ data class BackupManga(
             update_strategy = this@BackupManga.updateStrategy
             memo = memoAdapter.decode(this@BackupManga.memo ?: "")
             next_update = this@BackupManga.nextUpdate
+            fetch_interval = this@BackupManga.fetchInterval
         }
     }
 
@@ -146,6 +151,8 @@ data class BackupManga(
                 excludedScanlators = emptyList(),
                 memo = manga.safeMemo().takeIf { it.isNotEmpty() }?.let(memoAdapter::encode),
                 nextUpdate = manga.next_update,
+                id = manga.id ?: 0L,
+                fetchInterval = manga.fetch_interval.coerceAtMost(0),
             ).also { backupManga ->
                 customMangaManager?.getManga(manga)?.let {
                     backupManga.customTitle = it.title

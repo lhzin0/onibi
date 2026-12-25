@@ -148,6 +148,10 @@ fun View.snack(
 fun Snackbar.setAction(resource: StringResource, listener: View.OnClickListener?) =
     setAction(context.getString(resource), listener)
 
+/** Does what its button does. @return whether it was still there to do it */
+fun Snackbar.performAction(): Boolean =
+    isShown && view.findViewById<View>(com.google.android.material.R.id.snackbar_action)?.performClick() == true
+
 fun Snackbar.getText(): CharSequence {
     val textView: TextView = view.findViewById(com.google.android.material.R.id.snackbar_text)
     return textView.text

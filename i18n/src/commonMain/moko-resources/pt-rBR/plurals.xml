@@ -64,6 +64,11 @@
         <item quantity="many">%d mangás migrados</item>
         <item quantity="other">%d mangás migrados</item>
     </plurals>
+    <plurals name="manga_not_migrated">
+        <item quantity="one">%d mangá não pôde ser migrado e continua na lista</item>
+        <item quantity="many">%d mangás não puderam ser migrados e continuam na lista</item>
+        <item quantity="other">%d mangás não puderam ser migrados e continuam na lista</item>
+    </plurals>
     <plurals name="cache_cleared">
         <item quantity="one">Cache limpo. %d arquivo foi excluído</item>
         <item quantity="many">Cache limpo. %d arquivos foram excluídos</item>

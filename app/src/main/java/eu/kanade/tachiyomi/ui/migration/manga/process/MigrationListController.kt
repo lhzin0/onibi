@@ -10,6 +10,7 @@ import android.view.View
 import android.view.ViewGroup
 import android.widget.Toast
 import androidx.activity.BackEventCompat
+import androidx.appcompat.app.AlertDialog
 import androidx.core.animation.doOnEnd
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.doOnLayout
@@ -109,6 +110,10 @@ class MigrationListController(bundle: Bundle? = null) :
     private var selectedItem: MigrationProcessItem? = null
     private var manaulMigrations = 0
 
+    /** Null when nothing is being migrated, which goes on while the screen rotates */
+    private var migrationProgress: String? = null
+    private var progressDialog: AlertDialog? = null
+
     /** What was already searched when the system closed the app, by the id of the title */
     private var foundBefore = emptyMap<Long, Long?>()
 
@@ -134,6 +139,8 @@ class MigrationListController(bundle: Bundle? = null) :
         }
 
         adapter = MigrationProcessAdapter(this)
+        if (migrationProgress != null) showMigrationProgressDialog()
+        blockTouchesBehind(view)
 
         binding.recycler.adapter = adapter
         binding.recycler.layoutManager = LinearLayoutManager(view.context)
@@ -291,7 +298,7 @@ class MigrationListController(bundle: Bundle? = null) :
                     fetchChapters = false,
                 ).manga
                 result.copyFrom(details)
-                updateManga.await(result.toMangaUpdate())
+                updateManga.await(result.toDetailsUpdate())
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -415,7 +422,7 @@ class MigrationListController(bundle: Bundle? = null) :
                     )
                     try {
                         localManga.copyFrom(update.manga)
-                        updateManga.await(localManga.toMangaUpdate())
+                        updateManga.await(localManga.toDetailsUpdate())
                     } catch (e: CancellationException) {
                         throw e
                     } catch (_: Exception) {
@@ -442,21 +449,30 @@ class MigrationListController(bundle: Bundle? = null) :
 
     private fun migrate(batch: List<MigrationProcessItem>, copy: Boolean) {
         launchUI {
-            val dialog = showMigrationProgressDialog(batch.size)
-            adapter?.performMigrations(batch, copy) { current, total ->
-                dialog.setMessage("$current / $total")
-            }
+            migrationProgress = "0 / ${batch.size}"
+            showMigrationProgressDialog()
+            val migrated = adapter?.performMigrations(batch, copy) { current, total ->
+                migrationProgress = "$current / $total"
+                progressDialog?.setMessage(migrationProgress)
+            }.orEmpty()
             // Let the final count actually render before tearing the dialog down - without this,
             // a single-manga migration (the common case) goes from "0/0" straight to dismissed in
             // the same coroutine step, so the real count is never visible on screen.
             delay(300)
-            dialog.dismiss()
+            migrationProgress = null
+            progressDialog?.dismiss()
+            progressDialog = null
             val adapter = adapter ?: return@launchUI
-            // More were found in the meantime, or still are being looked for
-            if (adapter.items.any { it !in batch && it.manga.migrationStatus != MigrationStatus.MANGA_NOT_FOUND }) {
-                batch.forEach(::removeManga)
-                adapter.setItems(adapter.items - batch.toSet())
-                activity?.toast(activity?.getString(MR.plurals.manga_migrated, batch.size, batch.size))
+            val failed = batch.size - migrated.size
+            // Some failed, more were found in the meantime, or still are being looked for
+            if (adapter.items.any { it !in migrated && it.manga.migrationStatus != MigrationStatus.MANGA_NOT_FOUND }) {
+                migrated.forEach(::removeManga)
+                adapter.setItems(adapter.items - migrated.toSet())
+                val messages = listOfNotNull(
+                    activity?.getString(MR.plurals.manga_migrated, migrated.size, migrated.size).takeIf { migrated.isNotEmpty() },
+                    activity?.getString(MR.plurals.manga_not_migrated, failed, failed).takeIf { failed > 0 },
+                )
+                activity?.toast(messages.joinToString("\n"), Toast.LENGTH_LONG)
                 updateCount()
             } else {
                 navigateOut()
@@ -464,12 +480,18 @@ class MigrationListController(bundle: Bundle? = null) :
         }
     }
 
-    private fun showMigrationProgressDialog(total: Int): androidx.appcompat.app.AlertDialog {
-        return activity!!.materialAlertDialog()
-            .setTitle(MR.strings.migrating_progress)
-            .setMessage("0 / $total")
-            .setCancelable(false)
-            .show()
+    private fun showMigrationProgressDialog() {
+        progressDialog = activity?.materialAlertDialog()
+            ?.setTitle(MR.strings.migrating_progress)
+            ?.setMessage(migrationProgress)
+            ?.setCancelable(false)
+            ?.show()
+    }
+
+    override fun onDestroyView(view: View) {
+        progressDialog?.dismiss()
+        progressDialog = null
+        super.onDestroyView(view)
     }
 
     private fun navigateOut() {

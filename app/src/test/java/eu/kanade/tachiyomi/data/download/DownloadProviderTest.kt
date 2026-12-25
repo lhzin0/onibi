@@ -5,6 +5,7 @@ import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterImpl
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceManager
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
@@ -15,10 +16,13 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.io.TempDir
+import org.koin.core.context.GlobalContext
 import org.koin.core.context.startKoin
 import org.koin.core.context.stopKoin
 import org.koin.dsl.module
 import yokai.domain.storage.StorageManager
+import java.io.File
 
 class DownloadProviderTest {
 
@@ -111,4 +115,77 @@ class DownloadProviderTest {
             assertFalse(provider.hasChapterDir(emptySet(), chapter))
         }
     }
+
+    @Test
+    fun `renaming a title takes its downloads along, without losing any`(@TempDir root: File) {
+        every { downloadsDir.findFile("Source (EN)") } returns root.asUniFile()
+        val sourceManager = mockk<SourceManager> { every { get(1L) } returns source }
+        GlobalContext.get().loadModules(listOf(module { single { sourceManager } }))
+        val provider = DownloadProvider(mockk())
+        root.add("Old/Chapter 1/001.jpg")
+        root.add("Old/Chapter 2.cbz")
+
+        assertFalse(provider.renameMangaFolder("Old", "Old", 1L))
+        assertFalse(provider.renameMangaFolder("Missing", "New", 1L))
+        assertTrue(provider.renameMangaFolder("Old", "New", 1L))
+        assertEquals(
+            mapOf("New/Chapter 1/001.jpg" to "Old/Chapter 1/001.jpg", "New/Chapter 2.cbz" to "Old/Chapter 2.cbz"),
+            root.contents(),
+        )
+
+        // Some were already downloaded under the other name
+        root.add("Other/Chapter 2.cbz")
+        root.add("Other/Chapter 3/001.jpg")
+        // And the app was closed in the middle of the copy of another one
+        root.add("Other/Chapter 1_tmp/001.jpg")
+        assertTrue(provider.renameMangaFolder("New", "Other", 1L))
+        assertEquals(
+            mapOf(
+                "New/Chapter 2.cbz" to "Old/Chapter 2.cbz",
+                "Other/Chapter 1/001.jpg" to "Old/Chapter 1/001.jpg",
+                "Other/Chapter 2.cbz" to "Other/Chapter 2.cbz",
+                "Other/Chapter 3/001.jpg" to "Other/Chapter 3/001.jpg",
+            ),
+            root.contents(),
+        )
+    }
+
+    @Test
+    fun `renaming only the case of a title keeps its downloads under the new name`(@TempDir root: File) {
+        every { downloadsDir.findFile("Source (EN)") } returns root.asUniFile()
+        val sourceManager = mockk<SourceManager> { every { get(1L) } returns source }
+        GlobalContext.get().loadModules(listOf(module { single { sourceManager } }))
+        root.add("My title/Chapter 1.cbz")
+
+        assertTrue(DownloadProvider(mockk()).renameMangaFolder("My title", "My Title", 1L))
+
+        assertEquals(mapOf("My Title/Chapter 1.cbz" to "My title/Chapter 1.cbz"), root.contents())
+    }
 }
+
+/** The files are real, so that what is left after moving them can be told */
+internal fun File.asUniFile(): UniFile {
+    var file = this
+    return mockk {
+        every { name } answers { file.name }
+        every { isDirectory } answers { file.isDirectory }
+        every { isFile } answers { file.isFile }
+        every { listFiles() } answers { file.listFiles().orEmpty().map { it.asUniFile() }.toTypedArray() }
+        every { findFile(any()) } answers { File(file, firstArg<String>()).takeIf { it.exists() }?.asUniFile() }
+        every { createFile(any()) } answers { File(file, firstArg<String>()).apply { createNewFile() }.asUniFile() }
+        every { createDirectory(any()) } answers { File(file, firstArg<String>()).apply { mkdir() }.asUniFile() }
+        every { renameTo(any()) } answers {
+            val renamed = File(file.parentFile, firstArg<String>())
+            // The storage of Android takes a name as taken in upper or lower case
+            val isTaken = file.parentFile!!.list().orEmpty().any { it.equals(renamed.name, ignoreCase = true) }
+            (!isTaken && file.renameTo(renamed)).also { if (it) file = renamed }
+        }
+        every { delete() } answers { file.deleteRecursively() }
+        every { openInputStream() } answers { file.inputStream() }
+        every { openOutputStream() } answers { file.outputStream() }
+    }
+}
+
+internal fun File.contents() = walk().filter { it.isFile }.associate { it.relativeTo(this).invariantSeparatorsPath to it.readText() }
+
+internal fun File.add(path: String) = File(this, path).apply { parentFile!!.mkdirs() }.writeText(path)

@@ -424,7 +424,7 @@ suspend fun fetchAndApplyMangaUpdateOnAdd(
         if (fetchDetails) {
             manga.copyFrom(update.manga)
             manga.initialized = true
-            updateManga.await(manga.toMangaUpdate())
+            updateManga.await(manga.toDetailsUpdate())
         }
         if (fetchChapters && update.chapters.isNotEmpty()) {
             syncChaptersWithSource(update.chapters, manga, source)

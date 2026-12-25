@@ -18,6 +18,7 @@ import uy.kohesive.injekt.injectLazy
 import yokai.domain.storage.StorageManager
 import yokai.i18n.MR
 import yokai.util.lang.getString
+import java.io.IOException
 
 /**
  * This class is used to provide the directories where the downloads should be saved.
@@ -130,12 +131,72 @@ class DownloadProvider(private val context: Context) {
         return chapters.mapNotNull { findChapterDir(it, find) }
     }
 
-    fun renameMangaFolder(from: String, to: String, sourceId: Long) {
+    /**
+     * @param dirNames the only downloads to take, when another title has its own in the same folder
+     * @return whether the downloads are now under the name [to]
+     * @throws IOException if some couldn't be written there. They stay as they were
+     */
+    fun renameMangaFolder(from: String, to: String, sourceId: Long, dirNames: Set<String>? = null): Boolean {
+        val fromName = DiskUtil.buildValidFilename(from)
+        val toName = DiskUtil.buildValidFilename(to)
+        // Asked for a name that is taken, even if by the folder itself, the system makes up another one
+        if (fromName == toName) return false
         val sourceManager by injectLazy<SourceManager>()
-        val source = sourceManager.get(sourceId) ?: return
-        val sourceDir = findSourceDir(source)
-        val mangaDir = sourceDir?.findFile(DiskUtil.buildValidFilename(from))
-        mangaDir?.renameTo(to)
+        val source = sourceManager.get(sourceId) ?: return false
+        val sourceDir = findSourceDir(source) ?: return false
+        val mangaDir = sourceDir.findFile(fromName) ?: return false
+        if (dirNames != null) {
+            val files = mangaDir.listFiles().orEmpty().filter { it.name?.removeSuffix(".cbz") in dirNames }
+            // The storage takes a name that only changes upper and lower case for the same folder
+            if (files.isEmpty() || fromName.equals(toName, ignoreCase = true)) return false
+            val newDir = sourceDir.createDirectory(toName) ?: throw IOException("Could not create $toName")
+            mangaDir.moveInto(newDir, files)
+            return true
+        }
+        if (fromName.equals(toName, ignoreCase = true)) return rename(mangaDir, toName)
+        val newDir = sourceDir.findFile(toName) ?: return mangaDir.renameTo(toName)
+        mangaDir.moveInto(newDir, mangaDir.listFiles().orEmpty().toList())
+        return true
+    }
+
+    /** When only upper and lower case change the storage takes the new name as taken, by the file itself */
+    fun rename(file: UniFile, to: String): Boolean {
+        val from = file.name
+        if (!to.equals(from, ignoreCase = true)) return file.renameTo(to)
+        if (!file.renameTo("$to${Downloader.TMP_DIR_SUFFIX}")) return false
+        if (file.renameTo(to)) return true
+        from?.let(file::renameTo)
+        return false
+    }
+
+    /** What [target] already has stays as it is, here and there */
+    private fun UniFile.moveInto(target: UniFile, files: List<UniFile>) {
+        files.forEach { file ->
+            val name = file.name ?: return@forEach
+            if (target.findFile(name) != null) return@forEach
+            // Under another name until it's whole, or it would pass for a download if the app closed in the middle
+            val copyName = "$name${Downloader.TMP_DIR_SUFFIX}"
+            target.findFile(copyName)?.delete()
+            try {
+                file.copyTo(target, copyName)
+                if (target.findFile(copyName)?.renameTo(name) != true) throw IOException("Could not rename $copyName")
+            } catch (e: IOException) {
+                target.findFile(copyName)?.delete()
+                throw e
+            }
+            file.delete()
+        }
+        if (listFiles().isNullOrEmpty()) delete()
+    }
+
+    private fun UniFile.copyTo(target: UniFile, name: String) {
+        if (isDirectory) {
+            val copy = target.createDirectory(name) ?: throw IOException("Could not create $name")
+            listFiles().orEmpty().forEach { it.copyTo(copy, it.name ?: throw IOException("A file of $name has no name")) }
+            return
+        }
+        val copy = target.createFile(name) ?: throw IOException("Could not create $name")
+        openInputStream().use { input -> copy.openOutputStream().use { input.copyTo(it) } }
     }
 
     /**

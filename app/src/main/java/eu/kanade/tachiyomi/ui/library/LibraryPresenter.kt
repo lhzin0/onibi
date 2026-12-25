@@ -48,6 +48,7 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.withIOContext
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -1455,10 +1456,11 @@ class LibraryPresenter(
     fun markReadStatus(
         mangaList: List<Manga>,
         markRead: Boolean,
-    ): HashMap<Manga, List<Chapter>> {
-        val mapMangaChapters = HashMap<Manga, List<Chapter>>()
-        presenterScope.launchNonCancellableIO {
+    ): ReadStatusChange {
+        val change = ReadStatusChange()
+        change.job = presenterScope.launchNonCancellableIO {
             mangaList.forEach { manga ->
+                if (change.isUndone) return@launchNonCancellableIO
                 val chapters = getChapter.awaitAll(manga)
                 val updates = chapters.mapNotNull {
                     // Most of them may already be as asked, and saving one takes far longer than checking it
@@ -1467,18 +1469,18 @@ class LibraryPresenter(
                 }
                 updateChapter.awaitAll(updates)
 
-                mapMangaChapters[manga] = chapters
+                change.chaptersBefore[manga] = chapters
             }
             updateLibrary()
         }
-        return mapMangaChapters
+        return change
     }
 
-    fun undoMarkReadStatus(
-        mangaList: HashMap<Manga, List<Chapter>>,
-    ) {
+    fun undoMarkReadStatus(change: ReadStatusChange) {
+        change.isUndone = true
         presenterScope.launchNonCancellableIO {
-            val updates = mangaList.values.map { chapters ->
+            change.job.join()
+            val updates = change.chaptersBefore.values.map { chapters ->
                 chapters.mapNotNull {
                     if (it.id == null) return@mapNotNull null
                     ChapterUpdate(it.id!!, read = it.read, lastPageRead = it.last_page_read.toLong())
@@ -1489,18 +1491,29 @@ class LibraryPresenter(
         }
     }
 
-    fun confirmMarkReadStatus(
-        mangaList: HashMap<Manga, List<Chapter>>,
-        markRead: Boolean,
-    ) {
-        if (preferences.removeAfterMarkedAsRead().get() && markRead) {
-            mangaList.forEach { (manga, oldChapters) ->
+    fun confirmMarkReadStatus(change: ReadStatusChange, markRead: Boolean) {
+        if (!preferences.removeAfterMarkedAsRead().get() || !markRead) return
+        // Not in the scope of the presenter, as leaving the page is one of the ways to confirm
+        launchIO {
+            change.job.join()
+            change.chaptersBefore.forEach { (manga, oldChapters) ->
                 deleteChapters(manga, oldChapters)
             }
             if (preferences.downloadBadge().get()) {
                 requestDownloadBadgesUpdate()
             }
         }
+    }
+
+    /** Many titles take a while, so it may still be going on when the user decides to undo it */
+    class ReadStatusChange {
+        lateinit var job: Job
+
+        /** Only to be read once the [job] is over */
+        val chaptersBefore = HashMap<Manga, List<Chapter>>()
+
+        @Volatile
+        var isUndone = false
     }
 
     private fun deleteChapters(manga: Manga, chapters: List<Chapter>) {

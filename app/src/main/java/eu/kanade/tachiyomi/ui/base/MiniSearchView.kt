@@ -16,6 +16,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.ui.base.controller.currentIncognitoSourceId
+import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import eu.kanade.tachiyomi.widget.TachiyomiTextInputEditText.Companion.setIncognito
 import kotlinx.coroutines.CoroutineScope
@@ -44,7 +45,7 @@ class MiniSearchView @JvmOverloads constructor(context: Context, attrs: Attribut
         val searchPlateView = findViewById<View>(androidx.appcompat.R.id.search_plate)
         searchPlateView?.setBackgroundColor(Color.TRANSPARENT)
 
-        // The button before it already keeps its distance
+        // The button before it already keeps its distance, when it's on the same bar
         searchTextView?.updatePaddingRelative(start = 0)
         findViewById<View>(androidx.appcompat.R.id.search_edit_frame)
             ?.updateLayoutParams<ViewGroup.MarginLayoutParams> { marginStart = 0 }
@@ -57,6 +58,7 @@ class MiniSearchView @JvmOverloads constructor(context: Context, attrs: Attribut
 
     override fun onAttachedToWindow() {
         super.onAttachedToWindow()
+        if (parent is CenteredToolbar) searchTextView?.updatePaddingRelative(start = 16.dpToPx)
         scope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
         searchTextView?.setIncognito(scope!!) { context.currentIncognitoSourceId() }
     }

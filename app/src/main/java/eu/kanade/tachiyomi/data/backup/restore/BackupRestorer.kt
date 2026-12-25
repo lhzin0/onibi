@@ -7,18 +7,21 @@ import eu.kanade.tachiyomi.data.backup.BackupNotifier
 import eu.kanade.tachiyomi.data.backup.BackupSummary
 import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
+import eu.kanade.tachiyomi.data.backup.models.BackupSavedSearch
 import eu.kanade.tachiyomi.data.backup.restore.restorers.CategoriesBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.ExtensionReposBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.MangaBackupRestorer
 import eu.kanade.tachiyomi.data.backup.restore.restorers.PreferenceBackupRestorer
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.util.system.createFileInCacheDir
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.data.DatabaseHandler
+import yokai.domain.source.browse.filter.SavedSearchRepository
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.io.File
@@ -35,6 +38,7 @@ class BackupRestorer(
     private val extensionReposBackupRestorer: ExtensionReposBackupRestorer = ExtensionReposBackupRestorer(),
     private val backupDecoder: BackupDecoder = BackupDecoder(context),
     private val sourceManager: SourceManager = Injekt.get(),
+    private val savedSearchRepository: SavedSearchRepository = Injekt.get(),
 ) {
     companion object {
         private const val RESTORE_CHUNK_SIZE = 100
@@ -74,6 +78,9 @@ class BackupRestorer(
         sourceMapping = backup.backupSources.associate { it.sourceId to it.name }
 
         coroutineScope {
+            // Finding them reads the database, which each group of titles keeps to itself while it's restored
+            sourceManager.getCatalogueSources()
+
             // Restore categories
             if (options.categories && backup.backupCategories.isNotEmpty()) {
                 ensureActive()
@@ -85,7 +92,8 @@ class BackupRestorer(
 
             if (options.appPrefs) {
                 ensureActive()
-                preferenceBackupRestorer.restoreAppPreferences(backup.backupPreferences) {
+                val categoryIds = categoriesBackupRestorer.idsByBackupId(backup.backupCategories)
+                preferenceBackupRestorer.restoreAppPreferences(backup.backupPreferences, categoryIds) {
                     restoreProgress += 1
                     showRestoreProgress(restoreProgress, restoreAmount, context.getString(MR.strings.app_settings))
                 }
@@ -98,10 +106,13 @@ class BackupRestorer(
                     restoreProgress += 1
                     showRestoreProgress(restoreProgress, restoreAmount, context.getString(MR.strings.source_settings))
                 }
+                restoreSavedSearches(backup.backupSavedSearches)
             }
             if (options.extensionRepos) {
                 ensureActive()
-                extensionReposBackupRestorer.restoreExtensionRepos(backup.backupExtensionRepo)
+                extensionReposBackupRestorer.restoreExtensionRepos(backup.backupExtensionRepo) { repo, e ->
+                    errors.add(Date() to "${repo.name} [${repo.baseUrl}]: ${e.message}")
+                }
                 restoreProgress += 1
                 showRestoreProgress(restoreProgress, restoreAmount, context.getString(MR.strings.source_repos))
             }
@@ -118,9 +129,28 @@ class BackupRestorer(
                     }
                 }
                 if (chunk.isNotEmpty()) restoreMangaChunk(chunk, backup.backupCategories)
+
+                val ids = mangaBackupRestorer.idsByBackupId
+                categoriesBackupRestorer.restoreMangaOrder(backup.backupCategories, ids)
+                if (options.appPrefs) {
+                    preferenceBackupRestorer.restoreDefaultMangaOrder(backup.backupPreferences, ids)
+                }
             }
         }
         // TODO: optionally trigger online library + tracker update
+    }
+
+    private suspend fun restoreSavedSearches(savedSearches: List<BackupSavedSearch>) {
+        savedSearches.forEach {
+            try {
+                if (savedSearchRepository.findOneBySourceIdAndName(it.source, it.name) != null) return@forEach
+                savedSearchRepository.insert(it.source, it.name, it.query, it.filterList.ifEmpty { null })
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                errors.add(Date() to "${it.name}: ${e.message}")
+            }
+        }
     }
 
     private suspend fun restoreMangaChunk(

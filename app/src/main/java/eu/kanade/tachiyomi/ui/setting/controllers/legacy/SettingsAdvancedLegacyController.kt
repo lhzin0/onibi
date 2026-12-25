@@ -533,7 +533,9 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 val sourceManga = mangaList.filter { it.source == source.id }
 
                 for (mangaFolder in mangaFolders) {
-                    val manga = sourceManga.find { downloadProvider.getMangaDirName(it) == mangaFolder.name }
+                    // Two titles with the same name share the folder, so it's only of no one if none is in the library
+                    val titles = sourceManga.filter { downloadProvider.getMangaDirName(it) == mangaFolder.name }
+                    val manga = titles.find { it.favorite } ?: titles.firstOrNull()
                     if (manga == null) {
                         // download is orphaned and not even in the db delete it if remove non favorited is enabled
                         if (removeNonFavorite) {
@@ -542,7 +544,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                         }
                         continue
                     }
-                    val chapterList = getChapter.awaitAll(manga, false)
+                    val chapterList = titles.flatMap { getChapter.awaitAll(it, false) }
                     foldersCleared +=
                         downloadManager.cleanupChapters(chapterList, manga, source, removeRead, removeNonFavorite)
                 }

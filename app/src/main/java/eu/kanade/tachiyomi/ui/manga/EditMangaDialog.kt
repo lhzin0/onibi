@@ -96,7 +96,8 @@ class EditMangaDialog : DialogController {
         binding.scrollView.post {
             updateScrollIndicators()
         }
-        return dialog.create()
+        // A touch outside by accident would throw away what was typed
+        return dialog.create().apply { setCanceledOnTouchOutside(false) }
     }
 
     fun onViewCreated() {

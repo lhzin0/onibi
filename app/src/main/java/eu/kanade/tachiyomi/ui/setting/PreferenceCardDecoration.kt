@@ -94,7 +94,8 @@ class PreferenceCardDecoration(context: Context) : RecyclerView.ItemDecoration()
     /** Lines up with the text of the row, leaving its icon out */
     private fun Canvas.drawDivider(row: View) {
         titleBounds.set(margin, 0, row.width - margin, 0)
-        row.findViewById<View>(AR.id.title)?.takeIf { it.isLaidOut }?.let { title ->
+        // Not isLaidOut, which a row that comes back to the screen as it was no longer is
+        row.findViewById<View>(AR.id.title)?.takeIf { it.width > 0 }?.let { title ->
             titleBounds.set(0, 0, title.width, 0)
             (row as ViewGroup).offsetDescendantRectToMyCoords(title, titleBounds)
         }

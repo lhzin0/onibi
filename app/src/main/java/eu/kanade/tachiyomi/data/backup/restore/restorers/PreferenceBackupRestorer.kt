@@ -28,8 +28,24 @@ class PreferenceBackupRestorer(
     private val context: Context,
     private val preferenceStore: PreferenceStore = Injekt.get(),
 ) {
-    fun restoreAppPreferences(preferences: List<BackupPreference>, onComplete: () -> Unit) {
-        restorePreferences(preferences, preferenceStore)
+    /** @param categoryIds the id that each category has here, by the one that it had where the backup was made */
+    fun restoreAppPreferences(
+        preferences: List<BackupPreference>,
+        categoryIds: Map<Long, Long>?,
+        onComplete: () -> Unit,
+    ) {
+        val stored = preferenceStore.getAll()
+        fun BackupPreference.isUnsetHere() = stored[key].let { it == null || (it is Set<*> && it.isEmpty()) }
+        // One made by hand here is not given up for an automatic one
+        val hasOrderHere = preferenceStore.getString(DEFAULT_MANGA_ORDER).get().toMangaIds().isNotEmpty()
+        val toRestore = preferences
+            .filterNot { it.key == DEFAULT_MANGA_ORDER && (hasOrderHere || it.isDefaultMangaOrder()) }
+            .mapNotNull {
+                // Backups of older versions don't tell the ids, and the categories may not have been restored. Without
+                // the old ids the app would download and update everything, instead of a few categories
+                it.withCategoriesOf(categoryIds) ?: it.takeIf { it.isUnsetHere() && (categoryIds == null || it.value is StringSetPreferenceValue) }
+            }
+        restorePreferences(toRestore, preferenceStore)
         convertLegacyNsfwPreference(preferenceStore)
 
         ExtensionUpdateJob.setupTask(context)
@@ -39,11 +55,64 @@ class PreferenceBackupRestorer(
         onComplete()
     }
 
+    /** The order of the titles without a category, which is made of ids too */
+    fun restoreDefaultMangaOrder(preferences: List<BackupPreference>, ids: Map<Long, Long>) {
+        val backupOrder = preferences.find { it.isDefaultMangaOrder() }?.value as? StringPreferenceValue ?: return
+        val restored = backupOrder.value.toMangaIds().mapNotNull(ids::get)
+        if (restored.isEmpty()) return
+        val order = preferenceStore.getString(DEFAULT_MANGA_ORDER)
+        // The titles that only are here go after the ones of the backup
+        order.set((restored + order.get().toMangaIds()).distinct().joinToString("/"))
+    }
+
+    /** It may also be a letter, for one of the automatic orders */
+    private fun BackupPreference.isDefaultMangaOrder() =
+        key == DEFAULT_MANGA_ORDER && (value as? StringPreferenceValue)?.value?.toMangaIds()?.isNotEmpty() == true
+
+    private fun String.toMangaIds() = split("/").mapNotNull { it.toLongOrNull() }
+
     fun restoreSourcePreferences(preferences: List<BackupSourcePreferences>, onComplete: () -> Unit) {
         preferences.forEach {
             val sourcePrefs = AndroidPreferenceStore(context, sourcePreferences(it.sourceKey))
             restorePreferences(it.prefs, sourcePrefs)
         }
+    }
+
+    /** Null for what would point to another category, so what's here stays as it is */
+    private fun BackupPreference.withCategoriesOf(ids: Map<Long, Long>?): BackupPreference? {
+        if (key !in CATEGORY_KEYS) return this
+        // The ones that aren't above 0 mean something else, such as asking every time
+        fun Long.here() = if (this <= 0) this else ids?.get(this)
+        return when (value) {
+            is IntPreferenceValue -> value.value.toLong().here()?.let { copy(value = IntPreferenceValue(it.toInt())) }
+
+            is StringSetPreferenceValue -> {
+                val old = value.value.mapNotNull { it.toLongOrNull() }
+                if (ids == null && old.any { it > 0 }) return null
+                val new = old.mapNotNull { it.here()?.toString() }.toSet()
+                // With none left it would go from a few categories to all of them
+                if (new.isEmpty() && old.isNotEmpty()) null else copy(value = StringSetPreferenceValue(new))
+            }
+
+            else -> this
+        }
+    }
+
+    private companion object {
+        const val DEFAULT_MANGA_ORDER = "default_manga_order"
+
+        /** Settings made of ids of categories, which are others wherever the backup is restored */
+        val CATEGORY_KEYS = setOf(
+            "default_category",
+            "library_update_categories",
+            "library_update_categories_exclude",
+            "download_new_categories",
+            "download_new_categories_exclude",
+            "remove_exclude_categories",
+            "collapsed_categories",
+            "filter_updates_categories",
+            "discord_rpc_incognito_categories",
+        )
     }
 
     private fun restorePreferences(

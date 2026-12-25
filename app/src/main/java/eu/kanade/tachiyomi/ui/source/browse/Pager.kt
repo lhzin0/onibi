@@ -14,7 +14,8 @@ abstract class Pager(var currentPage: Int = 1) {
     var hasNextPage = true
         private set
 
-    protected val results = MutableSharedFlow<Pair<Int, List<SManga>>>()
+    // Kept until it is read, as a fast source may answer before anyone listens
+    protected val results = MutableSharedFlow<Pair<Int, List<SManga>>>(replay = 1)
 
     fun asFlow(): SharedFlow<Pair<Int, List<SManga>>> {
         return results.asSharedFlow()

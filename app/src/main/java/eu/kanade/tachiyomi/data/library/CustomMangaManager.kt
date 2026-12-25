@@ -124,12 +124,17 @@ class CustomMangaManager(val context: Context) {
                 (status ?: -1) == -1
             )
 
-    suspend fun updateMangaInfo(oldId: Long?, newId: Long?, manga: CustomMangaInfo) {
+    /**
+     * Gives the info of a title to another one, over its own.
+     *
+     * @param isMoved whether the title that had it goes without it, as opposed to both having it.
+     */
+    suspend fun updateMangaInfo(oldId: Long?, newId: Long?, manga: CustomMangaInfo, isMoved: Boolean) {
         if (oldId == null || newId == null) return
-        if (manga.shouldDelete) {
-            deleteCustomInfo(manga.mangaId)
-        } else {
-            relinkCustomManga.await(oldId, newId)
+        when {
+            manga.shouldDelete -> deleteCustomInfo(oldId)
+            isMoved -> relinkCustomManga.await(oldId, newId)
+            else -> saveMangaInfo(manga.copy(mangaId = newId))
         }
     }
 

@@ -27,7 +27,12 @@ data class BackupTracking(
     @ProtoNumber(10) var startedReadingDate: Long = 0,
     // finishedReadingDate is called endReadTime in 1.x
     @ProtoNumber(11) var finishedReadingDate: Long = 0,
+    // Same field number as Mihon's `private`. Without it the entry would become public the next time it's updated
+    @ProtoNumber(12) var private: Boolean = false,
     @ProtoNumber(100) var mediaId: Long = 0,
+
+    // J2K specific values
+    @ProtoNumber(800) var customLists: String = "",
 ) {
 
     fun getTrackingImpl(): TrackImpl {
@@ -47,6 +52,8 @@ data class BackupTracking(
             started_reading_date = this@BackupTracking.startedReadingDate
             finished_reading_date = this@BackupTracking.finishedReadingDate
             tracking_url = this@BackupTracking.trackingUrl
+            private = this@BackupTracking.private
+            custom_lists = this@BackupTracking.customLists
         }
     }
 
@@ -65,6 +72,8 @@ data class BackupTracking(
                 startedReadingDate = track.started_reading_date,
                 finishedReadingDate = track.finished_reading_date,
                 trackingUrl = track.tracking_url,
+                private = track.private,
+                customLists = track.custom_lists,
             )
         }
     }

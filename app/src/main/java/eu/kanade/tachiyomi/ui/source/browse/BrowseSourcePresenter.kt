@@ -343,7 +343,7 @@ open class BrowseSourcePresenter(
             ).manga
             manga.copyFrom(networkManga)
             manga.initialized = true
-            updateManga.await(manga.toMangaUpdate())
+            updateManga.await(manga.toDetailsUpdate())
         } catch (e: OutOfMemoryError) {
             throw e
         } catch (e: Throwable) {

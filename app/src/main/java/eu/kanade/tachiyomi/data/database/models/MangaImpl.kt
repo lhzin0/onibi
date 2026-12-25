@@ -1,7 +1,6 @@
 package eu.kanade.tachiyomi.data.database.models
 
 import eu.kanade.tachiyomi.data.download.DownloadManager
-import eu.kanade.tachiyomi.data.download.DownloadProvider
 import eu.kanade.tachiyomi.data.library.CustomMangaManager
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.model.SManga
@@ -106,12 +105,9 @@ open class MangaImpl(
         }
 
         if (remoteTitle.isNotBlank() && remoteTitle != this.ogTitle) {
-            val oldTitle = this.ogTitle
-            this.ogTitle = remoteTitle
-
-            val db: DownloadManager by injectLazy()
-            val provider = DownloadProvider(db.context)
-            provider.renameMangaFolder(oldTitle, this.ogTitle, source)
+            val downloadManager: DownloadManager by injectLazy()
+            // With the downloads still under the old name it stays, and the next update tries again
+            if (downloadManager.renameManga(this, this.ogTitle, remoteTitle)) this.ogTitle = remoteTitle
         }
         super.copyFrom(other)
     }

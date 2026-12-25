@@ -152,6 +152,7 @@ import eu.kanade.tachiyomi.util.view.copyToClipboard
 import eu.kanade.tachiyomi.util.view.findChild
 import eu.kanade.tachiyomi.util.view.getText
 import eu.kanade.tachiyomi.util.view.isControllerVisible
+import eu.kanade.tachiyomi.util.view.performAction
 import eu.kanade.tachiyomi.util.view.previousController
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.setAction
@@ -165,6 +166,7 @@ import eu.kanade.tachiyomi.util.view.snack
 import eu.kanade.tachiyomi.util.view.toolbarHeight
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withTimeoutOrNull
@@ -247,9 +249,14 @@ class MangaDetailsController :
     private var headerColor: Int? = null
     private var toolbarIsColored = false
     private var snack: Snackbar? = null
+
+    /** The one that offers to put the title back in the library */
+    private var removalSnack: Snackbar? = null
+    private var favoriteJob: Job? = null
     val shouldLockIfNeeded: Boolean
     val fromCatalogue = args.getBoolean(FROM_CATALOGUE_EXTRA, false)
     private var trackingBottomSheet: TrackingBottomSheet? = null
+    private var chapterFilterSheet: ChaptersSortBottomSheet? = null
     private var startingRangeChapterPos: Int? = null
     private var rangeMode: RangeMode? = null
     private var editMangaDialog: EditMangaDialog? = null
@@ -565,9 +572,11 @@ class MangaDetailsController :
 
     override fun onDestroyView(view: View) {
         snack?.dismiss()
+        removalSnack = null
         adapter = null
         finishFloatingActionMode()
         trackingBottomSheet = null
+        chapterFilterSheet = null
         super.onDestroyView(view)
     }
 
@@ -1220,13 +1229,9 @@ class MangaDetailsController :
             } else {
                 val rangeMode = rangeMode ?: return false
                 val startingPosition = startingRangeChapterPos ?: return false
-                // Adapter positions include the details header, so shift by one to index into
-                // presenter.chapters; clamp both ends since the adapter and the chapter list can
-                // briefly disagree (e.g. a fetch landing mid-selection).
-                val chapters = presenter.chapters
-                val from = (minOf(startingPosition, position) - 1).coerceIn(0, chapters.size)
-                val to = maxOf(startingPosition, position).coerceIn(from, chapters.size)
-                val chapterList = chapters.subList(from, to).toList()
+                // The rows between them, as a search or the missing chapters make them others than in presenter.chapters
+                val chapterList = (minOf(startingPosition, position)..maxOf(startingPosition, position))
+                    .mapNotNull { adapter?.getItem(it) as? ChapterItem }
                 when (rangeMode) {
                     RangeMode.Download -> downloadChapters(chapterList)
 
@@ -1475,7 +1480,7 @@ class MangaDetailsController :
                 }
             }
 
-            adapter?.setFilter(query)
+            adapter?.query = query
             adapter?.performFilter()
             true
         }
@@ -1965,7 +1970,8 @@ class MangaDetailsController :
     }
 
     override fun showChapterFilter() {
-        ChaptersSortBottomSheet(this).show()
+        if (chapterFilterSheet?.isShowing == true) return
+        chapterFilterSheet = ChaptersSortBottomSheet(this).apply { show() }
     }
 
     override fun favoriteManga(longPress: Boolean) {
@@ -2047,7 +2053,11 @@ class MangaDetailsController :
     private fun toggleMangaFavorite() {
         val view = view ?: return
         val activity = activity ?: return
-        viewScope.launchIO {
+        // Putting it back while that can still be undone. The message going away would delete the downloads meanwhile
+        if (!presenter.manga.favorite && removalSnack?.performAction() == true) return
+        // Looking for it in the library may take a moment, and the user may tap again meanwhile
+        if (favoriteJob?.isActive == true) return
+        favoriteJob = viewScope.launchIO {
             withUIContext { snack?.dismiss() }
             val newSnack = presenter.manga.addOrRemoveToFavorites(
                 presenter.preferences,
@@ -2074,9 +2084,9 @@ class MangaDetailsController :
             ) ?: return@launchIO
             snack = newSnack
             if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
+                removalSnack = newSnack
                 withUIContext {
-                    val favButton = getHeader()?.binding?.favoriteButton
-                    (activity as? MainActivity)?.setUndoSnackBar(newSnack, favButton)
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack) { getHeader()?.binding?.favoriteButton }
                 }
             }
         }
@@ -2161,6 +2171,7 @@ class MangaDetailsController :
 
     override fun showTrackingSheet() {
         if (needsToBeUnlocked()) return
+        if (trackingBottomSheet?.isShowing == true) return
         trackingBottomSheet =
             TrackingBottomSheet(this)
         trackingBottomSheet?.show()

@@ -357,7 +357,7 @@ class MangaHeaderHolder(
         }
     }
 
-    fun bindNotes(isSearching: Boolean = adapter.hasFilter()) {
+    fun bindNotes(isSearching: Boolean = adapter.isSearching) {
         binding ?: return
         val presenter = adapter.delegate.mangaPresenter()
         binding.notesText.text = presenter.notes
@@ -452,7 +452,7 @@ class MangaHeaderHolder(
                     canCollapse = false
                 }
             }
-            if (adapter.hasFilter()) {
+            if (adapter.isSearching) {
                 collapse()
             } else {
                 expand()
@@ -492,7 +492,7 @@ class MangaHeaderHolder(
 
         with(binding.startReadingButton) {
             val nextChapter = presenter.getNextUnreadChapter()
-            showReadingButton = presenter.chapters.isNotEmpty() && !item.isLocked && !adapter.hasFilter()
+            showReadingButton = presenter.chapters.isNotEmpty() && !item.isLocked && !adapter.isSearching
             isEnabled = (nextChapter != null)
             text = adapter.readingButtonText(nextChapter)
         }

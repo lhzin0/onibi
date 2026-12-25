@@ -39,7 +39,6 @@ import eu.kanade.tachiyomi.util.isLocal
 import eu.kanade.tachiyomi.util.system.contextCompatColor
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.getResourceColor
-import eu.kanade.tachiyomi.util.system.timeOrSpanInSentence
 import eu.kanade.tachiyomi.util.system.timeSpanFromNow
 import eu.kanade.tachiyomi.util.system.timeSpanInSentence
 import eu.kanade.tachiyomi.util.view.setAnimVectorCompat
@@ -374,7 +373,7 @@ class RecentMangaHolder(
     private fun updatedText(chapter: Chapter): String? {
         if (isSmallUpdates) return null
         val date = if (isUpdates && !adapter.sortByFetched) chapter.date_upload else chapter.date_fetch
-        return date.timeOrSpanInSentence(itemView.context)
+        return adapter.updatedText(date)
     }
 
     private fun readLastText(show: Boolean, originalItem: RecentMangaItem? = null): String {

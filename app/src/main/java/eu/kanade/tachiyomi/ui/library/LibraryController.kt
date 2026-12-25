@@ -2341,7 +2341,7 @@ open class LibraryController(
     }
 
     private fun markReadStatus(resource: StringResource, markRead: Boolean) {
-        val mapMangaChapters = presenter.markReadStatus(selectedMangas.toList(), markRead)
+        val change = presenter.markReadStatus(selectedMangas.toList(), markRead)
         destroyActionModeIfNeeded()
         snack?.dismiss()
         snack = view?.snack(resource, Snackbar.LENGTH_INDEFINITE) {
@@ -2349,7 +2349,7 @@ open class LibraryController(
             view.elevation = 15f.dpToPx
             var undoing = false
             setAction(MR.strings.undo) {
-                presenter.undoMarkReadStatus(mapMangaChapters)
+                presenter.undoMarkReadStatus(change)
                 undoing = true
             }
             addCallback(
@@ -2360,10 +2360,7 @@ open class LibraryController(
                     ) {
                         super.onDismissed(transientBottomBar, event)
                         if (!undoing) {
-                            presenter.confirmMarkReadStatus(
-                                mapMangaChapters,
-                                markRead,
-                            )
+                            presenter.confirmMarkReadStatus(change, markRead)
                         }
                     }
                 },

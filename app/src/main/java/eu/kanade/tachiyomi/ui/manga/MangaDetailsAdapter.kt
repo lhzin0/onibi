@@ -39,6 +39,10 @@ class MangaDetailsAdapter(
     var items: List<ChapterItem> = emptyList()
         private set
 
+    /** Not the filter of FlexibleAdapter, which goes over the rows again and takes out all of them */
+    var query = ""
+    val isSearching get() = query.isNotBlank()
+
     val delegate: MangaDetailsInterface = controller
     val presenter = controller.presenter
 
@@ -95,17 +99,18 @@ class MangaDetailsAdapter(
     }
 
     fun performFilter() {
-        val s = getFilter(String::class.java)
-        val filteredItems = if (s.isNullOrBlank()) {
+        val query = query.trim()
+        val filteredItems = if (query.isEmpty()) {
             items
         } else {
-            items.filter { it.name.contains(s, true) }
+            items.filter { it.name.contains(query, true) }
         }
         updateDataSet(withMissingChapterSeparators(filteredItems))
     }
 
     private fun withMissingChapterSeparators(chapterList: List<ChapterItem>): List<IFlexible<*>> {
-        if (uiPreferences.hideChapterMissingCount().get() || chapterList.isEmpty()) {
+        // What a search leaves out is not missing
+        if (isSearching || uiPreferences.hideChapterMissingCount().get() || chapterList.isEmpty()) {
             return chapterList
         }
 

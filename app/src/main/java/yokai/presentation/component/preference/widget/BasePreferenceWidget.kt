@@ -69,7 +69,7 @@ internal fun BasePreferenceWidget(
                     modifier = Modifier.padding(horizontal = PrefsHorizontalPadding),
                     text = title,
                     overflow = TextOverflow.Ellipsis,
-                    maxLines = 2,
+                    maxLines = 4,
                     style = MaterialTheme.typography.titleMedium,
                 )
             }

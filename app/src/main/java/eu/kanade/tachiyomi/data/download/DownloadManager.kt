@@ -10,6 +10,7 @@ import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.source.Source
 import eu.kanade.tachiyomi.source.SourceManager
 import eu.kanade.tachiyomi.source.model.Page
+import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.system.ImageUtil
 import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.flow.Flow
@@ -23,9 +24,13 @@ import kotlinx.coroutines.flow.onStart
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
+import yokai.data.Database
+import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.download.DownloadPreferences
+import yokai.domain.manga.interactor.GetManga
 import yokai.i18n.MR
 import yokai.util.lang.getString
+import java.io.IOException
 
 /**
  * This class is used to manage chapter downloads in the application. It must be instantiated once
@@ -44,6 +49,12 @@ class DownloadManager(
     private val preferences by injectLazy<PreferencesHelper>()
 
     private val downloadPreferences by injectLazy<DownloadPreferences>()
+
+    private val database by injectLazy<Database>()
+
+    private val getManga by injectLazy<GetManga>()
+
+    private val getChapter by injectLazy<GetChapter>()
 
     /**
      * Downloader whose only task is to download chapters.
@@ -275,7 +286,7 @@ class DownloadManager(
     /**
      * Deletes the directories of chapters that were read or have no match
      *
-     * @param chapters the list of chapters to delete.
+     * @param allChapters the chapters of every title that has its downloads in the folder of [manga].
      * @param manga the manga of the chapters.
      * @param source the source of the chapters.
      */
@@ -298,15 +309,16 @@ class DownloadManager(
 
         val filesWithNoChapter = provider.findUnmatchedChapterDirs(allChapters, manga, source)
         cleaned += filesWithNoChapter.size
-        cache.removeChapterFolders(filesWithNoChapter.mapNotNull { it.name }, manga)
+        cache.removeChapterFolders(filesWithNoChapter.mapNotNull { it.chapterDirName }, manga)
         filesWithNoChapter.forEach { it.delete() }
 
         if (removeRead) {
-            val readChapters = allChapters.filter { it.read }
-            val readChapterDirs = provider.findChapterDirs(readChapters, manga, source)
+            val (readChapters, unreadChapters) = allChapters.partition { it.read }
+            val kept = dirNamesOf(unreadChapters)
+            val readChapterDirs = provider.findChapterDirs(readChapters, manga, source).filter { it.chapterDirName !in kept }
+            cache.removeChapterFolders(readChapterDirs.mapNotNull { it.chapterDirName }, manga)
             readChapterDirs.forEach { it.delete() }
             cleaned += readChapterDirs.size
-            cache.removeChapters(readChapters, manga)
         }
 
         if (cache.getDownloadCount(manga) == 0) {
@@ -333,6 +345,11 @@ class DownloadManager(
             if (removeQueued) {
                 downloader.removeFromQueue(manga)
             }
+            val others = titlesInSameFolder(manga)
+            if (others.isNotEmpty()) {
+                deleteOnlyFrom(manga, others, source)
+                return@launchIO
+            }
             provider.findMangaDir(manga, source)?.delete()
             cache.removeManga(manga)
 
@@ -343,6 +360,67 @@ class DownloadManager(
                 cache.removeSource(source)
             }
         }
+    }
+
+    /** The folder only has the name of the title, and a source may have two with the same one */
+    private suspend fun titlesInSameFolder(manga: Manga): List<Manga> {
+        val dirName = provider.getMangaDirName(manga)
+        return getManga.awaitFavorites()
+            .filter { it.source == manga.source && it.id != manga.id && provider.getMangaDirName(it) == dirName }
+    }
+
+    private suspend fun deleteOnlyFrom(manga: Manga, others: List<Manga>, source: Source) {
+        val kept = dirNamesOf(others.flatMap { getChapter.awaitAllUnfiltered(it.id!!) })
+        val chapterDirs = provider.findChapterDirs(getChapter.awaitAllUnfiltered(manga.id ?: return), manga, source)
+            .filter { it.chapterDirName !in kept }
+        cache.removeChapterFolders(chapterDirs.mapNotNull { it.chapterDirName }, manga)
+        chapterDirs.forEach { it.delete() }
+    }
+
+    /** Every name under which the downloads of these chapters may be */
+    private fun dirNamesOf(chapters: List<Chapter>): Set<String> =
+        chapters.flatMapTo(HashSet()) { provider.getValidChapterDirNames(it) }
+
+    private val UniFile.chapterDirName get() = name?.removeSuffix(".cbz")
+
+    /**
+     * Of the downloaded chapters that a source doesn't have anymore, the ones that didn't come back under another url.
+     * Those have the same name, so their files are the ones of the chapter that took their place.
+     */
+    suspend fun withoutReplacement(removed: List<Chapter>, manga: Manga): List<Chapter> {
+        val source = sourceManager.get(manga.source) ?: return removed
+        val downloaded = removed.filter { isChapterDownloaded(it, manga) }
+        if (downloaded.isEmpty()) return downloaded
+        val kept = dirNamesOf(getChapter.awaitAllUnfiltered(manga.id ?: return downloaded))
+        return downloaded.filterNot { provider.findChapterDir(it, manga, source)?.chapterDirName in kept }
+    }
+
+    /**
+     * Takes the downloads of a title along when its source changes its name
+     *
+     * @return false if some couldn't be written under the new name
+     */
+    fun renameManga(manga: Manga, from: String, to: String): Boolean {
+        val fromName = DiskUtil.buildValidFilename(from)
+        // It may be called from inside of a transaction, where waiting for another thread to read would never end
+        val others = database.mangasQueries.findOtherFavoriteTitlesOfSource(manga.source, manga.id ?: -1L).executeAsList()
+            .filter { DiskUtil.buildValidFilename(it.title) == fromName }
+        fun dirNamesOf(mangaId: Long) =
+            dirNamesOf(database.chaptersQueries.getAllChaptersByMangaId(mangaId, Chapter::mapper).executeAsList())
+        // What another title has there too stays with it
+        val dirNames = if (others.isEmpty()) {
+            null
+        } else {
+            manga.id?.let(::dirNamesOf).orEmpty() - others.flatMapTo(HashSet()) { dirNamesOf(it._id) }
+        }
+        try {
+            if (provider.renameMangaFolder(from, to, manga.source, dirNames)) cache.renameManga(from, to, manga.source, dirNames)
+        } catch (e: IOException) {
+            Logger.e(e) { "Could not move the downloads of $from to $to" }
+            cache.forceRenewCache()
+            return false
+        }
+        return true
     }
 
     /**
@@ -375,7 +453,9 @@ class DownloadManager(
      */
     suspend fun renameChapter(source: Source, manga: Manga, oldChapter: Chapter, newChapter: Chapter) {
         val oldNames = provider.getValidChapterDirNames(oldChapter).map { listOf(it, "$it.cbz") }.flatten()
-        var newName = provider.getChapterDirName(newChapter, includeId = downloadPreferences.downloadWithId().get())
+        // The one that comes from the source has no id yet
+        val renamedChapter = newChapter.copy().apply { id = oldChapter.id }
+        var newName = provider.getChapterDirName(renamedChapter, includeId = downloadPreferences.downloadWithId().get())
         val mangaDir = provider.getMangaDir(manga, source)
 
         // Assume there's only 1 version of the chapter name formats present
@@ -389,9 +469,9 @@ class DownloadManager(
 
         if (oldDownload.name == newName) return
 
-        if (oldDownload.renameTo(newName)) {
+        if (provider.rename(oldDownload, newName)) {
             cache.removeChapters(listOf(oldChapter), manga)
-            cache.addChapter(newName, mangaDir, manga)
+            cache.addChapter(newName.removeSuffix(".cbz"), mangaDir, manga)
         } else {
             Logger.e { "Could not rename downloaded chapter: ${oldNames.joinToString()}" }
         }

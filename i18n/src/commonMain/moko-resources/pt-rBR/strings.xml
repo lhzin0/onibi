@@ -391,8 +391,7 @@
     <string name="refresh_tracking_metadata">Atualizar metadados do monitoramento</string>
     <string name="updates_tracking_details">Atualiza estado, avaliação e último capítulo lido dos serviços de monitoramento</string>
     <string name="clean_up_downloaded_chapters">Limpar capítulos baixados</string>
-    <string name="delete_unused_chapters">Excluir arquivos inexistentes, parcialmente baixados, 
-            e lê as pastas dos capítulos</string>
+    <string name="delete_unused_chapters">Apaga pastas de capítulos que não existem mais, que baixaram pela metade ou que já foram lidos</string>
     <string name="starting_cleanup">Iniciando a limpeza</string>
     <string name="no_folders_to_cleanup">Nenhuma pasta para limpar</string>
     <string name="disable_battery_optimization">Desativar otimização da bateria</string>
@@ -404,7 +403,7 @@
 \nAtualmente usando: %1$s</string>
     <!-- Browse Settings -->
     <string name="pref_global_search">Pesquisa global</string>
-    <string name="check_for_extension_updates">Verifique se há atualizações de extensão</string>
+    <string name="check_for_extension_updates">Verificar atualizações de extensões</string>
     <string name="only_search_pinned_when">Pesquisar apenas fontes fixadas</string>
     <string name="match_pinned_sources">Corresponder às fontes fixadas</string>
     <string name="match_enabled_sources">Corresponder às fontes ativadas</string>
@@ -665,7 +664,7 @@
     <string name="grouped">Agrupado</string>
     <string name="no_recent_read_updated_manga">Nenhum mangá lido ou atualizado recentemente</string>
     <string name="reset_chapter_history">Redefinir histórico de capítulo</string>
-    <string name="can_be_found_in_library_filters">Também pode ser encontrando expandindo os filtros da biblioteca</string>
+    <string name="can_be_found_in_library_filters">Também pode ser encontrado expandindo os filtros da biblioteca</string>
     <string name="_per_row">%d por linha</string>
     <string name="grid_size">Tamanho da grade</string>
     <string name="series">Série</string>
@@ -800,7 +799,7 @@
     <string name="exclude_">Excluir: %s</string>
     <string name="some_extensions_may_not_update">Algumas extensões podem não atualizar automaticamente se elas forem instaladas fora do aplicativo</string>
     <string name="notify_extension_updated">Notificar que a extensão foi atualizada</string>
-    <string name="auto_update_extensions">Extensão de atualização automática</string>
+    <string name="auto_update_extensions">Atualizar extensões automaticamente</string>
     <string name="about_dont_kill_my_app">Algumas fabricantes possuem restrições adicionais de aplicativos que encerram os serviços em segundo plano. Este site possui mais informações sobre como corrigir este problema</string>
     <string name="force_download_cache_refresh">Limpar o cache de download</string>
     <string name="no_new_chapters_open_details">Mostrar os detalhes da série quando não houver novos capítulos</string>
@@ -840,7 +839,7 @@
     <string name="getting_started_guide">Guia de introdução</string>
     <string name="no_matches_for_filters_short">Sem resultados para os filtros escolhidos</string>
     <string name="show_categories_while_filtering">Mostrar categorias vazias enquanto filtra</string>
-    <string name="force_download_cache_refresh_summary">Isso irá forçar o cache de download á recalcular. Útil se você modificou downloads fora do aplicativo e quer que ele seja selecionado novamente pelo aplicativo</string>
+    <string name="force_download_cache_refresh_summary">Procura de novo os capítulos baixados. Útil se você mexeu nos downloads fora do aplicativo</string>
     <string name="use_side_navigation">Navegação lateral</string>
     <string name="appearance">Aparência</string>
     <string name="theme_mode_system">Sistema</string>
@@ -1121,7 +1120,7 @@
     <string name="pref_mark_as_read_duplicate_read_chapter_new">Depois de buscar um novo capítulo</string>
     <string name="random">Aleatório</string>
     <string name="enable_chapter_swipe_action">Habilitar função de “Swipe” dos capítulos</string>
-    <string name="browse_long_tap_default">Extensões abertas / Menu de migração</string>
+    <string name="browse_long_tap_default">Abrir extensões / Menu de migração</string>
     <string name="browse_long_tap_search">Abrir pesquisa global</string>
     <string name="ext_installer_summary_legacy">O instalador legado ainda não foi implementado, retornando para o PackageInstaller (Padrão)</string>
     <string name="long_strip">Webtoon</string>
@@ -1130,8 +1129,8 @@
     <string name="pref_hardware_bitmap_threshold_summary">Se o leitor carregar uma página branca reduza incrementalmente o limite.\nSelecionado: %s</string>
     <string name="pref_double_tap_zoom">Toque duas vezes para dar zoom</string>
     <string name="doki">Doki</string>
-    <string name="pref_verbose_logging">Logging extenso</string>
-    <string name="pref_verbose_logging_summary">Imprimir logs abundantes no log do sistema (pode afetar a performance do app)</string>
+    <string name="pref_verbose_logging">Registro detalhado</string>
+    <string name="pref_verbose_logging_summary">Grava mais detalhes no registro do sistema (pode deixar o app mais lento)</string>
     <string name="pref_reader_debug_mode">Modo de debug</string>
     <string name="pref_external_local_source">Scannear entradas no armazenamento externo</string>
     <string name="enable_source_swipe_action">Habilitar função de “Swipe” das fontes</string>
@@ -1198,7 +1197,7 @@
     <string name="search_the_web">Procurar na web</string>
     <string name="custom_lists">Listas Customizadas</string>
     <string name="download_paused_low_space">Downloads pausados, pouco espaço de armazenamento disponível</string>
-    <string name="pause_downloads_low_space">Pausa os downloads quando o espaço de armazenamento estiver baixo</string>
+    <string name="pause_downloads_low_space">Pausar os downloads quando o espaço de armazenamento estiver baixo</string>
     <string name="custom">Customizado</string>
     <string name="recent_searches">Pesquisas recentes</string>
     <string name="only_x">Apenas %1$s</string>

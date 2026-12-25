@@ -69,6 +69,7 @@ import eu.kanade.tachiyomi.util.view.applyBottomAnimatedInsets
 import eu.kanade.tachiyomi.util.view.fullAppBarHeight
 import eu.kanade.tachiyomi.util.view.inflate
 import eu.kanade.tachiyomi.util.view.isControllerVisible
+import eu.kanade.tachiyomi.util.view.performAction
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setMessage
@@ -148,6 +149,10 @@ open class BrowseSourceController(bundle: Bundle) :
      */
     private var snack: Snackbar? = null
 
+    /** The title that was just taken out of the library, and the message that offers to put it back */
+    private var removal: Pair<Long?, Snackbar>? = null
+    private var favoriteJob: Job? = null
+
     /**
      * Recycler view with the list of results.
      */
@@ -181,6 +186,9 @@ open class BrowseSourceController(bundle: Bundle) :
     private val isBehindGlobalSearch: Boolean
         get() = router.backstackSize >= 2 &&
             router.backstack[router.backstackSize - 2].controller is GlobalSearchController
+
+    /** While the search is closed to show other titles here, as opposed to the user closing it */
+    private var isResettingPager = false
 
     /** Watch for manga data changes */
     private var watchJob: Job? = null
@@ -271,7 +279,10 @@ open class BrowseSourceController(bundle: Bundle) :
     override fun onDestroyView(view: View) {
         adapter = null
         snack = null
+        removal = null
         recycler = null
+        filterSheet?.dismiss()
+        filterSheet = null
         searchHistory.onDestroyView()
         super.onDestroyView(view)
     }
@@ -398,6 +409,11 @@ open class BrowseSourceController(bundle: Bundle) :
 
     override fun onActionViewCollapse(item: MenuItem?) {
         searchHistory.setVisible(false)
+        // It's only called some time after the search was closed
+        if (isResettingPager) {
+            isResettingPager = false
+            return
+        }
         if (isBehindGlobalSearch) {
             router.popController(this)
         } else {
@@ -909,6 +925,7 @@ open class BrowseSourceController(bundle: Bundle) :
         updatePopLatestIcons()
 
         val searchItem = activityBinding?.searchToolbar?.searchItem
+        isResettingPager = searchItem?.isActionViewExpanded == true
         searchItem?.collapseActionView()
 
         presenter.appliedFilters = FilterList()
@@ -1027,7 +1044,11 @@ open class BrowseSourceController(bundle: Bundle) :
         val manga = (adapter?.getItem(position) as? BrowseSourceItem?)?.manga ?: return
         val view = view ?: return
         val activity = activity ?: return
-        viewScope.launchIO {
+        // Putting it back while that can still be undone. The message going away would delete the downloads meanwhile
+        if (!manga.favorite && removal?.takeIf { it.first == manga.id }?.second?.performAction() == true) return
+        // Looking for it in the library may take a moment, and the user may press again meanwhile
+        if (favoriteJob?.isActive == true) return
+        favoriteJob = viewScope.launchIO {
             withUIContext { snack?.dismiss() }
             val newSnack = manga.addOrRemoveToFavorites(
                 preferences,
@@ -1048,8 +1069,12 @@ open class BrowseSourceController(bundle: Bundle) :
             ) ?: return@launchIO
             snack = newSnack
             if (newSnack.duration == Snackbar.LENGTH_INDEFINITE) {
+                removal = manga.id to newSnack
                 withUIContext {
-                    (activity as? MainActivity)?.setUndoSnackBar(newSnack)
+                    // Pressing it again undoes it, so that touch can't take the message away
+                    (activity as? MainActivity)?.setUndoSnackBar(newSnack) {
+                        recycler?.findViewHolderForAdapterPosition(position)?.itemView
+                    }
                 }
             }
         }

@@ -52,6 +52,7 @@ class PreMigrationController(bundle: Bundle? = null) :
     override fun onViewCreated(view: View) {
         super.onViewCreated(view)
         liftAppbarWith(binding.recycler)
+        blockTouchesBehind(view)
 
         val ourAdapter = adapter ?: MigrationSourceAdapter(
             getEnabledSources().map { MigrationSourceItem(it, isEnabled(it.id.toString())) },

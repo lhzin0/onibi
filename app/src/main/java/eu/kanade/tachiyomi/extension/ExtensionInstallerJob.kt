@@ -24,6 +24,7 @@ import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.toast
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
+import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -40,6 +41,7 @@ import kotlinx.serialization.json.Json
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.i18n.MR
+import yokai.util.lang.getString
 import java.lang.ref.WeakReference
 import kotlin.math.max
 
@@ -81,8 +83,8 @@ class ExtensionInstallerJob(val context: Context, workerParams: WorkerParameters
         val reRunUpdateCheck = showUpdated > 0
 
         if (!showUpdatedNotification && !preferences.hasPromptedBeforeUpdateAll().get()) {
-            context.toast(MR.strings.some_extensions_may_prompt)
             preferences.hasPromptedBeforeUpdateAll().set(true)
+            withUIContext { context.toast(MR.strings.some_extensions_may_prompt) }
         }
 
         val json = inputData.getString(KEY_EXTENSION) ?: return Result.failure()

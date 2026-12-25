@@ -160,6 +160,11 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
         binding.root.layoutTransition = lTransition
     }
 
+    override fun onStop() {
+        super.onStop()
+        presenter.cancelTrackSearch()
+    }
+
     /**
      * Called when the sheet is created. It initializes the listeners and values of the preferences.
      */
@@ -286,6 +291,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
     }
 
     private fun hideSearchView() {
+        presenter.cancelTrackSearch()
         startTransition()
         searchItemAdapter.clear()
         searchAdapter.notifyAdapterDataSetChanged()

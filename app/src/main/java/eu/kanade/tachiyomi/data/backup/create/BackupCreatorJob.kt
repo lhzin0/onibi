@@ -31,6 +31,8 @@ import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.backup.BackupPreferences
 import yokai.domain.storage.StorageManager
+import yokai.i18n.MR
+import yokai.util.lang.getString
 import java.util.concurrent.TimeUnit
 
 class BackupCreatorJob(private val context: Context, workerParams: WorkerParameters) :
@@ -48,7 +50,11 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
 
         val uri = inputData.getString(LOCATION_URI_KEY)?.toUri()
             ?: getAutomaticBackupLocation()
-            ?: return Result.failure()
+        if (uri == null) {
+            // Nobody would find out that there aren't any more backups until they need one
+            notifier.showBackupError(context.getString(MR.strings.backup_location_unavailable))
+            return Result.failure()
+        }
 
         tryToSetForeground()
 
@@ -91,7 +97,7 @@ class BackupCreatorJob(private val context: Context, workerParams: WorkerParamet
         fun isManualJobRunning(context: Context): Boolean {
             return context.workManager
                 .getWorkInfosByTag(TAG_MANUAL).get()
-                .find { it.state == WorkInfo.State.RUNNING } != null
+                .any { !it.state.isFinished }
         }
 
         fun setupTask(context: Context, prefInterval: Int? = null) {

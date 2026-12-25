@@ -10,6 +10,35 @@ class CategoriesBackupRestorer(
     private val getCategories: GetCategories = Injekt.get(),
     private val handler: DatabaseHandler = Injekt.get(),
 ) {
+    /** The id that each category has here, by the one that it had where the backup was made, or null if it doesn't tell */
+    suspend fun idsByBackupId(backupCategories: List<BackupCategory>): Map<Long, Long>? {
+        if (backupCategories.isEmpty() || backupCategories.any { it.id == 0L }) return null
+        val idsByName = getCategories.await().associate { it.name to it.id }
+        return buildMap {
+            backupCategories.forEach { category -> idsByName[category.name]?.let { put(category.id, it.toLong()) } }
+        }
+    }
+
+    /** @param ids the id that each title has here, by the one that it had where the backup was made */
+    suspend fun restoreMangaOrder(backupCategories: List<BackupCategory>, ids: Map<Long, Long>) {
+        val orders = backupCategories.associate { it.name to it.mangaOrder.mapNotNull(ids::get) }
+            .filterValues { it.isNotEmpty() }
+        if (orders.isEmpty()) return
+        handler.await(true) {
+            // The ones that this or an earlier restore created are blank, any other keeps the order from here
+            categoriesQueries.findAll().executeAsList().filter { it.manga_order.isBlank() }.forEach { category ->
+                val order = orders[category.name] ?: return@forEach
+                categoriesQueries.update(
+                    id = category._id,
+                    name = null,
+                    mangaOrder = order.joinToString("/"),
+                    sort = null,
+                    flags = null,
+                )
+            }
+        }
+    }
+
     suspend fun restoreCategories(backupCategories: List<BackupCategory>, onComplete: () -> Unit) {
         // Get categories from file and from db
         handler.await(true) {

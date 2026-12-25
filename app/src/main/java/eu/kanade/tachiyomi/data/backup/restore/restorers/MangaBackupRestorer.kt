@@ -15,7 +15,6 @@ import eu.kanade.tachiyomi.source.model.SChapter
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.updateFetchInterval
 import eu.kanade.tachiyomi.util.manga.MangaUtil
-import eu.kanade.tachiyomi.util.system.launchNow
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.category.interactor.GetCategories
@@ -58,6 +57,10 @@ class MangaBackupRestorer(
     // manga), so fetch them once per restore instead of once per manga.
     private var dbCategoriesCache: List<Category>? = null
 
+    /** The id that each title got here, by the one that it had where the backup was made */
+    val idsByBackupId: Map<Long, Long>
+        field = mutableMapOf<Long, Long>()
+
     private suspend fun getDbCategories(): List<Category> {
         return dbCategoriesCache ?: getCategories.await().also { dbCategoriesCache = it }
     }
@@ -98,6 +101,12 @@ class MangaBackupRestorer(
                 manga.id = dbManga.id
                 val backupMemo = manga.memo
                 manga.copyFrom(dbManga)
+                if (dbManga.favorite) {
+                    // The backup may be from when it had only been read, and restoring never takes a title out
+                    manga.favorite = true
+                    manga.date_added = dbManga.date_added
+                }
+                manga.last_update = dbManga.last_update
                 manga.fetch_interval = dbManga.fetch_interval
                 manga.next_update = dbManga.next_update
                 // copyFrom() favors the already-tracked db manga's memo, same as it does for
@@ -118,8 +127,10 @@ class MangaBackupRestorer(
                     backupCategories,
                     filteredScanlators,
                     customManga,
+                    currentCategories = if (dbManga.favorite) getCategories.awaitByMangaId(dbManga.id) else emptyList(),
                 )
             }
+            manga.id?.let { if (backupManga.id != 0L) idsByBackupId[backupManga.id] = it }
             manga.id?.let { setMangaNotes.awaitIfEmpty(it, backupManga.notes) }
         } catch (e: Exception) {
             onError(manga, e)
@@ -167,10 +178,21 @@ class MangaBackupRestorer(
         backupCategories: List<BackupCategory>,
         filteredScanlators: List<String>,
         customManga: CustomMangaInfo?,
+        currentCategories: List<Category>,
     ) {
         val (persistedChapters, allChapters) = restoreChapters(backupManga, chapters)
         updateFetchInterval(backupManga, updateManga, getChapter, foundRelease = false, restoredNextUpdate, allChapters)
-        restoreExtras(backupManga, persistedChapters, categories, history, tracks, backupCategories, filteredScanlators, customManga)
+        restoreExtras(
+            backupManga,
+            persistedChapters,
+            categories,
+            history,
+            tracks,
+            backupCategories,
+            filteredScanlators,
+            customManga,
+            currentCategories,
+        )
     }
 
     /**
@@ -198,11 +220,11 @@ class MangaBackupRestorer(
             if (dbChapter != null) {
                 chapter.id = dbChapter.id
                 chapter.copyFrom(dbChapter as SChapter)
-                if (dbChapter.read && !chapter.read) {
-                    chapter.read = dbChapter.read
+                // Stays with whichever got further
+                if ((dbChapter.read && !chapter.read) || chapter.last_page_read < dbChapter.last_page_read) {
+                    chapter.read = chapter.read || dbChapter.read
                     chapter.last_page_read = dbChapter.last_page_read
-                } else if (chapter.last_page_read == 0 && dbChapter.last_page_read != 0) {
-                    chapter.last_page_read = dbChapter.last_page_read
+                    chapter.pages_left = dbChapter.pages_left
                 }
                 if (!chapter.bookmark && dbChapter.bookmark) {
                     chapter.bookmark = dbChapter.bookmark
@@ -230,17 +252,28 @@ class MangaBackupRestorer(
         backupCategories: List<BackupCategory>,
         filteredScanlators: List<String>,
         customManga: CustomMangaInfo?,
+        currentCategories: List<Category> = emptyList(),
     ) {
-        restoreCategories(manga, categories, backupCategories)
+        restoreCategories(manga, categories, backupCategories, currentCategories)
         restoreHistoryForManga(manga, persistedChapters, history)
         restoreTrackForManga(manga, tracks)
         restoreFilteredScanlatorsForManga(manga, filteredScanlators)
         customManga?.let {
-            it.mangaId = manga.id!!
-            launchNow {
-                customMangaManager.saveMangaInfo(it)
-            }
+            customMangaManager.saveMangaInfo(it.under(customMangaManager.getManga(manga)).copy(mangaId = manga.id!!))
         }
+    }
+
+    /** What the user has already edited here stays, as it may be newer than the backup */
+    private fun CustomMangaInfo.under(current: Manga?): CustomMangaInfo {
+        current ?: return this
+        return copy(
+            title = current.title.ifBlank { title },
+            author = current.author ?: author,
+            artist = current.artist ?: artist,
+            description = current.description ?: description,
+            genre = current.genre ?: genre,
+            status = current.status.takeIf { it != -1 } ?: status,
+        )
     }
 
     /**
@@ -248,8 +281,14 @@ class MangaBackupRestorer(
      *
      * @param manga the manga whose categories have to be restored.
      * @param categories the categories to restore.
+     * @param currentCategories the ones it's already in, which it stays in.
      */
-    private suspend fun restoreCategories(manga: Manga, categories: List<Int>, backupCategories: List<BackupCategory>) {
+    private suspend fun restoreCategories(
+        manga: Manga,
+        categories: List<Int>,
+        backupCategories: List<BackupCategory>,
+        currentCategories: List<Category>,
+    ) {
         val dbCategories = getDbCategories()
         val mangaCategoriesToUpdate = ArrayList<MangaCategory>(categories.size)
         categories.forEach { backupCategoryOrder ->
@@ -266,7 +305,8 @@ class MangaBackupRestorer(
 
         // Update database
         if (mangaCategoriesToUpdate.isNotEmpty()) {
-            setMangaCategories.awaitAll(listOf(manga.id!!), mangaCategoriesToUpdate)
+            currentCategories.mapTo(mangaCategoriesToUpdate) { MangaCategory.create(manga, it) }
+            setMangaCategories.awaitAll(listOf(manga.id!!), mangaCategoriesToUpdate.distinctBy { it.category_id })
         }
     }
 
@@ -322,16 +362,12 @@ class MangaBackupRestorer(
             var isInDatabase = false
             for (dbTrack in dbTracks) {
                 if (track.sync_id == dbTrack.sync_id) {
-                    // The sync is already in the db, only update its fields
-                    if (track.media_id != dbTrack.media_id) {
-                        dbTrack.media_id = track.media_id
-                    }
-                    if (track.library_id != dbTrack.library_id) {
-                        dbTrack.library_id = track.library_id
-                    }
-                    dbTrack.last_chapter_read = max(dbTrack.last_chapter_read, track.last_chapter_read)
                     isInDatabase = true
-                    trackToUpdate.add(dbTrack)
+                    // When it follows another entry here, which the user may have corrected, that one stays
+                    if (track.media_id == dbTrack.media_id) {
+                        dbTrack.last_chapter_read = max(dbTrack.last_chapter_read, track.last_chapter_read)
+                        trackToUpdate.add(dbTrack)
+                    }
                     break
                 }
             }

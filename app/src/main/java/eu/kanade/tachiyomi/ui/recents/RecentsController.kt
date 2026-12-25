@@ -1058,11 +1058,13 @@ class RecentsController(bundle: Bundle? = null) :
     override fun onOptionsItemSelected(item: MenuItem): Boolean {
         when (item.itemId) {
             R.id.display_options -> {
-                displaySheet = TabbedRecentsOptionsSheet(
-                    this,
-                    presenter.viewType.tab,
-                )
-                displaySheet?.show()
+                if (displaySheet?.isShowing != true) {
+                    displaySheet = TabbedRecentsOptionsSheet(
+                        this,
+                        presenter.viewType.tab,
+                    )
+                    displaySheet?.show()
+                }
             }
         }
         return super.onOptionsItemSelected(item)

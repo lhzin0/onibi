@@ -426,7 +426,7 @@ open class GlobalSearchPresenter(
         ).manga
         manga.copyFrom(networkManga)
         manga.initialized = true
-        updateManga.await(manga.toMangaUpdate())
+        updateManga.await(manga.toDetailsUpdate())
         return manga
     }
 }

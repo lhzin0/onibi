@@ -376,7 +376,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             }
         // Doesn't wait for the image, or each entry would take as long as its cover
         context.imageLoader.enqueue(request)
-        updateManga.await(manga.manga.toMangaUpdate())
+        updateManga.await(manga.manga.toDetailsUpdate())
         manga.manga.id?.let { invalidateRelatedMangaCache.await(it) }
     }
 
@@ -571,7 +571,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                         unreadNewChapters.sortedBy { it.chapter_number }.toTypedArray()
                 }
                 if (deleteRemoved && newChapters.second.isNotEmpty()) {
-                    val removedChapters = newChapters.second.filter {
+                    val removedChapters = downloadManager.withoutReplacement(newChapters.second, manga.manga).filter {
                         downloadManager.isChapterDownloaded(it, manga.manga) &&
                             newChapters.first.none { newChapter ->
                                 newChapter.chapter_number == it.chapter_number && it.scanlator.isNullOrBlank()

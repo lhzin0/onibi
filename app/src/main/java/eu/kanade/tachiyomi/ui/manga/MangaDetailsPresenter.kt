@@ -717,7 +717,7 @@ class MangaDetailsPresenter(
         manga.prepareCoverUpdate(coverCache, networkManga, false)
         manga.copyFrom(networkManga)
         manga.initialized = true
-        updateManga.await(manga.toMangaUpdate())
+        updateManga.await(manga.toDetailsUpdate())
 
         presenterScope.launchNonCancellableIO {
             val request =
@@ -747,7 +747,7 @@ class MangaDetailsPresenter(
             view?.view?.context?.let { mangaShortcutManager.updateShortcuts(it) }
         }
         if (removed.isNotEmpty()) {
-            val removedChaptersId = removed.map { it.id }
+            val removedChaptersId = downloadManager.withoutReplacement(removed, manga).map { it.id }
             val removedChapters = chapters.filter {
                 it.id in removedChaptersId && it.isDownloaded
             }
@@ -1351,9 +1351,17 @@ class MangaDetailsPresenter(
     }
 
     /** @param isGuess whether nobody typed the [query], so other ways to find the entry are welcome */
+    private var trackSearchJob: Job? = null
+
+    /** Results that come late would be taken for the ones of whichever service is being searched by then */
+    fun cancelTrackSearch() {
+        trackSearchJob?.cancel()
+    }
+
     fun trackSearch(query: String, service: TrackService, isGuess: Boolean) {
+        cancelTrackSearch()
         if (view?.isNotOnline() == false) {
-            presenterScope.launch(Dispatchers.IO) {
+            trackSearchJob = presenterScope.launch(Dispatchers.IO) {
                 val results = try {
                     if (isGuess) {
                         TrackFinder(service, ::mainTitlesOf).find(
@@ -1365,6 +1373,8 @@ class MangaDetailsPresenter(
                     } else {
                         TrackFinder.Result(service.search(query), null)
                     }
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     withContext(Dispatchers.Main) { view?.trackSearchError(e) }
                     return@launch

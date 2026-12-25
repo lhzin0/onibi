@@ -196,7 +196,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
     private var gestureDetector: GestureDetector? = null
 
     private var snackBar: Snackbar? = null
-    private var extraViewForUndo: View? = null
+    private var extraViewForUndo: (() -> View?)? = null
     private var canDismissSnackBar = false
 
     private var animationSet: AnimatorSet? = null
@@ -252,7 +252,8 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
     private val connectionsPreferences: ConnectionsPreferences by injectLazy()
 
-    fun setUndoSnackBar(snackBar: Snackbar?, extraViewToCheck: View? = null) {
+    /** @param extraViewToCheck asked for at each touch, as a list may draw the same item with another view */
+    fun setUndoSnackBar(snackBar: Snackbar?, extraViewToCheck: (() -> View?)? = null) {
         this.snackBar = snackBar
         canDismissSnackBar = false
         launchUI {
@@ -1620,8 +1621,7 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
                 val sRect = Rect()
                 snackBar!!.view.getGlobalVisibleRect(sRect)
 
-                val extRect: Rect? = if (extraViewForUndo != null) Rect() else null
-                extraViewForUndo?.getGlobalVisibleRect(extRect)
+                val extRect = extraViewForUndo?.invoke()?.let { view -> Rect().also(view::getGlobalVisibleRect) }
                 // This way the snackbar will only be dismissed if
                 // the user clicks outside it.
                 if (canDismissSnackBar &&

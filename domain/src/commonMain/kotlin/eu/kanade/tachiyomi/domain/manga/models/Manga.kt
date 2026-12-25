@@ -207,29 +207,32 @@ interface Manga : SManga {
         get() = chapter_flags and CHAPTER_SORTING_MASK
         set(sort) = setChapterFlags(sort, CHAPTER_SORTING_MASK)
 
-    fun toMangaUpdate(): MangaUpdate {
-        return MangaUpdate(
-            id = id!!,
-            source = source,
-            url = url,
-            artist = artist,
-            author = author,
-            description = description,
-            genres = genre?.split(", ").orEmpty(),
-            title = title,
-            status = status,
-            thumbnailUrl = thumbnail_url,
-            favorite = favorite,
-            lastUpdate = last_update,
-            initialized = initialized,
-            viewerFlags = viewer_flags,
-            hideTitle = hide_title,
-            chapterFlags = chapter_flags,
-            dateAdded = date_added,
-            updateStrategy = update_strategy,
-            memo = memo,
-        )
-    }
+    /** Everything about it. The names and the rest are the ones of the source, as what the user edits is kept apart */
+    fun toMangaUpdate(): MangaUpdate = toDetailsUpdate().copy(
+        source = source,
+        url = url,
+        favorite = favorite,
+        lastUpdate = last_update,
+        viewerFlags = viewer_flags,
+        hideTitle = hide_title,
+        chapterFlags = chapter_flags,
+        dateAdded = date_added,
+    )
+
+    /** Only what a source tells, so that nothing the user changed in the meantime goes back to what it was */
+    fun toDetailsUpdate(): MangaUpdate = MangaUpdate(
+        id = id!!,
+        title = ogTitle,
+        artist = ogArtist,
+        author = ogAuthor,
+        description = ogDesc,
+        genres = ogGenre?.split(", ").orEmpty(),
+        status = ogStatus,
+        thumbnailUrl = thumbnail_url,
+        initialized = initialized,
+        updateStrategy = update_strategy,
+        memo = memo,
+    )
 
     companion object {
 

@@ -181,7 +181,10 @@ object SettingsDataScreen : ComposableSettings() {
                                     modifier = Modifier.fillMaxHeight(),
                                     checked = false,
                                     onCheckedChange = {
-                                        if (!BackupRestoreJob.isRunning(context)) {
+                                        // A second one at the same time would only leave an empty file
+                                        if (!BackupRestoreJob.isRunning(context) &&
+                                            !BackupCreatorJob.isManualJobRunning(context)
+                                        ) {
                                             if (DeviceUtil.isMiui && DeviceUtil.isMiuiOptimizationDisabled()) {
                                                 context.toast(MR.strings.restore_miui_warning, Toast.LENGTH_LONG)
                                             }

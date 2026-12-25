@@ -209,7 +209,8 @@ class CategoryController(bundle: Bundle? = null) :
                     object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
                         override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                             super.onDismissed(transientBottomBar, event)
-                            if (!undoing) confirmDelete()
+                            // Another category deleted right after takes its place, and was already confirmed by that
+                            if (!undoing && snack === transientBottomBar) confirmDelete()
                         }
                     },
                 )

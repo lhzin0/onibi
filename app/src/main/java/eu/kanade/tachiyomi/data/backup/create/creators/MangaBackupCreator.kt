@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.data.backup.create.creators
 
 import eu.kanade.tachiyomi.data.backup.create.BackupOptions
+import eu.kanade.tachiyomi.data.backup.models.BackupCategory
 import eu.kanade.tachiyomi.data.backup.models.BackupChapter
 import eu.kanade.tachiyomi.data.backup.models.BackupHistory
 import eu.kanade.tachiyomi.data.backup.models.BackupManga
@@ -28,9 +29,14 @@ class MangaBackupCreator(
     /**
      * Builds the entries a chunk at a time, so only one chunk's chapters are held at once.
      */
-    operator fun invoke(mangas: List<Manga>, options: BackupOptions): Flow<BackupManga> = flow {
+    operator fun invoke(
+        mangas: List<Manga>,
+        options: BackupOptions,
+        categories: List<BackupCategory>,
+    ): Flow<BackupManga> = flow {
         val categoriesByManga = if (options.categories) getCategories.awaitIdsByManga() else emptyMap()
-        val categoryOrders = if (options.categories) getCategories.await().associate { it.id to it.order } else emptyMap()
+        // The same ones that go in the file, or the titles would point to others if the user moves one in the meantime
+        val categoryOrders = categories.associate { it.id.toInt() to it.order }
 
         // Wrapping each chunk in a transaction keeps every query in it on the same transaction
         // thread instead of dispatching (and context-switching) to the query dispatcher one

@@ -9,12 +9,15 @@ import kotlinx.serialization.protobuf.ProtoNumber
 class BackupCategory(
     @ProtoNumber(1) var name: String,
     @ProtoNumber(2) var order: Int = 0,
-    // @ProtoNumber(3) val updateInterval: Int = 0, 1.x value not used in 0.x
+    // Same field number as Mihon's `id`, for the settings that refer to a category
+    @ProtoNumber(3) var id: Long = 0,
     // Bump by 100 to specify this is a 0.x value
     @ProtoNumber(100) var flags: Int = 0,
 
     // J2K Specific values
     @ProtoNumber(800) var mangaSort: Char? = null,
+    // Ids of the titles, when the user put them in an order of their own
+    @ProtoNumber(801) var mangaOrder: List<Long> = emptyList(),
 ) {
     fun getCategoryImpl(): CategoryImpl {
         return CategoryImpl().apply {
@@ -31,7 +34,9 @@ class BackupCategory(
                 name = category.name,
                 order = category.order,
                 flags = category.flags,
+                id = category.id?.toLong() ?: 0L,
                 mangaSort = category.mangaSort,
+                mangaOrder = category.mangaOrder,
             )
         }
     }
