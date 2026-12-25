@@ -21,6 +21,8 @@
 <p align="center">
   <a href="#see-it-move">See it move</a> ·
   <a href="#what-it-does">What it does</a> ·
+  <a href="#first-steps">First steps</a> ·
+  <a href="#what-changed-from-rokku">What changed</a> ·
   <a href="#performance">Performance</a> ·
   <a href="#private-by-default">Privacy</a> ·
   <a href="#build-it-yourself">Build</a> ·
@@ -44,6 +46,21 @@
     <td>New chapters come grouped by title. Open the group to read, download or mark each one.</td>
     <td>The buttons and the background take their color from the cover.</td>
     <td>Drag the bar up and it turns into the chapter list, without leaving the page.</td>
+  </tr>
+  <tr>
+    <th width="33%">Library</th>
+    <th width="33%">Titles with problems</th>
+    <th width="33%">Live settings</th>
+  </tr>
+  <tr>
+    <td><img src=".github/readme-images/library.gif" alt="The library scrolls, and its covers change from a grid to a list"></td>
+    <td><img src=".github/readme-images/problems.gif" alt="From Updates, the list of titles with problems opens and a whole group is selected"></td>
+    <td><img src=".github/readme-images/settings.gif" alt="In the settings of the reader, the small pages turn by themselves and react to each option"></td>
+  </tr>
+  <tr>
+    <td>Covers in a grid or titles in a list. The bars make room while you scroll.</td>
+    <td>What failed stays here with its reason. Select a group to migrate or remove it at once.</td>
+    <td>The small pages show each option before you open a chapter.</td>
   </tr>
 </table>
 
@@ -89,6 +106,47 @@ Onibi has no content of its own. It opens files on your device and works with ex
 
 A slow source doesn't cost you the update. Onibi waits for it, tries each title up to three times with longer and longer pauses, and leaves a last round for the end. What still fails is listed with the reason, and can be tried again on its own.
 
+```mermaid
+flowchart LR
+    A[Update a title] --> B{Did the source answer?}
+    B -- yes --> C[New chapters in Recents]
+    B -- no --> D[Wait and try again,<br/>up to three times]
+    D --> B
+    D -- still no --> E[Last round,<br/>after the other sources]
+    E -- yes --> C
+    E -- no --> F[Titles with problems,<br/>with the reason]
+    F --> G[Try again, migrate<br/>or remove]
+```
+
+### Each cover paints its page
+
+<img src=".github/readme-images/colors.webp" alt="The pages of three titles, each with the buttons and the background in the colors of its own cover" width="100%">
+
+The buttons, the background and the links of a title come from its cover. If you prefer one look for everything, turn it off in the appearance settings.
+
+## First steps
+
+Onibi comes with no content, so a new install starts empty.
+
+1. **Choose a folder.** The welcome screen suggests one for downloads, backups and your own files.
+2. **Bring what you have.** Restore a backup of Rokku, Yōkai, Mihon or Tachiyomi in **Settings → Data and storage**.
+3. **Add your sources.** In **Browse**, pull up the extensions panel and add the address of a repository you trust. Onibi does not recommend any.
+4. **Or read your own files.** Put a folder for each title in `local`, with images or `.cbz` files inside. The [help page](docs/HELP.md#local) shows how.
+
+## What changed from Rokku
+
+| | Rokku, where it started | Onibi |
+|---|---|---|
+| Bars and panels | Plain, without glass | Floating glass, with a strength you choose |
+| Colors | Ready-made themes | The same, plus a palette made from any color you pick |
+| Slow sources | One try for each title | Up to three tries, with pauses and a last round |
+| Titles that fail | A list of errors | Grouped by reason, with a button to try only them again |
+| Migration | Searches by the title | Also by its alternative names, and says if you win or lose chapters |
+| Settings of the reader | Text only | Small live pages that answer to each option |
+| Restoring a backup | Everything in the file | Can leave out titles and settings that you do not use |
+
+The full list is in the [changelog](CHANGELOG.md).
+
 ## Performance
 
 <picture>
@@ -106,6 +164,38 @@ No ads, no accounts, no usage statistics and no crash reports. The app talks onl
 
 Coming from Rokku, Yōkai, Mihon or Tachiyomi? Your backup works here: see [how to move](docs/HELP.md#moving). For everything else, there is the [help page](docs/HELP.md).
 
+## Questions
+
+<details>
+<summary><b>Can I install it next to Rokku, Mihon or Yōkai?</b></summary>
+<br/>
+Yes. Onibi has its own name and its own data, and does not touch the other apps. Keep the old one until you have checked that everything arrived.
+</details>
+
+<details>
+<summary><b>Where do I find sources?</b></summary>
+<br/>
+Onibi does not offer, recommend or maintain any. It works with repositories of extensions that you add, and with files of your own.
+</details>
+
+<details>
+<summary><b>Why does a title fail to update?</b></summary>
+<br/>
+The source may be down, may have blocked the access, or may have removed the title. Open <b>Titles with problems</b> in Updates: each one tells its reason and what you can do.
+</details>
+
+<details>
+<summary><b>Does the glass make it slow?</b></summary>
+<br/>
+It adds work to the drawing of the screen. If your device feels slow, make it weaker or turn it off in the appearance settings. Nothing else changes.
+</details>
+
+<details>
+<summary><b>What does a backup hold?</b></summary>
+<br/>
+The library, categories, chapters read, history, notes, tracking and, if you choose, the settings. It does not hold downloaded chapters, extensions or custom covers.
+</details>
+
 ## Build it yourself
 
 You need JDK 21 and the Android SDK (Android Studio brings both).
@@ -115,6 +205,23 @@ You need JDK 21 and the Android SDK (Android Studio brings both).
 ```
 
 The APKs go to `app/build/outputs/apk/standard/debug`. The debug app installs next to other versions, with its own data.
+
+<details>
+<summary><b>How the code is organized</b></summary>
+<br/>
+
+| Folder | What is in it |
+|---|---|
+| `app` | The screens, the reader, downloads, backups, trackers and library updates |
+| `presentation/core` | Pieces of the interface shared by the screens in Compose |
+| `domain` | The rules of the app, without Android |
+| `data` | The database, in SQLDelight |
+| `core` | Network, storage, archives and preferences |
+| `source/api` | What an extension needs to talk to the app |
+| `i18n` | The texts, in every language |
+
+`./gradlew testStandardDebugUnitTest lintKotlin` runs the tests and the style check.
+</details>
 
 ## Where it comes from
 

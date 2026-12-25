@@ -21,6 +21,8 @@
 <p align="center">
   <a href="#veja-em-movimento">Veja em movimento</a> ·
   <a href="#o-que-ele-faz">O que ele faz</a> ·
+  <a href="#primeiros-passos">Primeiros passos</a> ·
+  <a href="#o-que-mudou-do-rokku">O que mudou</a> ·
   <a href="#desempenho">Desempenho</a> ·
   <a href="#privado-desde-o-início">Privacidade</a> ·
   <a href="#compile-você-mesmo">Compilar</a> ·
@@ -44,6 +46,21 @@
     <td>Os capítulos novos vêm agrupados por título. Abra o grupo para ler, baixar ou marcar cada um.</td>
     <td>Os botões e o fundo tiram a cor da capa.</td>
     <td>Arraste a barra para cima e ela vira a lista de capítulos, sem sair da página.</td>
+  </tr>
+  <tr>
+    <th width="33%">Biblioteca</th>
+    <th width="33%">Títulos com problema</th>
+    <th width="33%">Configurações vivas</th>
+  </tr>
+  <tr>
+    <td><img src=".github/readme-images/library.gif" alt="A biblioteca rola, e as capas mudam de grade para lista"></td>
+    <td><img src=".github/readme-images/problems.gif" alt="Das Atualizações, a lista de títulos com problema se abre e um grupo inteiro é selecionado"></td>
+    <td><img src=".github/readme-images/settings.gif" alt="Nas configurações do leitor, as páginas pequenas viram sozinhas e reagem a cada opção"></td>
+  </tr>
+  <tr>
+    <td>Capas em grade ou títulos em lista. As barras abrem espaço enquanto você rola.</td>
+    <td>O que falhou fica aqui com o motivo. Selecione um grupo para migrar ou excluir de uma vez.</td>
+    <td>As páginas pequenas mostram cada opção antes de você abrir um capítulo.</td>
   </tr>
 </table>
 
@@ -89,6 +106,47 @@ O Onibi não tem conteúdo próprio. Ele abre arquivos do seu aparelho e funcion
 
 Uma fonte lenta não custa a sua atualização. O Onibi espera por ela, tenta cada título até três vezes, com pausas cada vez maiores, e deixa uma última rodada para o fim. O que ainda falhar aparece com o motivo e pode ser tentado de novo à parte.
 
+```mermaid
+flowchart LR
+    A[Atualizar um título] --> B{A fonte respondeu?}
+    B -- sim --> C[Capítulos novos em Recentes]
+    B -- não --> D[Espera e tenta de novo,<br/>até três vezes]
+    D --> B
+    D -- ainda não --> E[Última rodada,<br/>depois das outras fontes]
+    E -- sim --> C
+    E -- não --> F[Títulos com problema,<br/>com o motivo]
+    F --> G[Tentar de novo, migrar<br/>ou excluir]
+```
+
+### Cada capa pinta a sua página
+
+<img src=".github/readme-images/colors-pt.webp" alt="As páginas de três títulos, cada uma com os botões e o fundo nas cores da própria capa" width="100%">
+
+Os botões, o fundo e os links de um título vêm da capa dele. Se você prefere um visual só para tudo, desligue isso na aparência.
+
+## Primeiros passos
+
+O Onibi vem sem conteúdo, então uma instalação nova começa vazia.
+
+1. **Escolha uma pasta.** A tela de boas-vindas sugere uma para downloads, backups e seus arquivos.
+2. **Traga o que você já tem.** Restaure um backup do Rokku, Yōkai, Mihon ou Tachiyomi em **Configurações → Dados e armazenamento**.
+3. **Adicione suas fontes.** Em **Navegar**, puxe o painel de extensões e adicione o endereço de um repositório em que você confia. O Onibi não recomenda nenhum.
+4. **Ou leia seus próprios arquivos.** Coloque uma pasta para cada título em `local`, com imagens ou arquivos `.cbz` dentro. A [página de ajuda](docs/HELP.pt-BR.md#local) mostra como.
+
+## O que mudou do Rokku
+
+| | Rokku, de onde ele partiu | Onibi |
+|---|---|---|
+| Barras e painéis | Simples, sem vidro | Vidro flutuante, com a força que você escolher |
+| Cores | Temas prontos | Os mesmos, e uma paleta feita com qualquer cor que você escolher |
+| Fontes lentas | Uma tentativa por título | Até três tentativas, com pausas e uma última rodada |
+| Títulos que falham | Uma lista de erros | Agrupados por motivo, com um botão para tentar só eles de novo |
+| Migração | Busca pelo título | Também pelos nomes alternativos, e diz se você ganha ou perde capítulos |
+| Configurações do leitor | Só texto | Páginas pequenas e vivas que respondem a cada opção |
+| Restaurar um backup | Tudo o que está no arquivo | Pode deixar de fora títulos e ajustes que você não usa |
+
+A lista completa está no [registro de mudanças](CHANGELOG.md) (em inglês).
+
 ## Desempenho
 
 <picture>
@@ -106,6 +164,38 @@ Sem anúncios, sem contas, sem estatísticas de uso e sem relatórios de erro. O
 
 Vem do Rokku, Yōkai, Mihon ou Tachiyomi? Seu backup funciona aqui: veja [como mudar](docs/HELP.pt-BR.md#moving). Para o resto, há a [página de ajuda](docs/HELP.pt-BR.md).
 
+## Perguntas
+
+<details>
+<summary><b>Posso instalar ao lado do Rokku, Mihon ou Yōkai?</b></summary>
+<br/>
+Sim. O Onibi tem nome e dados próprios e não mexe nos outros aplicativos. Mantenha o antigo até conferir que tudo chegou.
+</details>
+
+<details>
+<summary><b>Onde encontro fontes?</b></summary>
+<br/>
+O Onibi não oferece, recomenda nem mantém nenhuma. Ele funciona com repositórios de extensões que você adiciona e com os seus próprios arquivos.
+</details>
+
+<details>
+<summary><b>Por que um título falha ao atualizar?</b></summary>
+<br/>
+A fonte pode estar fora do ar, ter bloqueado o acesso ou ter removido o título. Abra <b>Títulos com problema</b> nas Atualizações: cada um diz o motivo e o que dá para fazer.
+</details>
+
+<details>
+<summary><b>O vidro deixa o app lento?</b></summary>
+<br/>
+Ele acrescenta trabalho ao desenho da tela. Se o seu aparelho parecer lento, enfraqueça ou desligue o efeito na aparência. Nada mais muda.
+</details>
+
+<details>
+<summary><b>O que um backup guarda?</b></summary>
+<br/>
+A biblioteca, as categorias, os capítulos lidos, o histórico, as notas, os rastreadores e, se você quiser, as configurações. Ele não guarda capítulos baixados, extensões nem capas personalizadas.
+</details>
+
 ## Compile você mesmo
 
 Você precisa do JDK 21 e do Android SDK (o Android Studio traz os dois).
@@ -115,6 +205,23 @@ Você precisa do JDK 21 e do Android SDK (o Android Studio traz os dois).
 ```
 
 Os APKs ficam em `app/build/outputs/apk/standard/debug`. O app de teste se instala ao lado de outras versões, com dados próprios.
+
+<details>
+<summary><b>Como o código está organizado</b></summary>
+<br/>
+
+| Pasta | O que há nela |
+|---|---|
+| `app` | As telas, o leitor, downloads, backups, rastreadores e atualização da biblioteca |
+| `presentation/core` | Peças da interface usadas pelas telas em Compose |
+| `domain` | As regras do app, sem Android |
+| `data` | O banco de dados, em SQLDelight |
+| `core` | Rede, armazenamento, arquivos compactados e preferências |
+| `source/api` | O que uma extensão precisa para conversar com o app |
+| `i18n` | Os textos, em todos os idiomas |
+
+`./gradlew testStandardDebugUnitTest lintKotlin` roda os testes e a checagem de estilo.
+</details>
 
 ## De onde ele vem
 
