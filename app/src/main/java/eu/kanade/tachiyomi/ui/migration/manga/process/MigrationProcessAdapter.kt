@@ -216,6 +216,13 @@ class MigrationProcessAdapter(
 
     companion object {
 
+        /** One for each number. More than one group may have the same chapter, and the one that was read is what counts. */
+        internal fun chaptersToCopy(chapters: List<Chapter>, idsWithHistory: Set<Long?>): Map<Float, Chapter> =
+            chapters.filter { it.isRecognizedNumber }
+                .sortedWith(compareByDescending<Chapter> { it.read }.thenByDescending { it.id in idsWithHistory })
+                .distinctBy { it.chapter_number }
+                .associateBy { it.chapter_number }
+
         suspend fun migrateMangaInternal(
             flags: Int,
             enhancedServices: List<EnhancedTrackService>,
@@ -227,6 +234,12 @@ class MigrationProcessAdapter(
             manga: Manga,
             replace: Boolean,
         ): Unit = withContext(Dispatchers.IO) {
+            // Found again in its own source, which was already refreshed. There's nothing to move, and taking the old
+            // one out of the library would take out this one.
+            if (prevManga.id == manga.id) {
+                Injekt.get<LibraryUpdateErrorRepository>().deleteByMangaIds(listOf(manga.id!!))
+                return@withContext
+            }
             // Update chapters read
             if (MigrationFlags.hasChapters(flags)) {
                 val getChapter: GetChapter = Injekt.get()
@@ -236,17 +249,14 @@ class MigrationProcessAdapter(
 
                 val prevMangaChapters = getChapter.awaitAll(prevManga, false)
                 val maxChapterRead =
-                    prevMangaChapters.filter { it.read }.maxOfOrNull { it.chapter_number } ?: 0f
+                    prevMangaChapters.filter { it.read }.maxOfOrNull { it.chapter_number } ?: -1f
                 val dbChapters = getChapter.awaitAll(manga, false)
                 val prevHistoryList = getHistory.awaitAllByMangaId(prevManga.id!!)
-                // The first of each, as more than one group may have the same chapter
-                val prevChapterByNumber = HashMap<Float, Chapter>()
-                prevMangaChapters.forEach {
-                    if (it.isRecognizedNumber) prevChapterByNumber.putIfAbsent(it.chapter_number, it)
-                }
                 val historyByChapter = getHistory.awaitAllByMangaId(manga.id!!).associateBy { it.chapter_id }
                 val prevHistoryByChapter = HashMap<Long?, History>()
                 prevHistoryList.forEach { prevHistoryByChapter.putIfAbsent(it.chapter_id, it) }
+                val prevChapterByNumber = chaptersToCopy(prevMangaChapters, prevHistoryByChapter.keys)
+                val bookmarkedNumbers = prevMangaChapters.filter { it.bookmark }.mapTo(HashSet()) { it.chapter_number }
                 val historyList = mutableListOf<History>()
                 val chapterUpdates = mutableListOf<ChapterUpdate>()
                 for (chapter in dbChapters) {
@@ -258,7 +268,7 @@ class MigrationProcessAdapter(
                             // copy data from prevChapter -> chapter, without taking away what this one already has
                             update = ChapterUpdate(
                                 id = chapter.id!!,
-                                bookmark = true.takeIf { prevChapter.bookmark },
+                                bookmark = true.takeIf { chapter.chapter_number in bookmarkedNumbers },
                                 read = true.takeIf { prevChapter.read },
                                 dateFetch = prevChapter.date_fetch,
                             )

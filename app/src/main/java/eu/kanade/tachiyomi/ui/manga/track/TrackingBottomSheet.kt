@@ -638,7 +638,7 @@ class TrackingBottomSheet(private val controller: MangaDetailsController) :
             when (it.itemId) {
                 0 -> showDatePicker(trackItem, readingDate, suggestedDate)
                 2 -> setReadingDate(trackItem, readingDate, suggestedDate!!)
-                3 -> setReadingDate(trackItem, readingDate, -1L)
+                3 -> setReadingDate(trackItem, readingDate, 0L)
             }
             true
         }

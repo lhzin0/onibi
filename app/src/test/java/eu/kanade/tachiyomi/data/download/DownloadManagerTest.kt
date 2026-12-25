@@ -1,5 +1,6 @@
 package eu.kanade.tachiyomi.data.download
 
+import android.content.Context
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.database.models.ChapterImpl
 import eu.kanade.tachiyomi.domain.manga.models.Manga
@@ -10,6 +11,7 @@ import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -177,5 +179,16 @@ class DownloadManagerTest {
         manager().renameChapter(source, manga, chapter(7L, "Chapter 1"), chapter(null, "Chapter 1 - Title"))
 
         assertEquals(setOf("Title/Chapter 1 - Title_7.cbz"), downloads())
+    }
+
+    @Test
+    fun `a folder with an unfinished download isn't empty`() {
+        folder.add("Title/Chapter 1_tmp/001.jpg")
+        val context = mockk<Context>(relaxed = true) { every { cacheDir } returns root }
+        val cache = DownloadCache(context)
+        // It would go on reading all of the folders in the background, during the other tests
+        cache.scope.cancel()
+
+        assertEquals(1, cache.getDownloadCount(manga, forceCheckFolder = true))
     }
 }

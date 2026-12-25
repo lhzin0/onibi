@@ -12,6 +12,7 @@ import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.w
 import eu.kanade.tachiyomi.util.system.withIOContext
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.sync.Mutex
@@ -87,7 +88,7 @@ fun updateTrackChapterMarkedAsRead(
         // We want these to execute even if the presenter is destroyed
         trackingJobs[mangaId] = launchIO {
             delay(delay)
-            updateTrackChapterRead(preferences, mangaId, newChapterRead)
+            updateTrackChapterRead(preferences, mangaId, newChapterRead, retryWhenOnline = true)
             fetchTracks?.invoke()
             trackingJobs.remove(mangaId)
         } to newChapterRead
@@ -112,10 +113,9 @@ suspend fun updateTrackChapterRead(
                 delayTrackingUpdate(preferences, mangaId, newChapterRead, track)
             } else if (preferences.context.isOnline()) {
                 try {
-                    track.last_chapter_read = newChapterRead
-                    stampReadingDates(track)
-                    service.update(track, true)
-                    insertTrack.await(track)
+                    sendChapterRead(service, track, newChapterRead, insertTrack)
+                } catch (e: CancellationException) {
+                    throw e
                 } catch (e: Exception) {
                     Logger.e(e) { "Unable to update tracker [tracker id ${track.sync_id}]" }
                     failures.add(service to e.localizedMessage)
@@ -129,9 +129,20 @@ suspend fun updateTrackChapterRead(
     failures
 }
 
+/** Sends the chapter on top of what the service has by now, as it may have been changed in its site or elsewhere */
+internal suspend fun sendChapterRead(service: TrackService, track: Track, chapterRead: Float, insertTrack: InsertTrack) {
+    val current = service.refresh(track)
+    if (chapterRead > current.last_chapter_read) {
+        current.last_chapter_read = chapterRead
+        stampReadingDates(current)
+        service.update(current, true)
+    }
+    insertTrack.await(current)
+}
+
 // Reaching the last page again before the tracker answered would otherwise send the same update
 // once per visit: the saved progress, which skips repeats, is only written after the request.
-private val trackUpdateMutex = Mutex()
+internal val trackUpdateMutex = Mutex()
 
 /**
  * Fills in the reading dates the trackers already accept but nothing was setting. Existing values
@@ -158,7 +169,8 @@ private fun delayTrackingUpdate(
     val trackings = preferences.trackingsToAddOnline().get().toMutableSet()
     val currentTracking = trackings.find { it.startsWith("$mangaId:${track.sync_id}:") }
     trackings.remove(currentTracking)
-    trackings.add("$mangaId:${track.sync_id}:$newChapterRead")
+    val waiting = currentTracking?.substringAfterLast(':')?.toFloatOrNull() ?: newChapterRead
+    trackings.add("$mangaId:${track.sync_id}:${maxOf(waiting, newChapterRead)}")
     preferences.trackingsToAddOnline().set(trackings)
     DelayedTrackingUpdateJob.setupTask(preferences.context)
 }

@@ -74,8 +74,8 @@ class Bangumi(private val context: Context, id: Long) : TrackService(id) {
         track.copyPersonalFrom(statusTrack)
         val remoteTrack = api.findLibManga(track)
         if (remoteTrack != null) {
+            // It's about the title, so it doesn't say how the user has it
             track.total_chapters = remoteTrack.total_chapters
-            track.status = remoteTrack.status
         }
         return track
     }

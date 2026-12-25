@@ -918,7 +918,7 @@ class RecentsController(bundle: Bundle? = null) :
                         if (!undoing && !wasRead) {
                             if (preferences.removeAfterMarkedAsRead().get()) {
                                 lastChapterId = item.chapter.id
-                                chapters.forEach { presenter.deleteChapter(it, manga) }
+                                chapters.forEach { presenter.deleteChapter(it, manga, force = false) }
                             }
                             val lastChapter = chapters.maxBy { it.chapter_number }
                             updateTrackChapterMarkedAsRead(preferences, lastChapter, manga.id) {

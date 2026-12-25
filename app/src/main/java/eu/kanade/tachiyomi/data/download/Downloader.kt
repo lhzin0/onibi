@@ -116,12 +116,13 @@ class Downloader(
     @Volatile
     var isPaused: Boolean = false
 
-    init {
-        launchNow {
-            val chapters = async(Dispatchers.IO) { store.restore() }
-            addAllToQueue(chapters.await())
-        }
+    private val restoring = launchNow {
+        val chapters = async(Dispatchers.IO) { store.restore() }
+        addAllToQueue(chapters.await())
     }
+
+    /** The queue of the last time is only there once the extensions are loaded */
+    suspend fun awaitRestored() = restoring.join()
 
     /**
      * Starts the downloader. It doesn't do anything if it's already running or there isn't anything
@@ -286,7 +287,8 @@ class Downloader(
         }
 
         val source = sourceManager.get(manga.source) as? HttpSource ?: return@launchIO
-        val wasEmpty = queueState.value.isEmpty()
+        // The ones that failed stay in the queue, and waiting for them would hold all the others
+        val wasIdle = queueState.value.all { it.status == Download.State.ERROR }
         // Called in background thread, the operation can be slow with SAF.
         val chaptersWithoutDir = async {
             // Filter out those already downloaded.
@@ -309,7 +311,7 @@ class Downloader(
             addAllToQueue(chaptersToQueue)
 
             // Start downloader if needed
-            if (autoStart && wasEmpty) {
+            if (autoStart && wasIdle) {
                 val queuedDownloads = queueState.value.count { it.source !is UnmeteredSource }
                 val maxDownloadsFromSource = queueState.value
                     .groupBy { it.source }
@@ -420,6 +422,8 @@ class Downloader(
             // Do after download completes
 
             if (!isDownloadSuccessful(download, tmpDir)) {
+                // The addresses of the images may have expired. What was saved is found again by its number.
+                download.pages = null
                 download.status = Download.State.ERROR
                 return
             }
@@ -446,6 +450,7 @@ class Downloader(
             if (error is CancellationException) throw error
             // If the page list threw, it will resume here
             Logger.e(error)
+            download.pages = null
             download.status = Download.State.ERROR
             notifier.onError(error.message, chapName, download.manga.title)
         }

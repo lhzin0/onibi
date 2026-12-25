@@ -1291,67 +1291,63 @@ class LibraryPresenter(
             val category = categories.find { catId == it.id } ?: return@launch
             if (category.isDynamic) return@launch
             category.mangaSort = null
-            category.mangaOrder = mangaIds
-            if (category.id == 0) {
-                preferences.defaultMangaOrder().set(mangaIds.joinToString("/"))
-            } else {
-                updateCategories.awaitOne(
-                    CategoryUpdate(
-                        id = category.id!!.toLong(),
-                        mangaOrder = category.mangaOrderToString(),
-                    ),
-                )
-            }
+            saveMangaOrder(category, mangaIds)
             requestSortUpdate()
         }
     }
 
-    /** Shift a manga's category via drag & drop */
+    private suspend fun saveMangaOrder(category: Category, mangaIds: List<Long>) {
+        category.mangaOrder = mangaIds
+        if (category.id == 0) {
+            preferences.defaultMangaOrder().set(mangaIds.joinToString("/"))
+        } else {
+            updateCategories.awaitOne(
+                CategoryUpdate(
+                    id = category.id!!.toLong(),
+                    mangaOrder = category.mangaOrderToString(),
+                ),
+            )
+        }
+    }
+
+    /**
+     * Shift a manga's category via drag & drop
+     *
+     * @return takes it back to all of the categories it was in, leaving the order of each as it was
+     */
     fun moveMangaToCategory(
         manga: LibraryManga,
         catId: Int?,
         mangaIds: List<Long>,
-    ) {
-        presenterScope.launch {
+    ): () -> Unit {
+        val mangaId = manga.manga.id!!
+        val oldCatId = manga.category
+        var undo: (suspend () -> Unit)? = null
+        val moving = presenterScope.launch {
             val categoryId = catId ?: return@launch
             val category = categories.find { catId == it.id } ?: return@launch
             if (category.isDynamic) return@launch
 
-            val oldCatId = manga.category
+            val oldCategories = getCategories.awaitByMangaId(mangaId)
+            val oldOrder = category.mangaOrder
+            undo = {
+                manga.category = oldCatId
+                setMangaCategories.await(mangaId, oldCategories.map { it.id!!.toLong() })
+                if (category.mangaSort == null) saveMangaOrder(category, oldOrder)
+            }
+
             manga.category = categoryId
-
-            val mc = ArrayList<Long>()
-            val categories =
-                if (catId == 0) {
-                    emptyList()
-                } else {
-                    getCategories.awaitByMangaId(manga.manga.id!!)
-                        .filter { it.id != oldCatId } + listOf(category)
-                }
-
-            for (cat in categories) {
-                mc.add(cat.id!!.toLong())
-            }
-
-            setMangaCategories.await(manga.manga.id!!, mc)
-
-            if (category.mangaSort == null) {
-                val ids = mangaIds.toMutableList()
-                if (!ids.contains(manga.manga.id!!)) ids.add(manga.manga.id!!)
-                category.mangaOrder = ids
-                if (category.id == 0) {
-                    preferences.defaultMangaOrder()
-                        .set(mangaIds.joinToString("/"))
-                } else {
-                    updateCategories.awaitOne(
-                        CategoryUpdate(
-                            id = category.id!!.toLong(),
-                            mangaOrder = category.mangaOrderToString(),
-                        ),
-                    )
-                }
-            }
+            val newCategories = if (catId == 0) emptyList() else oldCategories.filter { it.id != oldCatId } + category
+            setMangaCategories.await(mangaId, newCategories.map { it.id!!.toLong() })
+            if (category.mangaSort == null) saveMangaOrder(category, (mangaIds + mangaId).distinct())
             updateLibrary()
+        }
+        return {
+            presenterScope.launch {
+                moving.join()
+                undo?.invoke()
+                updateLibrary()
+            }
         }
     }
 

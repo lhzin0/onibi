@@ -162,7 +162,8 @@ class DownloadCache(
             val mangaDir = provider.findMangaDir(manga, source)
 
             if (mangaDir != null) {
-                val listFiles = mangaDir.listFiles { _, filename -> !filename.endsWith(Downloader.TMP_DIR_SUFFIX) }
+                // Including the unfinished ones, as the folder is deleted when nothing is left in it
+                val listFiles = mangaDir.listFiles()
                 if (!listFiles.isNullOrEmpty()) {
                     return listFiles.size
                 }

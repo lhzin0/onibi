@@ -44,6 +44,8 @@ import kotlinx.coroutines.Dispatchers.Default
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okio.Buffer
@@ -100,6 +102,11 @@ class PagerPageHolder(
     private var extraLoadJob: Job? = null
 
     /**
+     * Job for drawing two pages together, once both are ready.
+     */
+    private var pairJob: Job? = null
+
+    /**
      * Job for status changes of the page.
      */
     private var extraStatusJob: Job? = null
@@ -109,8 +116,6 @@ class PagerPageHolder(
      */
     private var extraProgressJob: Job? = null
 
-    private var status = Page.State.Ready
-    private var extraStatus = Page.State.Ready
     private var progress: Int = 0
     private var extraProgress: Int = 0
 
@@ -195,6 +200,13 @@ class PagerPageHolder(
         }
         extraStatusJob = scope.launch {
             extraPage.statusFlow.collectLatest { processStatus2(it) }
+        }
+        pairJob = scope.launch {
+            combine(page.statusFlow, extraPage.statusFlow) { first, second ->
+                first is Page.State.Ready && second is Page.State.Ready
+            }
+                .distinctUntilChanged()
+                .collectLatest { if (it) setImage() }
         }
     }
 
@@ -384,10 +396,7 @@ class PagerPageHolder(
                 setDownloading()
             }
 
-            is Page.State.Ready -> {
-                setImage()
-                cancelProgressJob(2)
-            }
+            is Page.State.Ready -> cancelProgressJob(2)
 
             is Page.State.Error -> {
                 setError()
@@ -410,6 +419,8 @@ class PagerPageHolder(
             extraLoadJob = null
             extraStatusJob?.cancel()
             extraStatusJob = null
+            pairJob?.cancel()
+            pairJob = null
         }
     }
 
@@ -425,7 +436,11 @@ class PagerPageHolder(
     /**
      * Called when the page is queued.
      */
-    private fun setQueued() {
+    private fun setQueued() = showProgress()
+
+    private fun showProgress() {
+        // The other page of the pair may have failed, and its error is what lets the user try again
+        if (page.status is Page.State.Error || extraPage?.status is Page.State.Error) return
         progressIndicator.show()
         errorLayout?.isVisible = false
     }
@@ -433,18 +448,12 @@ class PagerPageHolder(
     /**
      * Called when the page is loading.
      */
-    private fun setLoading() {
-        progressIndicator.show()
-        errorLayout?.isVisible = false
-    }
+    private fun setLoading() = showProgress()
 
     /**
      * Called when the page is downloading.
      */
-    private fun setDownloading() {
-        progressIndicator.show()
-        errorLayout?.isVisible = false
-    }
+    private fun setDownloading() = showProgress()
 
     /**
      * Called when the page is ready.
@@ -600,7 +609,10 @@ class PagerPageHolder(
             errorLayout = ReaderErrorBinding.inflate(LayoutInflater.from(context), this, true).root
             errorLayout?.viewer = viewer
             errorLayout?.binding?.actionRetry?.setOnClickListener {
-                page.chapter.pageLoader?.retryPage(page)
+                val pages = listOfNotNull(page, extraPage)
+                // Without any that failed to load, it's the image that couldn't be shown
+                pages.filter { it.status is Page.State.Error }.ifEmpty { pages }
+                    .forEach { it.chapter.pageLoader?.retryPage(it) }
             }
         }
         val imageUrl = if (withOpenInWebView) {

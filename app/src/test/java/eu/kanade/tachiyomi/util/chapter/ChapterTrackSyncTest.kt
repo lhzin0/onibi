@@ -1,9 +1,15 @@
 package eu.kanade.tachiyomi.util.chapter
 
 import eu.kanade.tachiyomi.data.database.models.TrackImpl
+import eu.kanade.tachiyomi.data.track.TrackService
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.mockk
+import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import yokai.domain.track.interactor.InsertTrack
 
 class ChapterTrackSyncTest {
 
@@ -71,5 +77,30 @@ class ChapterTrackSyncTest {
         stampReadingDates(track)
 
         assertEquals(456L, track.finished_reading_date)
+    }
+
+    private fun sendChapter12(lastChapterInService: Float): Pair<TrackService, InsertTrack> {
+        val service = mockk<TrackService>(relaxed = true) {
+            coEvery { refresh(any()) } answers { firstArg<TrackImpl>().apply { last_chapter_read = lastChapterInService } }
+        }
+        val insertTrack = mockk<InsertTrack>(relaxed = true)
+        runTest { sendChapterRead(service, track(lastChapterRead = 10f), 12f, insertTrack) }
+        return service to insertTrack
+    }
+
+    @Test
+    fun `a chapter read here goes to the service`() {
+        val (service, insertTrack) = sendChapter12(lastChapterInService = 11f)
+
+        coVerify(exactly = 1) { service.update(match { it.last_chapter_read == 12f }, true) }
+        coVerify(exactly = 1) { insertTrack.await(match { it.last_chapter_read == 12f }) }
+    }
+
+    @Test
+    fun `it never takes back what was read elsewhere`() {
+        val (service, insertTrack) = sendChapter12(lastChapterInService = 50f)
+
+        coVerify(exactly = 0) { service.update(any(), any()) }
+        coVerify(exactly = 1) { insertTrack.await(match { it.last_chapter_read == 50f }) }
     }
 }

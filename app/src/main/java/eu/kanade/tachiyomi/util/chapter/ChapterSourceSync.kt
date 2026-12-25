@@ -176,6 +176,7 @@ suspend fun syncChaptersWithSource(
 
         chapter.read = chapter.chapter_number in deletedReadChapterNumbers
         chapter.bookmark = chapter.chapter_number in deletedBookmarkedChapterNumbers
+        keepProgress(chapter, toDelete)
 
         // Try to use the fetch date it originally had to not pollute 'Updates' tab
         deletedChapterNumberDateFetchMap[chapter.chapter_number]?.let {
@@ -250,6 +251,15 @@ suspend fun syncChaptersWithSource(
         },
         toDelete.filterNot { it.url in changedOrDuplicateReadUrls },
     )
+}
+
+/** Leaves the [added] chapter at the page where the one that it replaces, among the [deleted] ones, was left */
+internal fun keepProgress(added: Chapter, deleted: List<Chapter>) {
+    if (added.read) return
+    val started = deleted.filter { it.chapter_number == added.chapter_number && !it.read && it.last_page_read > 0 }
+    val replaced = started.firstOrNull { it.scanlator == added.scanlator } ?: started.firstOrNull() ?: return
+    added.last_page_read = replaced.last_page_read
+    added.pages_left = replaced.pages_left
 }
 
 /**

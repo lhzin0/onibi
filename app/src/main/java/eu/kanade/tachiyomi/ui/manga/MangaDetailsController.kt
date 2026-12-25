@@ -1240,9 +1240,9 @@ class MangaDetailsController :
                         false,
                     )
 
-                    RangeMode.Read -> markAsRead(chapterList)
+                    RangeMode.Read -> markChapters(chapterList, true)
 
-                    RangeMode.Unread -> markAsUnread(chapterList)
+                    RangeMode.Unread -> markChapters(chapterList, false)
                 }
                 presenter.fetchChapters(false)
                 adapter?.removeSelection(startingPosition)
@@ -1336,11 +1336,7 @@ class MangaDetailsController :
         val chapters = if (presenter.sortDescending()) adapter.items.reversed() else adapter.items
         val chapterPos = chapters.indexOf(chapter)
         if (chapterPos != -1) {
-            if (read) {
-                markAsRead(chapters.take(chapterPos))
-            } else {
-                markAsUnread(chapters.take(chapterPos))
-            }
+            markChapters(chapters.take(chapterPos), read)
         }
     }
 
@@ -1365,38 +1361,44 @@ class MangaDetailsController :
     }
 
     fun toggleReadChapter(position: Int) {
-        val preferences = presenter.preferences
         val item = adapter?.getItem(position) as? ChapterItem ?: return
-        val chapter = item.chapter
-        val lastRead = chapter.last_page_read
-        val pagesLeft = chapter.pages_left
-        val read = item.chapter.read
-        presenter.markChaptersRead(listOf(item), !read, false)
+        markChapters(listOf(item), !item.read)
+    }
+
+    /** The downloads are deleted and the trackers updated only once it can't be undone anymore */
+    private fun markChapters(chapters: List<ChapterItem>, read: Boolean) {
+        if (chapters.isEmpty()) return
+        val preferences = presenter.preferences
+        val oldProgress = chapters.map { it.toProgressUpdate() }
+        presenter.markChaptersRead(chapters, read)
         snack?.dismiss()
+        val context = view?.context ?: return
+        val message = context.getString(if (read) MR.strings.marked_as_read else MR.strings.marked_as_unread)
+        val count = context.getString(MR.plurals.chapters_plural, chapters.size, chapters.size)
         snack = view?.snack(
-            if (read) {
-                MR.strings.marked_as_unread
-            } else {
-                MR.strings.marked_as_read
-            },
+            if (chapters.size == 1) message else "$message · $count",
             Snackbar.LENGTH_INDEFINITE,
         ) {
             var undoing = false
             setAction(MR.strings.undo) {
-                presenter.markChaptersRead(listOf(item), read, true, lastRead, pagesLeft)
+                presenter.restoreProgress(chapters, oldProgress)
                 undoing = true
             }
             addCallback(
                 object : BaseTransientBottomBar.BaseCallback<Snackbar>() {
                     override fun onDismissed(transientBottomBar: Snackbar?, event: Int) {
                         super.onDismissed(transientBottomBar, event)
-                        if (!undoing && !read) {
-                            if (preferences.removeAfterMarkedAsRead().get()) {
-                                presenter.deleteChapters(listOf(item))
-                            }
-                            updateTrackChapterMarkedAsRead(preferences, chapter, manga?.id) {
-                                presenter.fetchTracks()
-                            }
+                        if (undoing || !read) return
+                        // They may have been marked as unread by hand meanwhile
+                        val readIds = presenter.allChapters.filter { it.read }.mapTo(HashSet()) { it.id }
+                        val stillRead = chapters.filter { it.id in readIds }
+                        if (stillRead.isEmpty()) return
+                        if (preferences.removeAfterMarkedAsRead().get()) {
+                            presenter.deleteChapters(stillRead)
+                        }
+                        val lastChapter = stillRead.maxBy { it.chapter_number }.chapter
+                        updateTrackChapterMarkedAsRead(preferences, lastChapter, manga?.id) {
+                            presenter.fetchTracks()
                         }
                     }
                 },
@@ -1407,14 +1409,6 @@ class MangaDetailsController :
 
     private fun bookmarkChapters(chapters: List<ChapterItem>, bookmarked: Boolean) {
         presenter.bookmarkChapters(chapters, bookmarked)
-    }
-
-    private fun markAsRead(chapters: List<ChapterItem>) {
-        presenter.markChaptersRead(chapters, true)
-    }
-
-    private fun markAsUnread(chapters: List<ChapterItem>) {
-        presenter.markChaptersRead(chapters, false)
     }
 
     private fun openChapter(chapter: Chapter, sharedElement: View? = null) {
@@ -1530,7 +1524,7 @@ class MangaDetailsController :
                 activity!!.materialAlertDialog()
                     .setMessage(MR.strings.mark_all_chapters_as_read)
                     .setPositiveButton(MR.strings.mark_as_read) { _, _ ->
-                        markAsRead(presenter.chapters)
+                        markChapters(presenter.chapters, true)
                     }
                     .setNegativeButton(AR.string.cancel, null)
                     .show()
@@ -1544,7 +1538,7 @@ class MangaDetailsController :
                 activity!!.materialAlertDialog()
                     .setMessage(MR.strings.mark_all_chapters_as_unread)
                     .setPositiveButton(MR.strings.mark_as_unread) { _, _ ->
-                        markAsUnread(presenter.chapters)
+                        markChapters(presenter.chapters, false)
                     }
                     .setNegativeButton(AR.string.cancel, null)
                     .show()

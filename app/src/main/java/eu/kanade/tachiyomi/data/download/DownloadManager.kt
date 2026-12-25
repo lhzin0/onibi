@@ -87,6 +87,12 @@ class DownloadManager(
         return hasStarted
     }
 
+    /** Until then the queue may look empty only because it wasn't read yet */
+    suspend fun awaitQueue() = downloader.awaitRestored()
+
+    /** Stops what is being downloaded without ending the job, which has to start it again */
+    fun holdDownloads() = downloader.pause()
+
     /**
      * Tells the downloader to stop downloads.
      *
@@ -436,11 +442,16 @@ class DownloadManager(
     /**
      * Triggers the execution of the deletion of pending chapters.
      */
-    fun deletePendingChapters() {
+    suspend fun deletePendingChapters() {
         val pendingChapters = pendingDeleter.getPendingChapters()
         for ((manga, chapters) in pendingChapters) {
             val source = sourceManager.get(manga.source) ?: continue
-            deleteChapters(chapters, manga, source)
+            // They may have been bookmarked or marked as unread after being read to the end
+            val chaptersToDelete = chapters.mapNotNull { saved ->
+                val chapter = getChapter.awaitById(saved.id!!) ?: return@mapNotNull saved
+                chapter.takeIf { it.read }
+            }
+            deleteChapters(chaptersToDelete, manga, source)
         }
     }
 

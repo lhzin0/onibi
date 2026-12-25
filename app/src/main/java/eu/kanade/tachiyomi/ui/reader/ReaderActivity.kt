@@ -1305,13 +1305,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         if (isLoading) {
             return
         }
-        isScrollingThroughPagesOrChapters = true
         lifecycleScope.launch {
             val getNextChapter = (viewer is R2LPagerViewer && !binding.readerNav.pageSeekbar.isVertical).xor(
                 rightButton,
             )
             val adjChapter = viewModel.adjacentChapter(getNextChapter)
             if (adjChapter != null) {
+                isScrollingThroughPagesOrChapters = true
                 if (rightButton) {
                     binding.readerNav.rightChapter.isInvisible = true
                     binding.readerNav.rightProgress.isVisible = true
@@ -1354,7 +1354,13 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
     }
 
     private suspend fun loadChapter(chapter: ReaderChapter) {
-        val lastPage = viewModel.loadChapter(chapter) ?: return
+        val lastPage = viewModel.loadChapter(chapter)
+        if (lastPage == null) {
+            isScrollingThroughPagesOrChapters = false
+            val error = (chapter.state as? ReaderChapter.State.Error)?.error
+            toast(getString(MR.strings.failed_to_load_pages_, error?.message.orEmpty()))
+            return
+        }
         scope.launchUI {
             moveToPageIndex(lastPage, false, chapterChange = true)
         }

@@ -1926,18 +1926,14 @@ open class LibraryController(
         mangaIds: List<Long>,
     ) {
         if (category?.id == null) return
-        val oldCatId = manga.category
-        presenter.moveMangaToCategory(manga, category.id, mangaIds)
+        val undoMove = presenter.moveMangaToCategory(manga, category.id, mangaIds)
         snack?.dismiss()
         snack = view?.snack(
             view!!.context!!.getString(MR.strings.moved_to_, category.name),
         ) {
             anchorView = anchorView()
             view.elevation = 15f.dpToPx
-            setAction(MR.strings.undo) {
-                manga.category = category.id!!
-                presenter.moveMangaToCategory(manga, oldCatId, mangaIds)
-            }
+            setAction(MR.strings.undo) { undoMove() }
         }
     }
 

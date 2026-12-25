@@ -121,11 +121,12 @@ class Hikka(private val context: Context, id: Long) : TrackService(id) {
 
     override suspend fun refresh(track: Track): Track {
         val remoteTrack = api.getManga(track)
-        track.copyPersonalFrom(remoteTrack)
         track.total_chapters = remoteTrack.total_chapters
 
-        val readContent = api.getRead(track) ?: throw Exception("Could not find manga")
+        // Not in the list of the user anymore, and the next update adds it again
+        val readContent = api.getRead(track) ?: return track
 
+        track.copyPersonalFrom(remoteTrack)
         track.score = readContent.score.toFloat()
         track.last_chapter_read = readContent.chapters.toFloat()
         // Hikka has no distinct "rereading" status remotely, just "reading" + a rereads counter.

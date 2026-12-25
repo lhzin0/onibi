@@ -525,9 +525,10 @@ class ExtensionManager(
             if (installedExtension != null) {
                 _installedExtensionsFlow.value -= installedExtension
                 preferences.extensionUpdatesCount().set(installedExtensionsFlow.value.count { it.hasUpdate })
-            } else {
-                _untrustedExtensionsFlow.value += extension
             }
+            // Trusting by hand is only for one version, so an update has to be asked about again
+            _untrustedExtensionsFlow.value =
+                untrustedExtensionsFlow.value.filterNot { it.pkgName == extension.pkgName } + extension
         }
 
         override fun onPackageUninstalled(pkgName: String) {

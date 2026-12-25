@@ -4,10 +4,18 @@ import android.app.Application
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.BackoffPolicy
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
 import app.cash.sqldelight.db.SqlDriver
 import eu.kanade.tachiyomi.core.preference.AndroidPreferenceStore
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.data.database.models.create
+import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.network.HttpException
 import eu.kanade.tachiyomi.source.CatalogueSource
@@ -37,6 +45,8 @@ import yokai.core.di.appModule
 import yokai.core.di.createDatabaseDriver
 import yokai.core.di.domainModule
 import yokai.core.di.preferenceModule
+import yokai.data.Database
+import yokai.domain.category.interactor.SetMangaCategories
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
 import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
@@ -51,6 +61,7 @@ import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 import java.util.Collections
 import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicInteger
 import kotlin.time.Duration.Companion.seconds
 
@@ -240,6 +251,70 @@ class LibraryUpdateJobTest {
         assertEquals(3, down.asked.size)
         assertEquals(refused, errors.subscribeAll().first().map { it.mangaId })
         assertEquals(null, LibraryUpdateJob.checkFlow.value)
+    }
+
+    @Test
+    fun stoppingRightAfterItStartsLeavesTheNextOneFree() = runBlocking {
+        val source = FakeSource(101L, "Fine") {}
+        install(listOf(source))
+        addTitles(source, 3)
+
+        repeat(5) {
+            LibraryUpdateJob.startNow(context)
+            // At a different moment of the start each time
+            delay(it * 40L)
+            LibraryUpdateJob.stop(context)
+        }
+        delay(1_000)
+
+        val started = System.currentTimeMillis()
+        assertTrue(LibraryUpdateJob.startNow(context))
+        withTimeout(30_000) { LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done && it.time >= started } }
+        Unit
+    }
+
+    class InterruptedJob(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+        override suspend fun doWork() = Result.retry()
+    }
+
+    @Test
+    fun oneThatWasInterruptedDoesntKeepTheNextOneFromStarting() = runBlocking {
+        val source = FakeSource(101L, "Fine") {}
+        install(listOf(source))
+        addTitles(source, 1)
+        val workManager = WorkManager.getInstance(context)
+        val interrupted = OneTimeWorkRequestBuilder<InterruptedJob>()
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 1, TimeUnit.HOURS)
+            .build()
+        workManager.enqueueUniqueWork("LibraryUpdate-manual", ExistingWorkPolicy.REPLACE, interrupted)
+        withTimeout(10_000) { workManager.getWorkInfoByIdFlow(interrupted.id).first { it?.runAttemptCount == 1 && it.state == WorkInfo.State.ENQUEUED } }
+
+        val started = System.currentTimeMillis()
+        LibraryUpdateJob.startNow(context)
+        withTimeout(20_000) { LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done && it.time >= started } }
+
+        assertEquals(1, source.asked.size)
+    }
+
+    @Test
+    fun aTitleAlsoInACategoryThatIsLeftOutIsntCheckedAndTheOthersAreCheckedOnce() = runBlocking {
+        val source = FakeSource(101L, "Fine") {}
+        install(listOf(source))
+        val (both, twice) = addTitles(source, 2)
+        val database = Injekt.get<Database>()
+        val names = listOf("First", "Second", "Left out")
+        names.forEachIndexed { order, name -> database.categoriesQueries.insert(name, order.toLong(), 0L, "") }
+        val idByName = database.categoriesQueries.findAll().executeAsList().associate { it.name to it._id }
+        val (first, second, leftOut) = names.map { idByName.getValue(it) }
+        Injekt.get<SetMangaCategories>().await(both, listOf(first, leftOut))
+        Injekt.get<SetMangaCategories>().await(twice, listOf(first, second))
+        Injekt.get<PreferencesHelper>().libraryUpdateCategoriesExclude().set(setOf("$leftOut"))
+
+        val started = System.currentTimeMillis()
+        LibraryUpdateJob.startNow(context)
+        withTimeout(30_000) { LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done && it.time >= started } }
+
+        assertEquals(listOf("/Fine/2"), source.asked.toList())
     }
 
     @Test

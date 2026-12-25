@@ -233,6 +233,10 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
 
     fun libraryUpdateLastTimestamp() = preferenceStore.getLong("library_update_last_timestamp", 0L)
 
+    /** Ids of the titles that the automatic update had checked by when the system stopped it */
+    fun libraryUpdateCheckedBeforeStop() =
+        preferenceStore.getStringSet(Preference.appStateKey("library_update_checked_before_stop"), emptySet())
+
     fun libraryUpdateDeviceRestriction() = preferenceStore.getStringSet(
         "library_update_restriction",
         setOf(DEVICE_ONLY_ON_WIFI),

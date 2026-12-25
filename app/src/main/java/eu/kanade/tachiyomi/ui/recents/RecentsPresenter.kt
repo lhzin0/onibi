@@ -597,11 +597,12 @@ class RecentsPresenter(
     /**
      * Deletes the given list of chapter.
      * @param chapter the chapter to delete.
+     * @param force whether it goes even if it's bookmarked and the settings keep those.
      */
-    fun deleteChapter(chapter: Chapter, manga: Manga, update: Boolean = true) {
+    fun deleteChapter(chapter: Chapter, manga: Manga, update: Boolean = true, force: Boolean = true) {
         val source = Injekt.get<SourceManager>().getOrStub(manga.source)
         launchIO {
-            downloadManager.deleteChapters(listOf(chapter), manga, source, true)
+            downloadManager.deleteChapters(listOf(chapter), manga, source, force)
         }
         if (update) {
             val item = recentItems.find {
@@ -609,7 +610,7 @@ class RecentsPresenter(
                     chapter.id in it.mch.extraChapters.map { ch -> ch.id }
             } ?: return
             item.apply {
-                if (chapter.bookmark && !preferences.removeBookmarkedChapters().get()) return@apply
+                if (!force && chapter.bookmark && !preferences.removeBookmarkedChapters().get()) return@apply
                 downloadInfo.find { it.chapterId == chapter.id }?.let {
                     it.status = Download.State.NOT_DOWNLOADED
                     it.download = null

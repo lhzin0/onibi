@@ -163,10 +163,16 @@ class HttpPageLoader(
      * Retries a page. This method is only called from user interaction on the viewer.
      */
     override fun retryPage(page: ReaderPage) {
-        if (page.status is Page.State.Error) {
-            page.status = Page.State.Queue
+        scope.launchIO {
+            if (page.status is Page.State.Ready) {
+                // It was saved but can't be shown, so it has to come from the source again
+                page.imageUrl?.let(chapterCache::removeImageFromCache)
+                page.status = Page.State.Queue
+            } else if (page.status is Page.State.Error) {
+                page.status = Page.State.Queue
+            }
+            queue.offer(PriorityPage(page, 2))
         }
-        queue.offer(PriorityPage(page, 2))
     }
 
     /**

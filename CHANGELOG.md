@@ -29,6 +29,24 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - "Titles with problems" has a button to update only the titles that failed, which shows how it goes and can be canceled. The ones that work leave the list right away
 
 ### Fixes
+- Canceling a library update in its first moments no longer keeps the next ones from starting until the app is closed
+- Updating the library works right away after the app was closed in the middle of an update, which could leave the next ones waiting for minutes
+- Automatic updates limited to Wi-Fi wait for it, instead of giving up until the next day. When the system stops one halfway, it goes on from there, instead of always checking the same first titles
+- A title that is in more than one category is checked once per update, and not at all when one of them is left out of the updates
+- Updating again only the titles that failed no longer says that the whole library couldn't be checked, and the notification of the failures goes away once there are none
+- A chapter that the source replaces with another one keeps the page where it was left
+- Migrating a title to itself no longer takes it out of the library, and chapters read in another scanlation stay read
+- Trackers are asked how far they are before a chapter is sent, so what was read elsewhere is never taken back. What couldn't be sent waits for a connection and is tried again, also when a chapter is marked as read
+- Adding a title to a tracker, removing it and changing its status finish even after leaving the page, and a reading date can be removed
+- Unfinished downloads are no longer deleted along with the last finished chapter of a title
+- Bookmarked chapters keep their downloads when a chapter is marked as read in Recents, and chapters marked as unread meanwhile aren't deleted after closing the reader
+- New downloads start even when older ones failed, and changing from one network to another only pauses them. Trying a failed one again asks the source for new addresses
+- An extension that is updated while it isn't trusted no longer stays with the old version in the list
+- Two pages shown together appear once both are ready, and trying again loads the one that failed. A page that was saved broken is downloaded again
+- A chapter that couldn't be opened from the list of the reader says why, and the page bar keeps working
+- The time spent on a chapter is no longer counted twice or lost when changing to another one, and saving two pages as one image works in a new folder
+- Moving a title to another category can be undone completely: it goes back to all of the categories it was in, and the manual order stays
+- Marking many chapters as read or unread can be undone, with the page where each was left. The downloads and the trackers only change after that
 - Restoring a backup no longer takes titles out of the library, nor brings back an older reading position, set of categories or edited details: what went further stays, and the rest is added up
 - Automatic backups only delete the older ones after the new one is checked, and one that was cut short is thrown away
 - Backups keep the saved searches, the manual order of the library, the update interval of a title and private tracking

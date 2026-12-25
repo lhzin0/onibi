@@ -189,6 +189,8 @@ class ChapterCache(private val context: Context) {
         }
     }
 
+    fun removeImageFromCache(imageUrl: String) = removeFileFromCache(DiskUtil.hashKeyForDisk(imageUrl))
+
     /**
      * Get image file from url.
      *

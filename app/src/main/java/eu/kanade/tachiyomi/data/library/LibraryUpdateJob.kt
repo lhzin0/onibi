@@ -2,6 +2,8 @@ package eu.kanade.tachiyomi.data.library
 
 import android.content.Context
 import android.content.pm.ServiceInfo
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.os.Build
 import androidx.annotation.VisibleForTesting
 import androidx.work.Constraints
@@ -64,6 +66,7 @@ import eu.kanade.tachiyomi.util.system.isConnectedToWifi
 import eu.kanade.tachiyomi.util.system.isOnline
 import eu.kanade.tachiyomi.util.system.localeContext
 import eu.kanade.tachiyomi.util.system.logBackgroundJob
+import eu.kanade.tachiyomi.util.system.notificationManager
 import eu.kanade.tachiyomi.util.system.tryToSetForeground
 import eu.kanade.tachiyomi.util.system.withIOContext
 import kotlinx.coroutines.CoroutineScope
@@ -181,6 +184,17 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     /** Titles that had failed before, which leave the list of the ones with problems as soon as they work */
     private val retriedMangaIds = Collections.synchronizedSet(mutableSetOf<Long>())
 
+    private val isAuto = tags.contains(WORK_NAME_AUTO)
+
+    /** Whether it was started only for titles that had failed, although others may be added later */
+    private val isRetry = inputData.getBoolean(KEY_RETRY, false)
+
+    /** Checked by the automatic update that the system stopped, whether it was this same one or an earlier one */
+    private val checkedBeforeStop: Set<Long> by lazy {
+        if (!isAuto) return@lazy emptySet()
+        preferences.libraryUpdateCheckedBeforeStop().get().mapNotNullTo(HashSet(), String::toLongOrNull)
+    }
+
     private val categoryIds = mutableSetOf<Int>()
 
     private val newUpdates = Collections.synchronizedMap(mutableMapOf<LibraryManga, Array<Chapter>>())
@@ -211,86 +225,96 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val notifier = LibraryUpdateNotifier(context.localeContext)
 
     override suspend fun doWork(): Result {
+        var result: Result? = null
         try {
-            return logBackgroundJob("Library update", "auto=${tags.contains(WORK_NAME_AUTO)}") { performWork() }
+            return logBackgroundJob("Library update", "auto=$isAuto") { performWork() }.also { result = it }
         } finally {
             // A custom time-of-day schedule is a self-rescheduling chain of OneTimeWorkRequests
             // (see setupTask()), not a WorkManager PeriodicWorkRequest - unlike the periodic case,
             // nothing else re-arms the next run. This must fire on every exit path (success,
-            // failure, retry, or an exception) or the chain silently stops.
-            if (tags.contains(WORK_NAME_AUTO) && preferences.libraryUpdateInterval().get() == LIBRARY_UPDATE_INTERVAL_CUSTOM) {
+            // failure, or an exception) or the chain silently stops. The exceptions are when it asked to
+            // be tried again and when the system stopped it, as then WorkManager runs this same one again.
+            val runsAgain = isStopped || result == Result.retry()
+            if (isAuto && !runsAgain && preferences.libraryUpdateInterval().get() == LIBRARY_UPDATE_INTERVAL_CUSTOM) {
                 setupTask(context)
             }
         }
     }
 
     private suspend fun performWork(): Result {
-        if (tags.contains(WORK_NAME_AUTO)) {
-            val preferences = Injekt.get<PreferencesHelper>()
+        if (isAuto) {
             val restrictions = preferences.libraryUpdateDeviceRestriction().get()
             if ((DEVICE_ONLY_ON_WIFI in restrictions) && !context.isConnectedToWifi()) {
-                return Result.failure()
+                return Result.retry()
             }
 
             // Find a running manual worker. If exists, try again later
-            if (instance != null) {
+            if (instance?.get() != null) {
                 return Result.retry()
             }
         }
 
-        tryToSetForeground()
-
+        // Before anything that takes time, as what is added or canceled meanwhile goes through it
         instance = WeakReference(this)
 
-        val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) } ?: Target.CHAPTERS
+        return try {
+            tryToSetForeground()
+            withIOContext {
+                val target = inputData.getString(KEY_TARGET)?.let { Target.valueOf(it) } ?: Target.CHAPTERS
+                val mangaList = getMangaToStartWith(target)
+                Logger.i { "Library update target=$target entries=${mangaList.size}" }
+                launchTarget(target, mangaList)
+            }
+            if (isAuto) preferences.libraryUpdateCheckedBeforeStop().set(emptySet())
+            Result.success()
+        } catch (e: Exception) {
+            if (e is CancellationException) {
+                // Assume success although cancelled
+                withContext(NonCancellable + Dispatchers.IO) {
+                    updateScope.coroutineContext.job.cancelAndJoin()
+                    if (isAuto) rememberChecked()
+                    finishUpdates(true)
+                }
+                Result.success()
+            } else {
+                Logger.e(e) { "Failed to update library" }
+                Result.failure()
+            }
+        } finally {
+            updateScope.cancel()
+            instance = null
+            if (checkMutableFlow.value is LibraryCheck.Running) checkMutableFlow.value = null
+            sendUpdate(null)
+            notifier.cancelProgressNotification()
+        }
+    }
 
+    private suspend fun getMangaToStartWith(target: Target): List<LibraryManga> {
         // If this is a chapter update, set the last update time to now
-        if (target == Target.CHAPTERS) {
+        if (target == Target.CHAPTERS && !isRetry) {
             preferences.libraryUpdateLastTimestamp().set(Date().time)
         }
 
         val savedMangasList = inputData.getLongArray(KEY_MANGAS)?.asList()?.plus(extraManga)
         extraManga = emptyList()
 
-        val mangaList = (
-            if (savedMangasList != null) {
-                val mangas =
-                    getLibraryManga.await()
-                        .filter { it.manga.id in savedMangasList }
-                        .distinctBy { it.manga.id }
-                val categoryId = inputData.getInt(KEY_CATEGORY, -1)
-                if (categoryId > -1) categoryIds.add(categoryId)
-                mangas
-            } else {
-                getMangaToUpdate()
-            }
-            ).sortedBy { it.manga.title }
-        Logger.i { "Library update target=$target entries=${mangaList.size}" }
-
-        return withIOContext {
-            try {
-                launchTarget(target, mangaList)
-                Result.success()
-            } catch (e: Exception) {
-                if (e is CancellationException) {
-                    // Assume success although cancelled
-                    withContext(NonCancellable) {
-                        updateScope.coroutineContext.job.cancelAndJoin()
-                        finishUpdates(true)
-                    }
-                    Result.success()
-                } else {
-                    Logger.e(e) { "Failed to update library" }
-                    Result.failure()
-                }
-            } finally {
-                updateScope.cancel()
-                instance = null
-                if (checkMutableFlow.value is LibraryCheck.Running) checkMutableFlow.value = null
-                sendUpdate(null)
-                notifier.cancelProgressNotification()
-            }
+        val mangaList = if (savedMangasList != null) {
+            val categoryId = inputData.getInt(KEY_CATEGORY, -1)
+            if (categoryId > -1) categoryIds.add(categoryId)
+            getLibraryManga.await()
+                .filter { it.manga.id in savedMangasList }
+                .distinctBy { it.manga.id }
+        } else {
+            // WorkManager starts again the one that the system stopped. Doing it all over might never get to the end.
+            getMangaToUpdate().filterNot { runAttemptCount > 0 && it.manga.id in checkedBeforeStop }
         }
+        return mangaList.sortedBy { it.manga.title }
+    }
+
+    /** The system gives an update only so much time, so the next one starts with what this one didn't get to */
+    private fun rememberChecked() {
+        val checked = checkedBeforeStop + updatedMangaIds.toList() + refusedMangaIds.toList()
+        preferences.libraryUpdateCheckedBeforeStop().set(checked.mapTo(HashSet()) { it.toString() })
     }
 
     private suspend fun launchTarget(target: Target, mangaToAdd: List<LibraryManga>) {
@@ -298,7 +322,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             sendUpdate(STARTING_UPDATE_SOURCE)
         }
         when (target) {
-            Target.CHAPTERS -> addMangaToQueue(null, mangaToAdd, inputData.getBoolean(KEY_RETRY, false))
+            Target.CHAPTERS -> addMangaToQueue(null, mangaToAdd, isRetry)
             Target.DETAILS -> updateDetails(mangaToAdd)
             else -> updateTrackings(mangaToAdd)
         }
@@ -427,7 +451,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private suspend fun finishUpdates(wasStopped: Boolean = false) {
         if (!wasStopped && !isStopped) {
-            checkMutableFlow.value = LibraryCheck.resultOf(
+            val result = LibraryCheck.resultOf(
                 total = mangaToUpdate.size,
                 tried = mangaToUpdate.size - missingSourceUpdates.size,
                 failed = failedUpdates.size,
@@ -435,6 +459,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 isOnline = !isConnectionLost && context.isOnline(),
                 time = Date().time,
             )
+            // The same titles failing again says nothing about the rest of the library
+            val failedAgain = result == LibraryCheck.Failed(isOffline = false) &&
+                mangaToUpdate.all { it.manga.id in retriedMangaIds }
+            checkMutableFlow.value = result.takeUnless { failedAgain }
         }
         // Neither says anything about the titles that were waiting for an answer
         if (wasStopped || isConnectionLost) {
@@ -470,6 +498,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 val errorFile = writeErrorFile(failedUpdates.mapValues { it.value.message }).getUriCompat(context)
                 notifier.showUpdateErrorNotification(failedUpdates.map { it.key.title }, errorFile)
             }
+        } else if (!wasStopped && !isConnectionLost && libraryUpdateErrorRepository.subscribeAll().first().all { it.kind in NOT_NOTIFIED }) {
+            // The one of an earlier update would tell about failures that are gone
+            context.notificationManager.cancel(Notifications.ID_LIBRARY_ERROR)
         }
         mangaShortcutManager.updateShortcuts(context)
         failedUpdates.clear()
@@ -784,13 +815,11 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         val categoriesToExclude =
             preferences.libraryUpdateCategoriesExclude().get().map(String::toInt)
-        val listToExclude = if (categoriesToExclude.isNotEmpty() && categoryId == -1) {
-            libraryManga.filter { it.category in categoriesToExclude }.toSet()
-        } else {
-            emptySet()
-        }
+        if (categoriesToExclude.isEmpty() || categoryId != -1) return listToUpdate
 
-        return listToUpdate.minus(listToExclude)
+        // There's one entry for each category that a title is in
+        val excludedIds = libraryManga.filter { it.category in categoriesToExclude }.mapTo(HashSet()) { it.manga.id }
+        return listToUpdate.filterNot { it.manga.id in excludedIds }
     }
 
     override suspend fun getForegroundInfo(): ForegroundInfo {
@@ -841,7 +870,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private fun addMangaToQueue(categoryId: Int?, manga: List<LibraryManga>, isRetry: Boolean) {
         if (isRetry) retriedMangaIds.addAll(manga.mapNotNull { it.manga.id })
-        val mangas = (if (isRetry) manga else filterMangaToUpdate(manga)).sortedBy { it.manga.title }
+        val mangas = (if (isRetry) manga else filterMangaToUpdate(manga))
+            .sortedWith(compareBy({ it.manga.id in checkedBeforeStop }, { it.manga.title }))
         categoryId?.let(categoryIds::add)
         addManga(mangas)
     }
@@ -864,7 +894,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     private fun addManga(mangaToAdd: List<LibraryManga>) {
         val newSources = synchronized(mangaToUpdateMap) {
-            val distinctManga = mangaToAdd.filter { it !in mangaToUpdate }
+            val knownIds = mangaToUpdate.mapTo(HashSet()) { it.manga.id }
+            val distinctManga = mangaToAdd.filter { knownIds.add(it.manga.id) }
             mangaToUpdate.addAll(distinctManga)
             checkIfMassiveUpdate()
             distinctManga.groupBy { it.manga.source }.filter { (source, list) ->
@@ -905,6 +936,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         internal var restBeforeLastRound = 2.minutes
 
         private val LONGEST_WITHOUT_CONNECTION = 3.minutes
+
+        /** These wait for the user, instead of having failed in the update */
+        private val NOT_NOTIFIED = setOf(LibraryUpdateErrorKind.SOURCE_NOT_INSTALLED, LibraryUpdateErrorKind.NO_MATCH)
 
         private const val SOURCES_AT_ONCE = 8
 
@@ -949,15 +983,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         fun setupTask(context: Context, prefInterval: Int? = null) {
             val preferences = Injekt.get<PreferencesHelper>()
             val interval = prefInterval ?: preferences.libraryUpdateInterval().get()
+            val constraints = constraintsFor(preferences.libraryUpdateDeviceRestriction().get())
             if (interval == LIBRARY_UPDATE_INTERVAL_CUSTOM) {
-                val restrictions = preferences.libraryUpdateDeviceRestriction().get()
-
-                val constraints = Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresCharging(DEVICE_CHARGING in restrictions)
-                    .setRequiresBatteryNotLow(DEVICE_BATTERY_NOT_LOW in restrictions)
-                    .build()
-
                 val delayMillis = millisUntilNextTimeOfDay(preferences.libraryUpdateCustomTimeOfDay().get())
                 val request = OneTimeWorkRequestBuilder<LibraryUpdateJob>()
                     .addTag(TAG)
@@ -975,14 +1002,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                     request,
                 )
             } else if (interval > 0) {
-                val restrictions = preferences.libraryUpdateDeviceRestriction().get()
-
-                val constraints = Constraints.Builder()
-                    .setRequiredNetworkType(NetworkType.CONNECTED)
-                    .setRequiresCharging(DEVICE_CHARGING in restrictions)
-                    .setRequiresBatteryNotLow(DEVICE_BATTERY_NOT_LOW in restrictions)
-                    .build()
-
                 val request = PeriodicWorkRequestBuilder<LibraryUpdateJob>(
                     interval.toLong(),
                     TimeUnit.HOURS,
@@ -1002,6 +1021,24 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             } else {
                 WorkManager.getInstance(context).cancelAllWorkByTag(WORK_NAME_AUTO)
             }
+        }
+
+        private fun constraintsFor(restrictions: Set<String>): Constraints {
+            val builder = Constraints.Builder()
+                .setRequiresCharging(DEVICE_CHARGING in restrictions)
+                .setRequiresBatteryNotLow(DEVICE_BATTERY_NOT_LOW in restrictions)
+            if (DEVICE_ONLY_ON_WIFI !in restrictions) {
+                return builder.setRequiredNetworkType(NetworkType.CONNECTED).build()
+            }
+            // Waits for the Wi-Fi, instead of finding out that there's none and leaving it for the next time.
+            // Before Android 9 any network will do for the system, so the job looks at it too.
+            val wifi = NetworkRequest.Builder()
+                .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+                .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+                // It's asked for by default, and would never come with a VPN on
+                .removeCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
+                .build()
+            return builder.setRequiredNetworkRequest(wifi, NetworkType.CONNECTED).build()
         }
 
         /**
@@ -1082,8 +1119,13 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 .build()
             // The work may take a moment to start
             if (target == Target.CHAPTERS) checkMutableFlow.value = LibraryCheck.Running(0, 0)
-            WorkManager.getInstance(context)
-                .enqueueUniqueWork(WORK_NAME_MANUAL, ExistingWorkPolicy.KEEP, request)
+            val wm = WorkManager.getInstance(context)
+            // One that ended along with the app waits longer and longer to start again. Keeping it would leave the
+            // user waiting too.
+            val isAnotherWaiting = wm.getWorkInfosForUniqueWork(WORK_NAME_MANUAL).get()
+                .any { it.state == WorkInfo.State.ENQUEUED && it.runAttemptCount > 0 }
+            val policy = if (isAnotherWaiting) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+            wm.enqueueUniqueWork(WORK_NAME_MANUAL, policy, request)
 
             return true
         }

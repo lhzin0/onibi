@@ -42,7 +42,9 @@ import eu.kanade.tachiyomi.extension.util.ExtensionLoader
 import eu.kanade.tachiyomi.ui.main.MainActivity
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import rikka.shizuku.ShizukuProvider
 import rikka.sui.Sui
@@ -443,6 +445,8 @@ suspend fun CoroutineWorker.tryToSetForeground() {
         setForeground(getForegroundInfo())
         delay(1000)
     } catch (e: Exception) {
+        // Being canceled isn't being refused, and what comes next must not start then
+        currentCoroutineContext().ensureActive()
         // Also covers android.app.ForegroundServiceStartNotAllowedException (API 31+),
         // which does NOT extend IllegalStateException - the OS can refuse to promote us
         // to a foreground service (e.g. a background-started periodic library update),

@@ -96,6 +96,7 @@ import uy.kohesive.injekt.injectLazy
 import yokai.domain.category.interactor.GetCategories
 import yokai.domain.chapter.interactor.GetChapter
 import yokai.domain.chapter.interactor.UpdateChapter
+import yokai.domain.chapter.models.ChapterUpdate
 import yokai.domain.history.interactor.GetHistory
 import yokai.domain.library.custom.model.CustomMangaInfo
 import yokai.domain.manga.interactor.GetExcludedScanlators
@@ -828,37 +829,38 @@ class MangaDetailsPresenter(
      * @param selectedChapters the list of selected chapters.
      * @param read whether to mark chapters as read or unread.
      */
-    fun markChaptersRead(
-        selectedChapters: List<ChapterItem>,
-        read: Boolean,
-        deleteNow: Boolean = true,
-        lastRead: Int? = null,
-        pagesLeft: Int? = null,
-    ) {
+    fun markChaptersRead(selectedChapters: List<ChapterItem>, read: Boolean) {
+        saveProgress(selectedChapters, isQuick = selectedChapters.size == 1) {
+            it.read = read
+            if (!read) {
+                it.last_page_read = 0
+                it.pages_left = 0
+            }
+        }
+    }
+
+    /** @param progress what each of the [chapters] had, in the same order */
+    fun restoreProgress(chapters: List<ChapterItem>, progress: List<ChapterUpdate>) {
+        val progressById = progress.associateBy { it.id }
+        // The list may have been made again meanwhile, with others in the place of these
+        saveProgress(chapters, isQuick = false) { chapter ->
+            val old = progressById[chapter.id] ?: return@saveProgress
+            old.read?.let { chapter.read = it }
+            old.lastPageRead?.let { chapter.last_page_read = it.toInt() }
+            old.pagesLeft?.let { chapter.pages_left = it.toInt() }
+        }
+    }
+
+    private fun saveProgress(chapters: List<ChapterItem>, isQuick: Boolean, change: (ChapterItem) -> Unit) {
         presenterScope.launchNonCancellableIO {
-            val updates = selectedChapters.map {
-                it.read = read
-                if (!read) {
-                    it.last_page_read = lastRead ?: 0
-                    it.pages_left = pagesLeft ?: 0
-                }
-                it.toProgressUpdate()
-            }
-            updateChapter.awaitAll(updates)
-            if (read && deleteNow && preferences.removeAfterMarkedAsRead().get()) {
-                deleteChapters(selectedChapters, false)
-            }
-            if (selectedChapters.size == 1) {
-                getChapters()
-                withUIContext { view?.updateChaptersQuick(selectedChapters.first().id ?: return@withUIContext) }
-            } else {
-                getChapters()
-                withUIContext { view?.updateChapters() }
-            }
-            if (read && deleteNow) {
-                val latestReadChapter = selectedChapters.maxByOrNull { it.chapter_number.toInt() }?.chapter
-                updateTrackChapterMarkedAsRead(preferences, latestReadChapter, manga.id) {
-                    fetchTracks()
+            chapters.forEach(change)
+            updateChapter.awaitAll(chapters.map { it.toProgressUpdate() })
+            getChapters()
+            withUIContext {
+                if (isQuick) {
+                    view?.updateChaptersQuick(chapters.first().id ?: return@withUIContext)
+                } else {
+                    view?.updateChapters()
                 }
             }
         }
@@ -1388,7 +1390,8 @@ class MangaDetailsPresenter(
         if (item != null) {
             item.manga_id = manga.id!!
 
-            presenterScope.launch {
+            // Goes on after leaving the page, as the other changes do
+            presenterScope.launchNonCancellableIO {
                 val binding = try {
                     service.bind(item)
                 } catch (e: Exception) {
@@ -1408,7 +1411,7 @@ class MangaDetailsPresenter(
     }
 
     fun removeTracker(trackItem: TrackItem, removeFromService: Boolean) {
-        presenterScope.launch {
+        presenterScope.launchNonCancellableIO {
             withContext(Dispatchers.IO) {
                 deleteTrack.awaitForManga(manga.id!!, trackItem.service.id)
                 if (removeFromService && trackItem.service.canRemoveFromService()) {
@@ -1424,7 +1427,7 @@ class MangaDetailsPresenter(
     }
 
     private fun updateRemote(track: Track, service: TrackService, action: suspend () -> Track = { service.update(track) }) {
-        presenterScope.launch {
+        presenterScope.launchNonCancellableIO {
             val binding = try {
                 action()
             } catch (e: Exception) {
