@@ -31,6 +31,8 @@ on:
 jobs:
   analyze:
     name: Analyze (${{ matrix.language }})
+    # GitHub only takes the results of a private repository with a paid plan
+    if: ${{ !github.event.repository.private }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
