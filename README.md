@@ -10,17 +10,18 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache%202.0-3f88ff?style=flat-square&labelColor=0b0e22" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/Android-8.0%2B-3f88ff?style=flat-square&labelColor=0b0e22" alt="Android 8.0 or newer">
   <img src="https://img.shields.io/badge/Kotlin-Views%20%2B%20Compose-3f88ff?style=flat-square&labelColor=0b0e22" alt="Kotlin, with Views and Compose">
-  <img src="https://img.shields.io/badge/status-in%20development-ffb347?style=flat-square&labelColor=0b0e22" alt="Status: in development">
+  <a href="https://github.com/lhzin0/onibi/releases/latest"><img src="https://img.shields.io/github/v/release/lhzin0/onibi?style=flat-square&label=version&labelColor=0b0e22&color=3f88ff" alt="Latest version"></a>
 </p>
 
 **Onibi** (鬼火, the blue ghost fire of Japanese folklore) is a free and open source manga reader for Android. It takes the solid base of [Rokku](https://github.com/rokku-app/rokku), [Yōkai](https://github.com/null2264/yokai), TachiyomiJ2K and Tachiyomi, and gives it a new look: floating glass bars, pages that take the color of each cover, and fewer steps between you and the next chapter.
 
-> [!NOTE]
-> Onibi is getting ready for version 1.0.0. There is no public release yet: for now, [build it from the source](#build-it-yourself).
+> [!TIP]
+> **[Download the latest version](https://github.com/lhzin0/onibi/releases/latest)**. Not sure which file to pick? See [Download](#download).
 
 <p align="center">
   <a href="#see-it-move">See it move</a> ·
   <a href="#what-it-does">What it does</a> ·
+  <a href="#download">Download</a> ·
   <a href="#first-steps">First steps</a> ·
   <a href="#what-changed-from-rokku">What changed</a> ·
   <a href="#performance">Performance</a> ·
@@ -123,6 +124,20 @@ flowchart LR
 <img src=".github/readme-images/colors.webp" alt="The pages of three titles, each with the buttons and the background in the colors of its own cover" width="100%">
 
 The buttons, the background and the links of a title come from its cover. If you prefer one look for everything, turn it off in the appearance settings.
+
+## Download
+
+Onibi needs Android 8.0 or newer. Get the file for your device in the [latest version](https://github.com/lhzin0/onibi/releases/latest):
+
+| File | For |
+|---|---|
+| `onibi-v…apk` | Any device. The largest one: pick it if you are not sure |
+| `onibi-arm64-v8a-v…apk` | Most phones and tablets of the last years |
+| `onibi-armeabi-v7a-v…apk` | Older phones |
+| `onibi-x86_64-v…apk` | Emulators and some Chromebooks |
+| `onibi-x86-v…apk` | Old emulators |
+
+Open the file on your device and allow the installation when Android asks. From then on, Onibi tells you when there is a new version.
 
 ## First steps
 
