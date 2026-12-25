@@ -246,6 +246,7 @@ open class BrowseSourcePresenter(
         // Prepare the pager.
         pagerJob?.cancel()
         pagerJob = presenterScope.launchIO {
+            var isAnyShown = false
             pager.asFlow()
                 .map { (first, second) ->
                     val hideFavorites = preferences.hideInLibraryItems().get()
@@ -273,11 +274,17 @@ open class BrowseSourcePresenter(
                     Logger.e(error) { "Unable to prepare a page" }
                 }
                 .collectLatest { (page, mangas) ->
-                    if (mangas.isEmpty() && page == 1) {
-                        withUIContext { view?.onAddPageError(NoResultsException()) }
-                        return@collectLatest
+                    if (mangas.isEmpty()) {
+                        // All of them are hidden, for being in the library
+                        if (hasNextPage()) return@collectLatest requestNext()
+                        if (!isAnyShown) {
+                            withUIContext { view?.onAddPageError(NoResultsException()) }
+                            return@collectLatest
+                        }
                     }
-                    withUIContext { view?.onAddPage(page, mangas) }
+                    // The first one that is shown takes the place of the first of the source
+                    withUIContext { view?.onAddPage(if (isAnyShown) page else 1, mangas) }
+                    isAnyShown = true
                 }
         }
 

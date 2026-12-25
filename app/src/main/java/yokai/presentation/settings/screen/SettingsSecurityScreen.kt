@@ -116,6 +116,8 @@ object SettingsSecurityScreen : ComposableSettings() {
                         .associateWith { stringResource(it.titleResId) }
                         .toImmutableMap(),
                     onValueChanged = {
+                        // It's only saved after this, and that is where it's read from
+                        preferences.secureScreen().set(it)
                         SecureActivityDelegate.setSecure(context as? Activity)
                         true
                     },

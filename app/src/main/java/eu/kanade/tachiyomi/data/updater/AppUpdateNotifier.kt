@@ -157,10 +157,13 @@ internal class AppUpdateNotifier(private val context: Context) {
      * @param uri path location of apk.
      */
     fun onDownloadFinished(uri: Uri) {
+        // Nothing else takes the progress away when the system didn't let the download run in the foreground
+        cancel()
         with(notificationBuilder) {
             setContentText(context.getString(MR.strings.download_complete))
             setSmallIcon(AR.drawable.stat_sys_download_done)
             setAutoCancel(false)
+            setOngoing(false)
             setOnlyAlertOnce(false)
             setProgress(0, 0, false)
             // Install action
@@ -221,11 +224,13 @@ internal class AppUpdateNotifier(private val context: Context) {
      * @param url web location of apk to download.
      */
     fun onDownloadError(url: String) {
+        cancel()
         with(notificationBuilder) {
             setContentText(context.getString(MR.strings.download_error))
             setSmallIcon(AR.drawable.stat_sys_warning)
             setOnlyAlertOnce(false)
             setAutoCancel(false)
+            setOngoing(false)
             setProgress(0, 0, false)
             color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
             clearActions()
@@ -233,7 +238,7 @@ internal class AppUpdateNotifier(private val context: Context) {
             addAction(
                 R.drawable.ic_refresh_24dp,
                 context.getString(MR.strings.retry),
-                NotificationReceiver.dismissFailThenStartAppUpdatePendingJob(context, url),
+                NotificationReceiver.startAppUpdatePendingJob(context, url, true),
             )
             // Cancel action
             addAction(

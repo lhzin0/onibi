@@ -33,6 +33,7 @@ import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
 import yokai.util.lang.getString
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.time.Duration.Companion.minutes
 import android.R as AR
 
 /**
@@ -129,7 +130,7 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                     }
 
                     PackageInstaller.STATUS_SUCCESS -> {
-                        awaitingConfirmation -= downloadId
+                        stopAwaitingConfirmation(context, downloadId)
                         extensionManager.setInstallationResult(downloadId, true)
                     }
 
@@ -141,7 +142,7 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                     PackageInstaller.STATUS_FAILURE_INVALID,
                     PackageInstaller.STATUS_FAILURE_STORAGE,
                     -> {
-                        awaitingConfirmation -= downloadId
+                        stopAwaitingConfirmation(context, downloadId)
                         extensionManager.setInstallationResult(downloadId, false)
                         if (status != PackageInstaller.STATUS_FAILURE_ABORTED) {
                             if (DeviceUtil.isMiui) {
@@ -153,7 +154,7 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                     }
 
                     else -> {
-                        awaitingConfirmation -= downloadId
+                        stopAwaitingConfirmation(context, downloadId)
                         extensionManager.setInstallationResult(downloadId, false)
                     }
                 }
@@ -167,13 +168,20 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
             extensionManager.setInstallationResult(downloadId, false)
         }
 
+        /** @return whether it was still waiting for the user */
+        private fun stopAwaitingConfirmation(context: Context, downloadId: Long): Boolean {
+            context.notificationManager.cancel(downloadId.toString(), Notifications.ID_EXTENSION_INSTALL_CONFIRM)
+            return awaitingConfirmation.remove(downloadId)
+        }
+
         private fun awaitConfirmationOrFail(context: Context, downloadId: Long) {
             awaitingConfirmation += downloadId
             val appContext = context.applicationContext
             @Suppress("OPT_IN_USAGE")
             GlobalScope.launch(Dispatchers.Main) {
-                delay(20_000)
-                if (awaitingConfirmation.remove(downloadId)) {
+                // Long enough to notice it, and short enough for the ones that wait for a place
+                delay(2.minutes)
+                if (stopAwaitingConfirmation(appContext, downloadId)) {
                     val extensionManager: ExtensionManager by injectLazy()
                     extensionManager.setInstallationResult(downloadId, false)
                     appContext.toast(MR.strings.could_not_install_extension)
@@ -190,7 +198,7 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
             with(
-                context.notificationBuilder(Notifications.CHANNEL_EXT_PROGRESS) {
+                context.notificationBuilder(Notifications.CHANNEL_UPDATES_TO_EXTS) {
                     setContentTitle(context.getString(MR.strings.install))
                     setSmallIcon(AR.drawable.stat_sys_download_done)
                     setAutoCancel(true)
@@ -199,7 +207,8 @@ class ExtensionInstallBroadcast : BroadcastReceiver() {
                     addAction(R.drawable.ic_system_update_24dp, context.getString(MR.strings.install), pendingIntent)
                 },
             ) {
-                context.notificationManager.notify(Notifications.ID_EXTENSION_INSTALL_CONFIRM, build())
+                // One for each of the extensions that are installing at the same time
+                context.notificationManager.notify(downloadId.toString(), Notifications.ID_EXTENSION_INSTALL_CONFIRM, build())
             }
         }
     }

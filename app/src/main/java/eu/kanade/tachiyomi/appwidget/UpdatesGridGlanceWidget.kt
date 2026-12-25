@@ -4,6 +4,8 @@ import android.app.Application
 import android.content.Context
 import android.graphics.Bitmap
 import android.os.Build
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.core.graphics.drawable.toBitmap
 import androidx.glance.GlanceId
 import androidx.glance.GlanceModifier
@@ -40,6 +42,7 @@ import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.system.launchIO
 import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.flow.MutableStateFlow
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import uy.kohesive.injekt.injectLazy
@@ -56,11 +59,11 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
 
     private val coroutineScope = MainScope()
 
-    private var data: List<Pair<Long, Bitmap?>>? = null
-
     override val sizeMode = SizeMode.Exact
     override suspend fun provideGlance(context: Context, id: GlanceId) {
         provideContent {
+            // This keeps running for a while, during which updating the widget doesn't start it over
+            val data by loaded.collectAsState()
             // If app lock enabled, don't do anything
             if (preferences.useBiometrics().get()) {
                 LockedWidget()
@@ -120,7 +123,7 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
                 .calculateRowAndColumnCount()
             val processList = list ?: getUpdates(customAmount = min(50, rowCount * columnCount))
 
-            data = prepareList(processList, rowCount * columnCount)
+            loaded.value = prepareList(processList, rowCount * columnCount)
             ids.forEach { update(app, it) }
         }
     }
@@ -158,6 +161,9 @@ class UpdatesGridGlanceWidget : GlanceAppWidget() {
     }
 
     companion object {
+        // Shared, as each refresh is done by an instance of its own
+        private val loaded = MutableStateFlow<List<Pair<Long, Bitmap?>>?>(null)
+
         val DateLimit: Calendar
             get() = Calendar.getInstance().apply {
                 time = Date()

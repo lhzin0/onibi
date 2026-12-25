@@ -3,10 +3,16 @@ package eu.kanade.tachiyomi.data.notification
 import android.app.PendingIntent
 import android.content.BroadcastReceiver
 import android.content.ClipData
+import android.content.ContentResolver
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
+import android.provider.DocumentsContract
 import androidx.core.content.IntentCompat
+import androidx.core.net.toFile
+import androidx.core.net.toUri
+import co.touchlab.kermit.Logger
+import com.hippo.unifile.UniFile
 import eu.kanade.tachiyomi.data.backup.restore.BackupRestoreJob
 import eu.kanade.tachiyomi.data.database.models.Chapter
 import eu.kanade.tachiyomi.data.download.DownloadJob
@@ -24,6 +30,7 @@ import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.util.chapter.updateTrackChapterMarkedAsRead
 import eu.kanade.tachiyomi.util.storage.DiskUtil
 import eu.kanade.tachiyomi.util.storage.getUriCompat
+import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.launchIO
 import eu.kanade.tachiyomi.util.system.notificationManager
 import uy.kohesive.injekt.Injekt
@@ -34,7 +41,6 @@ import yokai.domain.chapter.interactor.UpdateChapter
 import yokai.domain.manga.interactor.GetManga
 import yokai.presentation.core.Constants
 import yokai.presentation.settings.screen.about.NewUpdateData
-import java.io.File
 import eu.kanade.tachiyomi.BuildConfig.APPLICATION_ID as ID
 
 /**
@@ -66,7 +72,7 @@ class NotificationReceiver : BroadcastReceiver() {
 
             ACTION_DELETE_IMAGE -> deleteImage(
                 context,
-                intent.getStringExtra(EXTRA_FILE_LOCATION)!!,
+                intent.getStringExtra(EXTRA_FILE_LOCATION)!!.toUri(),
                 intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1),
             )
 
@@ -81,6 +87,8 @@ class NotificationReceiver : BroadcastReceiver() {
             ACTION_START_APP_UPDATE -> startAppUpdate(context, intent)
 
             ACTION_CANCEL_RESTORE -> cancelRestoreUpdate(context)
+
+            ACTION_DISABLE_INCOGNITO -> Injekt.get<PreferencesHelper>().incognitoMode().set(false)
 
             ACTION_MARK_AS_READ -> {
                 val notificationId = intent.getIntExtra(EXTRA_NOTIFICATION_ID, -1)
@@ -110,16 +118,25 @@ class NotificationReceiver : BroadcastReceiver() {
     /**
      * Called to delete image
      *
-     * @param path path of file
+     * @param uri uri of the image, either a file or a document of the folder chosen for the app
      * @param notificationId id of notification
      */
-    private fun deleteImage(context: Context, path: String, notificationId: Int) {
+    private fun deleteImage(context: Context, uri: Uri, notificationId: Int) {
         dismissNotification(context, notificationId)
 
-        val file = File(path)
-        file.delete()
-
-        DiskUtil.scanMedia(context, file)
+        launchIO {
+            try {
+                if (uri.scheme == ContentResolver.SCHEME_CONTENT) {
+                    DocumentsContract.deleteDocument(context.contentResolver, uri)
+                } else {
+                    val file = uri.toFile()
+                    file.delete()
+                    DiskUtil.scanMedia(context, file)
+                }
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to delete a saved image" }
+            }
+        }
     }
 
     /**
@@ -162,16 +179,15 @@ class NotificationReceiver : BroadcastReceiver() {
 
         launchIO {
             val manga = getManga.awaitById(mangaId) ?: return@launchIO
-            val chapters = chapterUrls.map {
-                val chapter = getChapter.awaitByUrlAndMangaId(it, mangaId, false) ?: return@launchIO
+            val source = Injekt.get<SourceManager>().get(manga.source)
+            // The source may have replaced some of them since
+            val chapters = chapterUrls.mapNotNull { getChapter.awaitByUrlAndMangaId(it, mangaId, false) }
+            chapters.forEach { chapter ->
                 chapter.read = true
                 updateChapter.await(chapter.toProgressUpdate())
-                if (preferences.removeAfterMarkedAsRead().get()) {
-                    val sourceManager: SourceManager = Injekt.get()
-                    val source = sourceManager.get(manga.source) ?: return@launchIO
+                if (source != null && preferences.removeAfterMarkedAsRead().get()) {
                     downloadManager.deleteChapters(listOf(chapter), manga, source)
                 }
-                return@map chapter
             }
             val newLastChapter = chapters.maxByOrNull { it.chapter_number.toInt() }
             LibraryUpdateJob.updateMutableFlow.tryEmit(manga.id)
@@ -196,6 +212,8 @@ class NotificationReceiver : BroadcastReceiver() {
         val url = intent.getStringExtra(AppDownloadInstallJob.EXTRA_DOWNLOAD_URL) ?: return
         val notifyOnInstall =
             intent.getBooleanExtra(AppDownloadInstallJob.EXTRA_NOTIFY_ON_INSTALL, false)
+        // It may come from there, to try again
+        dismissNotification(context, Notifications.ID_UPDATER_FAILED)
         AppDownloadInstallJob.start(context, url, notifyOnInstall)
     }
 
@@ -217,6 +235,8 @@ class NotificationReceiver : BroadcastReceiver() {
         private const val ACTION_MARK_AS_READ = "$ID.$NAME.MARK_AS_READ"
 
         private const val ACTION_CANCEL_RESTORE = "$ID.$NAME.CANCEL_RESTORE"
+
+        private const val ACTION_DISABLE_INCOGNITO = "$ID.$NAME.DISABLE_INCOGNITO"
 
         private const val EXTRA_FILE_LOCATION = "$ID.$NAME.FILE_LOCATION"
 
@@ -308,7 +328,8 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getBroadcast(
                 context,
-                0,
+                // One for each notification, or all of them would dismiss the last one
+                notificationId,
                 intent,
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -346,13 +367,13 @@ class NotificationReceiver : BroadcastReceiver() {
          * Returns [PendingIntent] that starts a service which cancels the notification and starts a share activity
          *
          * @param context context of application
-         * @param path location path of file
+         * @param file the image
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun shareImagePendingBroadcast(context: Context, path: String, notificationId: Int): PendingIntent {
+        internal fun shareImagePendingBroadcast(context: Context, file: UniFile, notificationId: Int): PendingIntent {
             val shareIntent = Intent(Intent.ACTION_SEND).apply {
-                val uri = File(path).getUriCompat(context)
+                val uri = file.getUriCompat(context)
                 putExtra(Intent.EXTRA_STREAM, uri)
                 flags = Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_CLEAR_TOP
                 clipData = ClipData.newRawUri(null, uri)
@@ -360,7 +381,7 @@ class NotificationReceiver : BroadcastReceiver() {
             }
             return PendingIntent.getActivity(
                 context,
-                0,
+                notificationId,
                 Intent.createChooser(shareIntent, null),
                 PendingIntent.FLAG_CANCEL_CURRENT or PendingIntent.FLAG_IMMUTABLE,
             )
@@ -370,14 +391,14 @@ class NotificationReceiver : BroadcastReceiver() {
          * Returns [PendingIntent] that starts a service which removes an image from disk
          *
          * @param context context of application
-         * @param path location path of file
+         * @param file the image
          * @param notificationId id of notification
          * @return [PendingIntent]
          */
-        internal fun deleteImagePendingBroadcast(context: Context, path: String, notificationId: Int): PendingIntent {
+        internal fun deleteImagePendingBroadcast(context: Context, file: UniFile, notificationId: Int): PendingIntent {
             val intent = Intent(context, NotificationReceiver::class.java).setPackage(context.packageName).apply {
                 action = ACTION_DELETE_IMAGE
-                putExtra(EXTRA_FILE_LOCATION, path)
+                putExtra(EXTRA_FILE_LOCATION, file.uri.toString())
                 putExtra(EXTRA_NOTIFICATION_ID, notificationId)
             }
             return PendingIntent.getBroadcast(
@@ -613,9 +634,17 @@ class NotificationReceiver : BroadcastReceiver() {
             )
         }
 
-        internal fun dismissFailThenStartAppUpdatePendingJob(context: Context, url: String, notifyOnInstall: Boolean = false): PendingIntent {
-            dismissNotification(context, Notifications.ID_UPDATER_FAILED)
-            return startAppUpdatePendingJob(context, url, notifyOnInstall)
+        /** Not a receiver of its own registered by [eu.kanade.tachiyomi.App], as the app may be closed by the time it's tapped */
+        internal fun disableIncognitoPendingBroadcast(context: Context): PendingIntent {
+            val intent = Intent(context, NotificationReceiver::class.java).setPackage(context.packageName).apply {
+                action = ACTION_DISABLE_INCOGNITO
+            }
+            return PendingIntent.getBroadcast(
+                context,
+                0,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
         }
 
         /**

@@ -67,16 +67,18 @@ class AppDownloadInstallJob(private val context: Context, workerParams: WorkerPa
             if (!context.packageManager.canRequestPackageInstalls()) {
                 return Result.failure()
             }
+            if (preferences.appShouldAutoUpdate().get() == NEVER) return Result.success()
             if (preferences.appShouldAutoUpdate().get() == ONLY_ON_UNMETERED &&
                 context.connectivityManager.isActiveNetworkMetered
             ) {
                 return Result.retry()
             }
 
+            val checker = AppUpdateChecker()
             val result = withIOContext {
-                AppUpdateChecker().checkForUpdate(context, true, doExtrasAfterNewUpdate = false)
+                checker.checkForUpdate(context, true, doExtrasAfterNewUpdate = false)
             }
-            if (result is AppUpdateResult.NewUpdate) {
+            if (result is AppUpdateResult.NewUpdate && !checker.isSkipped(result.release.version)) {
                 AppUpdateNotifier(context.localeContext).cancel()
                 AppUpdateNotifier.releasePageUrl = result.release.releaseLink
                 url = result.release.downloadLink

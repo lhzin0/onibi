@@ -18,9 +18,11 @@ object Notifications {
      * Common notification channel and ids used anywhere.
      */
     const val CHANNEL_COMMON = "common_channel"
-    const val ID_UPDATER = 1
-    const val ID_DOWNLOAD_IMAGE = 2
-    const val ID_INSTALL = 3
+
+    // Negative like the others, as each title uses its own id for its new chapters
+    const val ID_UPDATER = -11
+    const val ID_DOWNLOAD_IMAGE = -12
+    const val ID_INSTALL = -13
     const val CHANNEL_INSTALLING = "installing_channel"
     const val CHANNEL_UPDATED = "updated_channel"
     const val ID_INSTALLED = -6
@@ -75,7 +77,7 @@ object Notifications {
     const val ID_RESTORE_PROGRESS = -501
     const val ID_RESTORE_COMPLETE = -502
     const val CHANNEL_BACKUP_RESTORE_COMPLETE = "backup_restore_complete_channel"
-    const val ID_BACKUP_PROGRESS = -502
+    const val ID_BACKUP_PROGRESS = -504
     const val ID_BACKUP_COMPLETE = -503
 
     /**

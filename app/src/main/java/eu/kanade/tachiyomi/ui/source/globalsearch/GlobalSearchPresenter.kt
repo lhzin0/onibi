@@ -20,6 +20,7 @@ import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.withUIContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.launchIn
 import kotlinx.coroutines.flow.onEach
@@ -115,6 +116,8 @@ open class GlobalSearchPresenter(
     fun refreshSourceFilter() {
         if (!sourceFilterEnabled) return
         sources = getSourcesToQuery()
+        // A pasted link is still being opened, and goes on to search if that fails
+        if (urlSearchJob?.isActive == true) return
         search(query, force = true)
     }
 
@@ -205,6 +208,8 @@ open class GlobalSearchPresenter(
 
         // Update query
         this.query = query
+        urlSearchJob?.cancel()
+        fetchSourcesJob?.cancel()
 
         // Create image fetch subscription
         initializeFetchImageSubscription()
@@ -215,8 +220,9 @@ open class GlobalSearchPresenter(
         presenterScope.launchUI { view?.setItems(items) }
         val pinnedSourceIds = preferences.pinnedCatalogues().get()
 
-        fetchSourcesJob?.cancel()
         fetchSourcesJob = presenterScope.launch {
+            // The search before this one may have been halfway through adding a source
+            itemsMutex.withLock { items = initialItems }
             sources.forEach { source ->
                 launch mainLaunch@{
                     semaphore.withPermit {
@@ -228,6 +234,8 @@ open class GlobalSearchPresenter(
                         } catch (e: OutOfMemoryError) {
                             throw e
                         } catch (error: Throwable) {
+                            // Only this search being over is no answer, as a source may cancel its own request
+                            ensureActive()
                             MangasPage(emptyList(), false)
                         }
                             .mangas.take(10)
@@ -255,6 +263,7 @@ open class GlobalSearchPresenter(
                             },
                         )
                         itemsMutex.withLock {
+                            ensureActive()
                             if (mangas.isNotEmpty() && !loadTime.containsKey(source.id)) {
                                 loadTime[source.id] = Date().time
                             }
@@ -326,14 +335,16 @@ open class GlobalSearchPresenter(
      * reliably derived by stripping the source's base URL off the pasted URL, since many sources
      * only store an id or slug there, so the app never constructs it itself.
      *
+     * @param isRetry whether to look for a [query] that failed before once more.
      * @return true if [query] matched an installed source and is being resolved.
      */
-    fun trySearchMangaByUrl(query: String): Boolean {
+    fun trySearchMangaByUrl(query: String, isRetry: Boolean = false): Boolean {
         // This exact query was already matched and is being (or was already) resolved -- e.g. the
         // presenter's initial resolution in onCreate() and the controller's onViewCreated()
         // fallback both call this for the same initial query. Report it as handled again without
         // starting a second, redundant resolution that could re-navigate and undo the first one.
-        if (query.isNotEmpty() && query == urlSearchQuery) return true
+        val isResolving = urlSearchJob?.isActive == true
+        if (query.isNotEmpty() && query == urlSearchQuery && (isResolving || !isRetry)) return true
 
         val resolvableSource = getResolvableMangaSource(query)
         val urlMatchingSource = if (resolvableSource == null) getUrlMatchingSource(query) else null
@@ -342,6 +353,7 @@ open class GlobalSearchPresenter(
         this.query = query
         urlSearchQuery = query
         view?.showUrlSearchLoading()
+        urlSearchJob?.cancel()
         urlSearchJob = presenterScope.launch {
             try {
                 val (source, sManga) = if (resolvableSource != null) {
@@ -367,6 +379,7 @@ open class GlobalSearchPresenter(
             } catch (e: OutOfMemoryError) {
                 throw e
             } catch (e: Throwable) {
+                ensureActive()
                 withUIContext { view?.onUrlSearchFailed(query) }
             }
         }

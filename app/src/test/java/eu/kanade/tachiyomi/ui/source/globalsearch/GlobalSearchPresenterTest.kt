@@ -7,9 +7,11 @@ import eu.kanade.tachiyomi.source.model.FilterList
 import eu.kanade.tachiyomi.source.model.MangasPage
 import eu.kanade.tachiyomi.ui.migration.SearchPresenter
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.StandardTestDispatcher
@@ -206,5 +208,38 @@ class GlobalSearchPresenterTest {
                 "GlobalSearchPresenter's Mutex-guarded implementation",
         )
         assertEquals(GlobalSearchPresenter::class.java, SearchPresenter::class.java.superclass)
+    }
+
+    @Test
+    fun `a new search still looks in the sources that the last one was waiting for`() = runBlocking {
+        val source = fakeSource(1L, delayMs = 0)
+        coEvery { source.getSearchManga(any(), "first", any()) } coAnswers { awaitCancellation() }
+        val presenter = buildPresenter(listOf(source))
+
+        try {
+            presenter.search("first")
+            coVerify(timeout = 5_000) { source.getSearchManga(any(), "first", any()) }
+
+            presenter.search("second")
+            awaitAllResults(presenter, 1)
+
+            coVerify(timeout = 5_000) { source.getSearchManga(any(), "second", any()) }
+        } finally {
+            presenter.onDestroy()
+        }
+    }
+
+    @Test
+    fun `a source that gives up by itself has no results instead of loading forever`() = runBlocking {
+        val source = fakeSource(1L, delayMs = 0)
+        coEvery { source.getSearchManga(any(), any(), any()) } coAnswers { withTimeout(10) { awaitCancellation() } }
+        val presenter = buildPresenter(listOf(source))
+
+        try {
+            presenter.search("manga")
+            awaitAllResults(presenter, 1)
+        } finally {
+            presenter.onDestroy()
+        }
     }
 }

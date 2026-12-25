@@ -78,7 +78,6 @@ import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.channels.BufferOverflow
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
@@ -271,7 +270,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             if (e is CancellationException) {
                 // Assume success although cancelled
                 withContext(NonCancellable + Dispatchers.IO) {
-                    updateScope.coroutineContext.job.cancelAndJoin()
+                    updateScope.cancel()
+                    // A source may only notice it once its request ends, and the system doesn't wait for that
+                    withTimeoutOrNull(3.seconds) { updateScope.coroutineContext.job.join() }
                     if (isAuto) rememberChecked()
                     finishUpdates(true)
                 }
@@ -344,7 +345,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             jobs.toList().joinAll()
             val isDone = finishing.withLock {
                 val hasResults = target == Target.CHAPTERS || synchronized(mangaToUpdateMap) { mangaToUpdate.isNotEmpty() }
-                if (jobs.none() && hasResults) finishUpdates()
+                // What is being told and saved by now would be lost for good if it stopped halfway
+                if (jobs.none() && hasResults) withContext(NonCancellable) { finishUpdates() }
                 jobs.none()
             }
         } while (!isDone)
@@ -466,10 +468,15 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         }
         // Neither says anything about the titles that were waiting for an answer
         if (wasStopped || isConnectionLost) {
-            failedUpdates.entries.removeAll { (manga, failure) ->
-                failure.kind == LibraryUpdateErrorKind.SOURCE_UNREACHABLE && manga.id !in refusedMangaIds
+            synchronized(failedUpdates) {
+                failedUpdates.entries.removeAll { (manga, failure) ->
+                    failure.kind == LibraryUpdateErrorKind.SOURCE_UNREACHABLE && manga.id !in refusedMangaIds
+                }
             }
         }
+        // Copies, as a source that didn't stop in time may still answer
+        val newUpdates = synchronized(newUpdates) { newUpdates.toMap().also { newUpdates.clear() } }
+        val failedUpdates = synchronized(failedUpdates) { failedUpdates.toMap().also { failedUpdates.clear() } }
         if (newUpdates.isNotEmpty()) {
             notifier.showResultNotification(newUpdates)
             // Manga details (when refreshCoversToo is on) are now fetched inline in
@@ -480,7 +487,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 runExtensionUpdatesAfter = false
             }
         }
-        newUpdates.clear()
         if (skippedUpdates.isNotEmpty() &&
             Notifications.isNotificationChannelEnabled(context, Notifications.CHANNEL_LIBRARY_SKIPPED)
         ) {
@@ -503,7 +509,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             context.notificationManager.cancel(Notifications.ID_LIBRARY_ERROR)
         }
         mangaShortcutManager.updateShortcuts(context)
-        failedUpdates.clear()
         missingSourceUpdates.clear()
         updatedMangaIds.clear()
         notifier.cancelProgressNotification()
@@ -980,7 +985,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             runExtensionUpdatesAfter = true
         }
 
-        fun setupTask(context: Context, prefInterval: Int? = null) {
+        /** @param keepCountdown leaves the next update for when it already was, instead of a whole interval from now */
+        fun setupTask(context: Context, prefInterval: Int? = null, keepCountdown: Boolean = false) {
             val preferences = Injekt.get<PreferencesHelper>()
             val interval = prefInterval ?: preferences.libraryUpdateInterval().get()
             val constraints = constraintsFor(preferences.libraryUpdateDeviceRestriction().get())
@@ -1015,7 +1021,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
                 WorkManager.getInstance(context).enqueueUniquePeriodicWork(
                     WORK_NAME_AUTO,
-                    ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
+                    if (keepCountdown) ExistingPeriodicWorkPolicy.UPDATE else ExistingPeriodicWorkPolicy.CANCEL_AND_REENQUEUE,
                     request,
                 )
             } else {

@@ -1062,6 +1062,7 @@ open class LibraryController(
     private fun updateLibrary(category: Category? = null) {
         val view = view ?: return
         LibraryUpdateJob.startNow(view.context, category)
+        (activity as? MainActivity)?.showNotificationPermissionPrompt()
         if (category != null) {
             category.id?.let { pendingManualCategoryUpdates.add(it) }
         } else {
@@ -1260,9 +1261,7 @@ open class LibraryController(
             destroyActionModeIfNeeded()
         }
         if (mangaMap.isNotEmpty()) {
-            if (!binding.progress.isVisible) {
-                (activity as? MainActivity)?.showNotificationPermissionPrompt()
-            }
+            (activity as? MainActivity)?.showNotificationPermissionPrompt()
             binding.emptyView.hide()
         } else {
             binding.emptyView.show(

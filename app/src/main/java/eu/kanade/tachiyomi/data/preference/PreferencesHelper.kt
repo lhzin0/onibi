@@ -67,7 +67,11 @@ class PreferencesHelper(val context: Context, val preferenceStore: PreferenceSto
     fun startingTab() = preferenceStore.getInt(Keys.startingTab, 0)
     fun backReturnsToStart() = preferenceStore.getBoolean(Keys.backToStart, true)
 
-    fun hasShownNotifPermission() = preferenceStore.getBoolean("has_shown_notification_permission", false)
+    fun hasShownNotifPermission() = preferenceStore.getBoolean(
+        // Out of the backups, as each installation has to ask for its own permission
+        Preference.appStateKey("has_shown_notification_permission"),
+        false,
+    )
 
     fun nightMode() = preferenceStore.getInt(Keys.nightMode, AppCompatDelegate.MODE_NIGHT_FOLLOW_SYSTEM)
 

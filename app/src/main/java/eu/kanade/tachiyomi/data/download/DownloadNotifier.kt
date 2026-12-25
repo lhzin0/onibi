@@ -202,6 +202,8 @@ internal class DownloadNotifier(private val context: Context) {
      */
     @Synchronized
     fun onDownloadPaused() {
+        // Nothing else takes it away when the system didn't let the downloads run in the foreground
+        this.context.notificationManager.cancel(Notifications.ID_DOWNLOAD_CHAPTER)
         val context = context.localeContext
         with(notification) {
             setContentTitle(context.getString(MR.strings.paused))
@@ -244,6 +246,7 @@ internal class DownloadNotifier(private val context: Context) {
      */
     @Synchronized
     fun onWarning(reason: String) {
+        dismiss()
         val context = context.localeContext
         with(notification) {
             setContentTitle(context.getString(MR.strings.downloads))
@@ -257,11 +260,11 @@ internal class DownloadNotifier(private val context: Context) {
             clearActions()
             setContentIntent(NotificationHandler.openDownloadManagerPendingActivity(context))
             setProgress(0, 0, false)
-            setGroup(Notifications.GROUP_DOWNLOADS)
+            setGroup(null)
 
-            show(Notifications.ID_DOWNLOAD_CHAPTER_ERROR)
+            // They are paused by it, so it leaves as they start again
+            show(Notifications.ID_DOWNLOAD_PAUSED)
         }
-        showGroupSummary()
 
         // Reset download information
         isDownloading = false
@@ -359,6 +362,8 @@ internal class DownloadNotifier(private val context: Context) {
             }
             color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
             setProgress(0, 0, false)
+            // The ones in the group leave along with it as the downloads end
+            setGroup(null)
 
             show(Notifications.ID_DOWNLOAD_CHAPTER_ERROR)
         }

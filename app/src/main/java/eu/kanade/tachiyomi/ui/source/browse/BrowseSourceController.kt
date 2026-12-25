@@ -498,6 +498,7 @@ open class BrowseSourceController(bundle: Bundle) :
         }
 
         val oldFilters = presenter.sourceFilters.map { it.snapshotFilterState() }
+        val oldQuery = presenter.query
 
         filterSheet = SourceFilterSheet(
             activity = activity!!,
@@ -506,7 +507,7 @@ open class BrowseSourceController(bundle: Bundle) :
                 val matches = presenter.sourceFilters.indices.all { i ->
                     presenter.sourceFilters[i].filterStateMatches(oldFilters.getOrNull(i))
                 }
-                if (!matches) {
+                if (!matches || presenter.query != oldQuery) {
                     applyFilters()
                 }
             },
@@ -546,8 +547,10 @@ open class BrowseSourceController(bundle: Bundle) :
 
                     withUIContext {
                         presenter.sourceFilters = search.filters
+                        presenter.query = search.query
+                        showQueryInToolbar()
                         filterSheet?.setFilters(presenter.filterItems)
-                        // This will call onSaveClicked()
+                        // This will call onSearchClicked()
                         filterSheet?.dismiss()
                     }
                 }
@@ -799,7 +802,8 @@ open class BrowseSourceController(bundle: Bundle) :
             } else {
                 showProgressBar()
             }
-            presenter.requestNext()
+            // Every page may have been hidden, for being in the library
+            if (adapter.isEmpty && !presenter.hasNextPage()) presenter.restartPager() else presenter.requestNext()
         }
 
         if (adapter.isEmpty) {
@@ -914,6 +918,19 @@ open class BrowseSourceController(bundle: Bundle) :
                 (adapter.getItem(it) as? BrowseSourceItem)?.manga
             }
             presenter.initializeMangas(mangas)
+        }
+    }
+
+    private fun showQueryInToolbar() {
+        val searchItem = activityBinding?.searchToolbar?.searchItem
+        val searchView = activityBinding?.searchToolbar?.searchView
+        if (presenter.query.isBlank()) {
+            isResettingPager = searchItem?.isActionViewExpanded == true
+            searchItem?.collapseActionView()
+        } else {
+            searchItem?.expandActionView()
+            searchView?.setQuery(presenter.query, false)
+            searchView?.clearFocus()
         }
     }
 

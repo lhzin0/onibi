@@ -29,6 +29,24 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - "Titles with problems" has a button to update only the titles that failed, which shows how it goes and can be canceled. The ones that work leave the list right away
 
 ### Fixes
+- Restoring a backup no longer keeps the app from asking for the permission to show notifications, which left a new installation without any of them. It's asked again where it's missing, also when a library update starts, and General tells when they are off
+- The notification of the new chapters shows up before the library update ends, instead of after loading every cover, when the system may have already stopped the app
+- A library update that finds chapters for many titles no longer uses up the notifications that the system allows, which hid the ones that came after
+- An update that the system stops tells what it found right away, instead of waiting for the sources that hang
+- A new version of the app no longer puts the next automatic library update off
+- The notification of a download that failed stays after the queue ends, and the one of the progress leaves when the downloads are paused
+- Saving an image from the reader shows its notification again, with the buttons to share and delete it
+- The notification of a restore isn't erased by the next backup
+- Tapping the notification of the incognito mode turns it off even with the app closed
+- Updating several extensions shows one confirmation for each, for two minutes
+- "Skip this version" also stops the automatic download of that version, and the notifications of an app update no longer stay behind or close one another
+- Marking as read from a notification goes on when one of the chapters no longer exists
+- A new global search looks again in the sources that the last one was still waiting for, and opening a pasted link no longer takes the place of a newer search
+- Saved searches bring back their text, and not only their filters
+- A source where the whole first page is in the library goes on to the next one, when those titles are hidden, instead of showing no results
+- The secure screen changes as soon as it's chosen
+- The widget of the updates no longer gets stuck loading
+- Choosing Shizuku without having it installed is refused, as it should be
 - Canceling a library update in its first moments no longer keeps the next ones from starting until the app is closed
 - Updating the library works right away after the app was closed in the middle of an update, which could leave the next ones waiting for minutes
 - Automatic updates limited to Wi-Fi wait for it, instead of giving up until the next day. When the system stops one halfway, it goes on from there, instead of always checking the same first titles

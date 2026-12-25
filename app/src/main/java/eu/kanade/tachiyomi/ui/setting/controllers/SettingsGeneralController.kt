@@ -1,11 +1,14 @@
 package eu.kanade.tachiyomi.ui.setting.controllers
 
+import android.app.Activity
 import android.content.Intent
 import android.content.res.XmlResourceParser
 import android.os.Build
 import android.provider.Settings
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.core.app.NotificationManagerCompat
 import androidx.core.os.LocaleListCompat
+import androidx.preference.Preference
 import androidx.preference.PreferenceScreen
 import eu.kanade.tachiyomi.BuildConfig
 import eu.kanade.tachiyomi.R
@@ -37,6 +40,8 @@ import eu.kanade.tachiyomi.ui.setting.titleMRes as titleRes
 class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterface {
 
     private val isUpdaterEnabled = BuildConfig.INCLUDE_UPDATER
+
+    private var notificationsPref: Preference? = null
 
     override fun setupPreferenceScreen(screen: PreferenceScreen) = screen.apply {
         titleRes = MR.strings.general
@@ -196,6 +201,8 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
                 rowIcon = R.drawable.ic_notifications_outline_24dp
                 key = "pref_manage_notifications"
                 titleRes = MR.strings.pref_manage_notifications
+                notificationsPref = this
+                updateNotificationsSummary()
                 onClick {
                     val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
                         putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
@@ -247,4 +254,16 @@ class SettingsGeneralController : SettingsLegacyController(), SmallToolbarInterf
         val localizedDisplayName: String,
         val displayName: String?,
     )
+
+    override fun onActivityResumed(activity: Activity) {
+        super.onActivityResumed(activity)
+        updateNotificationsSummary()
+    }
+
+    /** The system drops the notifications of an app without the permission, and nothing else would tell */
+    private fun updateNotificationsSummary() {
+        val preference = notificationsPref ?: return
+        val areOn = NotificationManagerCompat.from(preference.context).areNotificationsEnabled()
+        preference.summary = if (areOn) null else preference.context.getString(MR.strings.notifications_are_off)
+    }
 }

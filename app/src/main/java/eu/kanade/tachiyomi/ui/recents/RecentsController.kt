@@ -587,7 +587,7 @@ class RecentsController(bundle: Bundle? = null) :
             "showLists itemCount=${recents.size} viewIsNull=${view == null} hasNewItems=$hasNewItems"
         }
         if (view == null) return
-        if (!binding.progress.isVisible && recents.isNotEmpty()) {
+        if (recents.isNotEmpty()) {
             (activity as? MainActivity)?.showNotificationPermissionPrompt()
         }
         binding.progress.isVisible = false

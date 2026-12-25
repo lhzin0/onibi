@@ -971,6 +971,7 @@
     <string name="download_ahead_online">Também ao ler online</string>
     <string name="download_ahead_online_summary">Baixa os próximos capítulos mesmo que o atual não esteja baixado. Funciona somente em itens da biblioteca</string>
     <string name="pref_manage_notifications">Gerenciar notificações</string>
+    <string name="notifications_are_off">Estão desativadas. Toque para ativar e ficar sabendo dos capítulos novos</string>
     <string name="battery_not_low">Bateria não fraca</string>
     <string name="learn_why">Saiba porque</string>
     <string name="secure_screen_summary">Esconde o app na troca de apps e bloqueia capturas de tela</string>

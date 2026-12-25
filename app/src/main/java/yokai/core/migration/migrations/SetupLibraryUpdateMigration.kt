@@ -10,7 +10,8 @@ class SetupLibraryUpdateMigration : Migration {
 
     override suspend fun invoke(migrationContext: MigrationContext): Boolean {
         val context = migrationContext.get<Application>() ?: return false
-        LibraryUpdateJob.setupTask(context)
+        // Every version of the app goes through here, and none of them should put the next update off
+        LibraryUpdateJob.setupTask(context, keepCountdown = true)
         return true
     }
 }

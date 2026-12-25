@@ -51,7 +51,7 @@ class AppUpdateChecker(
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S &&
                     preferences.appShouldAutoUpdate().get() != AppDownloadInstallJob.NEVER
                 ) {
-                    AppDownloadInstallJob.start(context, null, false, waitUntilIdle = true)
+                    AppDownloadInstallJob.start(context, null, notifyOnInstall = true, waitUntilIdle = true)
                 }
                 AppUpdateNotifier(context.localeContext).promptUpdate(result.release)
             }
@@ -107,7 +107,6 @@ class AppUpdateChecker(
         }
     }
 
-    @VisibleForTesting
     fun isSkipped(version: String): Boolean = preferences.skippedAppUpdate().get() == version
 
     @VisibleForTesting

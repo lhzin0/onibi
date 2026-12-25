@@ -243,11 +243,12 @@ open class GlobalSearchController(
             val query = it ?: ""
             // If the query is a manga URL from an already-installed source, open it directly
             // instead of running a full search across every enabled source.
-            if (!presenter.trySearchMangaByUrl(query)) {
+            if (!presenter.trySearchMangaByUrl(query, isRetry = true)) {
                 // Otherwise, try to hand the URL off to the extension's own deep link
                 applicationContext?.extensionIntentForText(query)?.let { intent ->
                     safeStartActivity(intent)
                 }
+                binding.progress.isVisible = false
                 presenter.search(query)
             }
             setTitle() // Update toolbar title

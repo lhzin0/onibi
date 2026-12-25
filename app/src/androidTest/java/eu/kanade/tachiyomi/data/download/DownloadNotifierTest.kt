@@ -55,7 +55,19 @@ class DownloadNotifierTest {
         notifier.onError("Something went wrong")
         notifier.onWarning("Low disk space")
 
-        assertClean(activeNotification(Notifications.ID_DOWNLOAD_CHAPTER_ERROR), "Warning")
+        assertClean(activeNotification(Notifications.ID_DOWNLOAD_PAUSED), "Warning")
+    }
+
+    @Test
+    fun anErrorStaysAfterTheDownloadsEnd() {
+        val notifier = DownloadNotifier(context)
+
+        notifier.onError("Something went wrong")
+        notifier.dismiss()
+        Thread.sleep(500)
+
+        val error = requireNotNull(activeNotification(Notifications.ID_DOWNLOAD_CHAPTER_ERROR))
+        assertNull("The error would leave along with the group", error.group)
     }
 
     @Test

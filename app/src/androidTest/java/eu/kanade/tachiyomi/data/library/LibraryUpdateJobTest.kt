@@ -1,6 +1,8 @@
 package eu.kanade.tachiyomi.data.library
 
+import android.Manifest
 import android.app.Application
+import android.app.NotificationManager
 import android.content.Context
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
@@ -15,6 +17,7 @@ import app.cash.sqldelight.db.SqlDriver
 import eu.kanade.tachiyomi.core.preference.AndroidPreferenceStore
 import eu.kanade.tachiyomi.core.preference.PreferenceStore
 import eu.kanade.tachiyomi.data.database.models.create
+import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.network.HttpException
@@ -202,6 +205,28 @@ class LibraryUpdateJobTest {
         assertEquals(9, blocked.asked.size)
         // Also the ones that weren't asked for tell why
         errors.filter { it.mangaId in blockedTitles }.forEach { assertTrue(it.message, "403" in it.message!!) }
+    }
+
+    @Test
+    fun whatWasFoundIsAlreadyShownWhenItEndsAndLeavesRoomForOtherNotifications() = runBlocking {
+        InstrumentationRegistry.getInstrumentation().uiAutomation
+            .grantRuntimePermission(context.packageName, Manifest.permission.POST_NOTIFICATIONS)
+        val notificationManager = context.getSystemService(NotificationManager::class.java)
+        notificationManager.cancelAll()
+        val source = FakeSource(101L, "Fine") {}
+        install(listOf(source))
+        addTitles(source, 40)
+
+        assertTrue(LibraryUpdateJob.startNow(context))
+        withTimeout(60_000) {
+            LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done }
+            while (LibraryUpdateJob.isRunning(context)) delay(50)
+        }
+
+        val shown = notificationManager.activeNotifications.filter { it.notification.group == Notifications.GROUP_NEW_CHAPTERS }
+        assertTrue(shown.any { it.id == Notifications.ID_NEW_CHAPTERS })
+        assertEquals(LibraryUpdateNotifier.MAX_TITLES + 1, shown.size)
+        notificationManager.cancelAll()
     }
 
     @Test

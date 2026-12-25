@@ -6,14 +6,16 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.drawable.BitmapDrawable
 import android.net.Uri
 import android.os.SystemClock
+import androidx.annotation.VisibleForTesting
 import androidx.core.app.ActivityCompat
 import androidx.core.app.NotificationCompat
-import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import co.touchlab.kermit.Logger
 import coil3.asDrawable
 import coil3.imageLoader
 import coil3.request.CachePolicy
@@ -33,12 +35,12 @@ import eu.kanade.tachiyomi.ui.main.MainActivity
 import eu.kanade.tachiyomi.ui.security.CategoryLock
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
 import eu.kanade.tachiyomi.util.lang.chop
+import eu.kanade.tachiyomi.util.system.e
 import eu.kanade.tachiyomi.util.system.notification
 import eu.kanade.tachiyomi.util.system.notificationBuilder
 import eu.kanade.tachiyomi.util.system.notificationManager
-import kotlinx.coroutines.DelicateCoroutinesApi
-import kotlinx.coroutines.GlobalScope
-import kotlinx.coroutines.launch
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.withTimeoutOrNull
 import uy.kohesive.injekt.injectLazy
 import yokai.domain.manga.models.cover
 import yokai.i18n.MR
@@ -189,154 +191,123 @@ class LibraryUpdateNotifier(private val context: Context) {
     }
 
     /**
-     * Shows the notification containing the result of the update done by the service.
+     * Shows what an update found: all of the titles in one notification, and then one for each of them.
+     * The update has to wait for it, as the system may stop the app as soon as it's over.
      *
-     * @param updates a list of manga with new updates.
+     * @param updates the titles with new chapters.
      */
-    @OptIn(DelicateCoroutinesApi::class)
-    fun showResultNotification(newUpdates: Map<LibraryManga, Array<Chapter>>) {
-        // create a copy of the list since it will be cleared by the time it is used
-        val updates = newUpdates.toMap()
-        GlobalScope.launch {
-            val notifications = ArrayList<Pair<Notification, Int>>()
-            val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
-            val hideTitles = preferences.hideNotificationContent().get() || updates.keys.any { it.manga.id in hiddenTitles }
-            if (!preferences.hideNotificationContent().get()) {
-                updates.filterKeys { it.manga.id !in hiddenTitles }.forEach {
-                    val manga = it.key
-                    val chapters = it.value
-                    val chapterNames = chapters.map { chapter ->
-                        chapter.preferredChapterName(context, manga.manga, preferences)
-                    }
-                    notifications.add(
-                        Pair(
-                            context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                                setSmallIcon(R.drawable.ic_onibi)
-                                try {
-                                    val request = ImageRequest.Builder(context).data(manga.manga.cover())
-                                        .networkCachePolicy(CachePolicy.DISABLED)
-                                        .diskCachePolicy(CachePolicy.ENABLED)
-                                        .transformations(CircleCropTransformation())
-                                        .size(width = ICON_SIZE, height = ICON_SIZE).build()
+    suspend fun showResultNotification(updates: Map<LibraryManga, Array<Chapter>>) {
+        if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
+            != PackageManager.PERMISSION_GRANTED
+        ) {
+            return
+        }
+        val hideContent = preferences.hideNotificationContent().get()
+        val hiddenTitles = CategoryLock.hiddenTitles(isOutsideApp = true)
+        val hideTitles = hideContent || updates.keys.any { it.manga.id in hiddenTitles }
+        context.notificationManager.notify(Notifications.ID_NEW_CHAPTERS, newChaptersSummary(updates.keys, hideTitles))
+        if (hideContent) return
 
-                                    context.imageLoader
-                                        .execute(request).image?.asDrawable(context.resources)?.let { drawable ->
-                                            setLargeIcon((drawable as? BitmapDrawable)?.bitmap)
-                                        }
-                                } catch (_: Exception) {
-                                }
-                                setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
-                                setContentTitle(manga.manga.title)
-                                color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
-                                val chaptersNames = if (chapterNames.size > MAX_CHAPTERS) {
-                                    "${chapterNames.take(MAX_CHAPTERS - 1).joinToString(", ")}, " +
-                                        context.getString(
-                                            MR.plurals.notification_and_n_more,
-                                            (chapterNames.size - (MAX_CHAPTERS - 1)),
-                                            (chapterNames.size - (MAX_CHAPTERS - 1)),
-                                        )
-                                } else {
-                                    chapterNames.joinToString(", ")
-                                }
-                                setContentText(chaptersNames)
-                                setStyle(NotificationCompat.BigTextStyle().bigText(chaptersNames))
-                                priority = NotificationCompat.PRIORITY_HIGH
-                                setGroup(Notifications.GROUP_NEW_CHAPTERS)
-                                setContentIntent(
-                                    NotificationReceiver.openChapterPendingActivity(
-                                        context,
-                                        manga.manga,
-                                        chapters.first(),
-                                    ),
-                                )
-                                addAction(
-                                    R.drawable.ic_eye_24dp,
-                                    context.getString(MR.strings.mark_as_read),
-                                    NotificationReceiver.markAsReadPendingBroadcast(
-                                        context,
-                                        manga.manga,
-                                        chapters,
-                                        Notifications.ID_NEW_CHAPTERS,
-                                    ),
-                                )
-                                addAction(
-                                    R.drawable.ic_book_24dp,
-                                    context.getString(MR.strings.view_chapters),
-                                    NotificationReceiver.openChapterPendingActivity(
-                                        context,
-                                        manga.manga,
-                                        Notifications.ID_NEW_CHAPTERS,
-                                    ),
-                                )
-                                setAutoCancel(true)
-                            },
-                            manga.manga.id.hashCode(),
-                        ),
-                    )
-                }
-            }
-
-            NotificationManagerCompat.from(context).apply {
-                if (ActivityCompat.checkSelfPermission(context, Manifest.permission.POST_NOTIFICATIONS)
-                    != PackageManager.PERMISSION_GRANTED
-                ) {
-                    return@apply
-                }
-                notify(
-                    Notifications.ID_NEW_CHAPTERS,
-                    context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
-                        setSmallIcon(R.drawable.ic_onibi)
-                        setLargeIcon(notificationBitmap)
-                        setContentTitle(context.getString(MR.strings.new_chapters_found))
-                        color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
-                        // Content text must always be set, even when "hide notification content"
-                        // is on and there's a single update: falling through with no content text
-                        // at all left the summary notification visibly empty in that case.
-                        if (!hideTitles) {
-                            setContentText(
-                                if (updates.size > 1) {
-                                    context.getString(
-                                        MR.plurals.for_n_titles,
-                                        updates.size,
-                                        updates.size,
-                                    )
-                                } else {
-                                    updates.keys.first().manga.title.chop(45)
-                                },
-                            )
-                            if (updates.size > 1) {
-                                setStyle(
-                                    NotificationCompat.BigTextStyle()
-                                        .bigText(
-                                            updates.keys.joinToString("\n") {
-                                                it.manga.title.chop(45)
-                                            },
-                                        ),
-                                )
-                            }
-                        } else {
-                            setContentText(
-                                context.getString(
-                                    MR.plurals.for_n_titles,
-                                    updates.size,
-                                    updates.size,
-                                ),
-                            )
-                        }
-                        priority = NotificationCompat.PRIORITY_HIGH
-                        setGroup(Notifications.GROUP_NEW_CHAPTERS)
-                        setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
-                        setGroupSummary(true)
-                        setContentIntent(getNotificationIntent())
-                        setAutoCancel(true)
-                    },
-                )
-
-                notifications.forEach {
-                    notify(it.second, it.first)
-                }
+        val shown = updates.entries.filter { it.key.manga.id !in hiddenTitles }.take(MAX_TITLES)
+        makeRoomFor(shown.map { it.key.manga.id.hashCode() })
+        shown.forEach { (manga, chapters) ->
+            try {
+                context.notificationManager.notify(manga.manga.id.hashCode(), newChaptersNotification(manga.manga, chapters))
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                Logger.e(e) { "Failed to show the new chapters of a title" }
             }
         }
+    }
+
+    /**
+     * The system drops the notifications of an app that has too many of them, the ones that aren't about
+     * chapters too. So the oldest titles give their place to the ones that are about to be shown.
+     */
+    private fun makeRoomFor(ids: List<Int>) {
+        context.notificationManager.activeNotifications
+            .filter {
+                it.notification.group == Notifications.GROUP_NEW_CHAPTERS && it.id != Notifications.ID_NEW_CHAPTERS && it.id !in ids
+            }
+            .sortedByDescending { it.postTime }
+            .drop(MAX_TITLES - ids.size)
+            .forEach { context.notificationManager.cancel(it.id) }
+    }
+
+    private fun newChaptersSummary(titles: Set<LibraryManga>, hideTitles: Boolean): Notification =
+        context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
+            setSmallIcon(R.drawable.ic_onibi)
+            setLargeIcon(notificationBitmap)
+            setContentTitle(context.getString(MR.strings.new_chapters_found))
+            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            // Content text must always be set, even when "hide notification content"
+            // is on and there's a single update: falling through with no content text
+            // at all left the summary notification visibly empty in that case.
+            setContentText(
+                if (hideTitles || titles.size > 1) {
+                    context.getString(MR.plurals.for_n_titles, titles.size, titles.size)
+                } else {
+                    titles.first().manga.title.chop(45)
+                },
+            )
+            if (!hideTitles && titles.size > 1) {
+                setStyle(NotificationCompat.BigTextStyle().bigText(titles.joinToString("\n") { it.manga.title.chop(45) }))
+            }
+            priority = NotificationCompat.PRIORITY_HIGH
+            setGroup(Notifications.GROUP_NEW_CHAPTERS)
+            setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            setGroupSummary(true)
+            setContentIntent(getNotificationIntent())
+            setAutoCancel(true)
+        }
+
+    private suspend fun newChaptersNotification(manga: Manga, chapters: Array<Chapter>): Notification {
+        val cover = loadCover(manga)
+        val chapterNames = chapters.map { it.preferredChapterName(context, manga, preferences) }
+        return context.notification(Notifications.CHANNEL_NEW_CHAPTERS) {
+            setSmallIcon(R.drawable.ic_onibi)
+            setLargeIcon(cover)
+            setGroupAlertBehavior(NotificationCompat.GROUP_ALERT_SUMMARY)
+            setContentTitle(manga.title)
+            color = ContextCompat.getColor(context, R.color.secondaryTachiyomi)
+            val chaptersNames = if (chapterNames.size > MAX_CHAPTERS) {
+                "${chapterNames.take(MAX_CHAPTERS - 1).joinToString(", ")}, " +
+                    context.getString(
+                        MR.plurals.notification_and_n_more,
+                        (chapterNames.size - (MAX_CHAPTERS - 1)),
+                        (chapterNames.size - (MAX_CHAPTERS - 1)),
+                    )
+            } else {
+                chapterNames.joinToString(", ")
+            }
+            setContentText(chaptersNames)
+            setStyle(NotificationCompat.BigTextStyle().bigText(chaptersNames))
+            priority = NotificationCompat.PRIORITY_HIGH
+            setGroup(Notifications.GROUP_NEW_CHAPTERS)
+            setContentIntent(NotificationReceiver.openChapterPendingActivity(context, manga, chapters.first()))
+            addAction(
+                R.drawable.ic_eye_24dp,
+                context.getString(MR.strings.mark_as_read),
+                NotificationReceiver.markAsReadPendingBroadcast(context, manga, chapters, Notifications.ID_NEW_CHAPTERS),
+            )
+            addAction(
+                R.drawable.ic_book_24dp,
+                context.getString(MR.strings.view_chapters),
+                NotificationReceiver.openChapterPendingActivity(context, manga, Notifications.ID_NEW_CHAPTERS),
+            )
+            setAutoCancel(true)
+        }
+    }
+
+    /** Goes without it when it takes long, as one that isn't saved waits behind the downloads of the source */
+    private suspend fun loadCover(manga: Manga): Bitmap? = withTimeoutOrNull(COVER_TIMEOUT_MS) {
+        val request = ImageRequest.Builder(context).data(manga.cover())
+            .networkCachePolicy(CachePolicy.DISABLED)
+            .diskCachePolicy(CachePolicy.ENABLED)
+            .transformations(CircleCropTransformation())
+            .size(width = ICON_SIZE, height = ICON_SIZE).build()
+        (context.imageLoader.execute(request).image?.asDrawable(context.resources) as? BitmapDrawable)?.bitmap
     }
 
     fun showQueueSizeWarningNotification() {
@@ -382,6 +353,11 @@ class LibraryUpdateNotifier(private val context: Context) {
 
     companion object {
         private const val MAX_CHAPTERS = 5
+
+        // The system allows 25 for the whole app in its latest versions
+        @VisibleForTesting
+        const val MAX_TITLES = 15
+        private const val COVER_TIMEOUT_MS = 500L
         private const val TITLE_MAX_LEN = 45
         private const val ICON_SIZE = 192
         private const val PROGRESS_UPDATE_INTERVAL_MS = 1000L

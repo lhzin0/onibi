@@ -342,7 +342,7 @@ class SettingsAdvancedLegacyController : SettingsLegacyController(), SmallToolba
                 entryValues = values.map { it.name }.toTypedArray().toList()
 
                 onChange {
-                    if (it == BasePreferences.ExtensionInstaller.SHIZUKU) {
+                    if (it == BasePreferences.ExtensionInstaller.SHIZUKU.name) {
                         return@onChange if (!context.isShizukuInstalled) {
                             context.materialAlertDialog()
                                 .setTitle(MR.strings.ext_installer_shizuku)

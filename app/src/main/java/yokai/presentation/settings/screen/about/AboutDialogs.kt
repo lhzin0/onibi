@@ -17,9 +17,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import com.google.android.material.textview.MaterialTextView
 import dev.icerock.moko.resources.compose.stringResource
+import eu.kanade.tachiyomi.data.notification.Notifications
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.data.updater.AppDownloadInstallJob
 import eu.kanade.tachiyomi.ui.more.parseReleaseNotes
+import eu.kanade.tachiyomi.util.system.notificationManager
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.domain.DialogHostState
@@ -80,6 +82,7 @@ suspend fun DialogHostState.awaitNewUpdateDialog(
                     TextButton(
                         onClick = {
                             Injekt.get<PreferencesHelper>().skippedAppUpdate().set(data.version)
+                            appContext.notificationManager.cancel(Notifications.ID_UPDATER)
                             onDismiss()
                             cont.cancel()
                         },
