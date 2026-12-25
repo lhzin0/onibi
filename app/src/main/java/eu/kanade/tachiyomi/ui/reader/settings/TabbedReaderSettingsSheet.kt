@@ -104,7 +104,7 @@ class TabbedReaderSettingsSheet(
                             reverse()
                         }
                     }
-                    readerActivity.binding.appBar.isInvisible = tab?.position == filterTabIndex
+                    readerActivity.binding.appBar.animate().alpha(if (isFilterTab) 0f else 1f).setDuration(250L)
                     if (tab?.position == 2) {
                         sheetBehavior.skipCollapsed = false
                         sheetBehavior.peekHeight = 162.dpToPx
@@ -142,7 +142,7 @@ class TabbedReaderSettingsSheet(
     override fun dismiss() {
         super.dismiss()
         filterView.stopFollowing()
-        readerActivity.binding.appBar.isVisible = true
+        readerActivity.binding.appBar.animate().alpha(1f).setDuration(200L)
         if (pagedView.needsActivityRecreate) {
             readerActivity.recreate()
         }

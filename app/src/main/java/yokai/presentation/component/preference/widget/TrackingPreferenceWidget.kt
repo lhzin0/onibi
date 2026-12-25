@@ -68,14 +68,13 @@ fun TrackingPreferenceWidget(
     Box(modifier = Modifier.highlightBackground(highlighted)) {
         Row(
             modifier = modifier
+                .clickable(enabled = onClick != null, onClick = { onClick?.invoke() })
                 .fillMaxWidth()
                 .padding(horizontal = PrefsHorizontalPadding, vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Row(
-                modifier = Modifier
-                    .weight(1f)
-                    .clickable(enabled = onClick != null, onClick = { onClick?.invoke() }),
+                modifier = Modifier.weight(1f),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 TrackLogoIcon(tracker)

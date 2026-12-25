@@ -18,6 +18,7 @@ import eu.kanade.tachiyomi.ui.source.BrowseController
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.system.openInBrowser
 import eu.kanade.tachiyomi.util.view.activityBinding
+import eu.kanade.tachiyomi.util.view.fadeInContent
 import eu.kanade.tachiyomi.util.view.scrollViewWith
 import eu.kanade.tachiyomi.util.view.withFadeTransaction
 import eu.kanade.tachiyomi.widget.LinearLayoutManagerAccurateOffset
@@ -149,6 +150,7 @@ class MigrationController :
         if (adapter !is MangaAdapter) {
             adapter = MangaAdapter(this, presenter.uiPreferences.outlineOnCovers().get())
             binding.migrationRecycler.adapter = adapter
+            binding.migrationRecycler.fadeInContent()
         }
         adapter?.updateDataSet(manga, true)
         activityBinding?.appBar?.doOnNextLayout {
@@ -159,8 +161,10 @@ class MigrationController :
     override fun setMigrationSources(sources: List<SourceItem>) {
         title = activity?.getString(MR.strings.source_migration)
         if (adapter !is SourceAdapter) {
+            val isBack = adapter is MangaAdapter
             adapter = SourceAdapter(this)
             binding.migrationRecycler.adapter = adapter
+            if (isBack) binding.migrationRecycler.fadeInContent()
         }
         adapter?.updateDataSet(sources)
     }

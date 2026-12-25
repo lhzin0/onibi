@@ -58,7 +58,7 @@ class SettingsDownloadController : SettingsLegacyController(), SmallToolbarInter
                 rowIcon = R.drawable.ic_collections_24dp
                 bindTo(downloadPreferences.parallelPageLimit())
                 titleRes = MR.strings.pref_download_concurrent_pages
-                summaryRes = MR.strings.pref_download_concurrent_pages_summary
+                noteRes = MR.strings.pref_download_concurrent_pages_summary
                 entries = (1..15).map { it.toString() }
                 entryValues = (1..15).toList()
             }
@@ -164,7 +164,7 @@ class SettingsDownloadController : SettingsLegacyController(), SmallToolbarInter
                 rowIcon = R.drawable.ic_delete_sweep_24dp
                 bindTo(preferences.deleteRemovedChapters())
                 titleRes = MR.strings.delete_removed_chapters
-                summary = activity?.getString(MR.strings.delete_downloaded_if_removed_online)
+                noteRes = MR.strings.delete_downloaded_if_removed_online
                 entriesRes = arrayOf(
                     MR.strings.ask_on_chapters_page,
                     MR.strings.always_keep,

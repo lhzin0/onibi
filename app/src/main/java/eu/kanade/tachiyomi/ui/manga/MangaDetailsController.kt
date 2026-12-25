@@ -1127,8 +1127,7 @@ class MangaDetailsController :
         val canRead = binding.fab.isEnabled && header?.canStartReading != false
         val isInHeader = headerButton?.isVisible == true && headerButton.getLocalVisibleRect(Rect())
         when {
-            !canRead -> binding.fab.isVisible = false
-            isInHeader -> binding.fab.hide()
+            !canRead || isInHeader -> binding.fab.hide()
             else -> binding.fab.show()
         }
         setBottomScrimShown(canRead && !isInHeader && binding.fab.isExtended)

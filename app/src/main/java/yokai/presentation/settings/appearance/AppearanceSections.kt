@@ -1,6 +1,9 @@
 package yokai.presentation.settings.appearance
 
 import androidx.appcompat.app.AppCompatDelegate
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -31,6 +34,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.platform.LocalContext
@@ -39,6 +45,7 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.google.android.material.color.DynamicColors
@@ -238,29 +245,39 @@ fun OptionSection(title: String, options: List<String>, selected: Int, onSelect:
 fun SegmentedOptions(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val colors = remember { context.previewColors() }
+    val position by animateFloatAsState(selected.toFloat(), moveSpec(), label = "selection")
     Row(
         modifier = modifier
             .fillMaxWidth()
             .background(colors.background, CircleShape)
             .border(1.dp, colors.text.copy(alpha = 0.12f), CircleShape)
             .padding(3.dp)
+            .drawBehind {
+                val width = size.width / options.size
+                val start = if (layoutDirection == LayoutDirection.Rtl) size.width - width * (position + 1) else width * position
+                drawRoundRect(colors.selection, Offset(start, 0f), Size(width, size.height), CornerRadius(size.height / 2))
+            }
             .selectableGroup(),
     ) {
         options.forEachIndexed { i, option ->
             val isSelected = i == selected
+            val textColor by animateColorAsState(
+                targetValue = if (isSelected) colors.onSelection else colors.text.copy(alpha = 0.7f),
+                animationSpec = tween(MOVE_DURATION),
+                label = "text",
+            )
             Box(
                 modifier = Modifier
                     .weight(1f)
                     .heightIn(min = 42.dp)
                     .clip(CircleShape)
-                    .background(if (isSelected) colors.selection else Color.Transparent)
                     .selectable(isSelected, role = Role.RadioButton) { if (!isSelected) onSelect(i) }
                     .padding(horizontal = 4.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     text = option,
-                    color = if (isSelected) colors.onSelection else colors.text.copy(alpha = 0.7f),
+                    color = textColor,
                     fontSize = 14.sp,
                     lineHeight = 16.sp,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,

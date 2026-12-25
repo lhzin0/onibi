@@ -23,6 +23,7 @@ import android.os.SystemClock
 import android.text.TextUtils
 import android.text.style.DynamicDrawableSpan
 import android.text.style.ImageSpan
+import android.util.TypedValue
 import android.view.GestureDetector
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -35,6 +36,7 @@ import android.view.ViewGroup
 import android.view.Window
 import android.view.WindowManager
 import android.view.animation.AnimationUtils
+import android.view.animation.PathInterpolator
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 import android.widget.TextView
@@ -56,11 +58,13 @@ import androidx.core.view.WindowInsetsCompat.Type.statusBars
 import androidx.core.view.WindowInsetsCompat.Type.systemBars
 import androidx.core.view.WindowInsetsControllerCompat
 import androidx.core.view.children
+import androidx.core.view.doOnPreDraw
 import androidx.core.view.isInvisible
 import androidx.core.view.isVisible
 import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePadding
 import androidx.core.view.updatePaddingRelative
+import androidx.interpolator.view.animation.FastOutLinearInInterpolator
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
@@ -148,8 +152,6 @@ import eu.kanade.tachiyomi.util.view.popupMenu
 import eu.kanade.tachiyomi.util.view.setAction
 import eu.kanade.tachiyomi.util.view.setMessage
 import eu.kanade.tachiyomi.util.view.snack
-import eu.kanade.tachiyomi.widget.doOnEnd
-import eu.kanade.tachiyomi.widget.doOnStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -178,6 +180,7 @@ import java.util.Collections
 import java.util.Locale
 import kotlin.math.abs
 import kotlin.math.max
+import kotlin.math.min
 import kotlin.math.roundToInt
 import kotlin.time.Duration.Companion.seconds
 import android.R as AR
@@ -285,6 +288,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         const val SHIFTED_CHAP_INDEX = "shiftedChapterIndex"
 
         private const val MAX_NAMED_BUTTONS = 5
+        private const val NAME_SIZE = 11f
 
         const val TRANSITION_NAME = "${BuildConfig.APPLICATION_ID}.TRANSITION_NAME"
         const val VISIBLE_CHAPTERS = "${BuildConfig.APPLICATION_ID}.VISIBLE_CHAPTERS"
@@ -850,7 +854,12 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                 displayOptions to MR.strings.reader_bar_options,
             )
             val hasRoom = names.keys.count { it.isVisible } <= MAX_NAMED_BUTTONS
-            names.forEach { (button, name) -> button.text = if (hasRoom) getString(name) else null }
+            // They'd be cut with the largest fonts. The whole name is also what's read out loud
+            val size = NAME_SIZE * min(resources.configuration.fontScale, 1.15f)
+            names.forEach { (button, name) ->
+                button.setTextSize(TypedValue.COMPLEX_UNIT_DIP, size)
+                button.text = if (hasRoom) getString(name) else null
+            }
         }
     }
 
@@ -1457,11 +1466,12 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         bar.animate().cancel()
         val autoScroll = (viewer as? WebtoonViewer)?.autoScroll
         if (!isAutoScrollOpen || autoScroll == null) {
-            bar.isVisible = false
+            if (bar.isVisible) bar.animate().alpha(0f).setDuration(120L).withEndAction { bar.isVisible = false }
             return
         }
+        if (!bar.isVisible) bar.alpha = 0f
         bar.isVisible = true
-        bar.alpha = 1f
+        bar.animate().alpha(1f).setDuration(200L).withEndAction(null)
         with(binding.autoScroll) {
             autoScrollToggle.setImageResource(
                 if (autoScroll.isRunning) R.drawable.ic_pause_24dp else R.drawable.ic_play_arrow_24dp,
@@ -1530,11 +1540,15 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
         }
         binding.viewerContainer.requestLayout()
         // The seekbar says it already
-        binding.pageNumber.alpha = if (visible) 0f else 1f
+        binding.pageNumber.animate().cancel()
+        if (animate) {
+            binding.pageNumber.animate().alpha(if (visible) 0f else 1f).setDuration(if (visible) 100L else 200L)
+        } else {
+            binding.pageNumber.alpha = if (visible) 0f else 1f
+        }
         if (visible) {
             snackbar?.dismiss()
             wic.show(systemBars())
-            binding.appBar.isVisible = true
 
             if (binding.chaptersSheet.chaptersBottomSheet.sheetBehavior.isExpanded()) {
                 binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = false
@@ -1542,19 +1556,17 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             if (!binding.chaptersSheet.chaptersBottomSheet.sheetBehavior.isExpanded() && sheetManageNavColor) {
                 window.navigationBarColor = Color.TRANSPARENT
             }
-            if (animate && oldVisibility != menuVisible) {
-                if (!menuTemporarilyVisible) {
-                    val toolbarAnimation = AnimationUtils.loadAnimation(this, R.anim.enter_from_top)
-                    toolbarAnimation.doOnStart {
-                        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-                    }
-                    toolbarAnimation.doOnEnd { delayTitleScroll() }
-                    binding.appBar.startAnimation(toolbarAnimation)
-                } else {
-                    delayTitleScroll()
-                }
-                binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.collapse()
+            val isOpening = animate && oldVisibility != menuVisible
+            if (isOpening && !menuTemporarilyVisible) {
+                slideAppBarIn { delayTitleScroll() }
+            } else {
+                binding.appBar.animate().cancel()
+                binding.appBar.alpha = 1f
+                binding.appBar.translationY = 0f
+                binding.appBar.isVisible = true
+                if (isOpening) delayTitleScroll()
             }
+            if (isOpening) binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.collapse()
         } else {
             if (preferences.fullscreen().get() && !isSplitScreen) {
                 wic.hide(systemBars())
@@ -1562,20 +1574,47 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
             }
 
             if (animate && binding.appBar.isVisible) {
-                val toolbarAnimation = AnimationUtils.loadAnimation(this, R.anim.exit_to_top)
-                toolbarAnimation.doOnEnd {
-                    binding.appBar.isVisible = false
-                    stopTitleScroll()
-                }
-                binding.appBar.startAnimation(toolbarAnimation)
+                binding.appBar.animate()
+                    .translationY(-binding.appBar.height.toFloat())
+                    .setDuration(180L)
+                    .setInterpolator(FastOutLinearInInterpolator())
+                    .withEndAction {
+                        binding.appBar.isVisible = false
+                        stopTitleScroll()
+                    }
                 binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.isHideable = true
                 binding.chaptersSheet.chaptersBottomSheet.sheetBehavior?.hide()
             } else if (!animate) {
+                binding.appBar.animate().cancel()
                 binding.appBar.isVisible = false
                 stopTitleScroll()
             }
         }
         menuTemporarilyVisible = false
+    }
+
+    /** Goes on from where it is, if it was leaving */
+    private fun slideAppBarIn(onEnd: () -> Unit = {}) {
+        window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
+        val bar = binding.appBar
+        val wasShown = bar.isVisible
+        bar.animate().cancel()
+        // It may have been fading back in after the settings
+        bar.alpha = 1f
+        bar.isVisible = true
+        fun slide() {
+            bar.animate()
+                .translationY(0f)
+                .setDuration(280L)
+                .setInterpolator(PathInterpolator(0.2f, 0f, 0f, 1f))
+                .withEndAction(onEnd)
+        }
+        if (wasShown) return slide()
+        // Its height is only known by then
+        bar.doOnPreDraw {
+            bar.translationY = -bar.height.toFloat()
+            slide()
+        }
     }
 
     /**
@@ -2181,6 +2220,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
 
             is ReaderViewModel.SaveImageResult.Error -> {
                 Logger.e(result.error)
+                toast(result.error.message ?: getString(MR.strings.unknown_error))
             }
         }
     }
@@ -2278,12 +2318,7 @@ class ReaderActivity : BaseActivity<ReaderActivityBinding>() {
                         },
                     )
             }
-            binding.appBar.isVisible = true
-            val toolbarAnimation = AnimationUtils.loadAnimation(this, R.anim.enter_from_top)
-            toolbarAnimation.doOnStart {
-                window.addFlags(WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS)
-            }
-            binding.appBar.startAnimation(toolbarAnimation)
+            slideAppBarIn()
         } else if (!visible && (menuTemporarilyVisible || menuVisible)) {
             if (menuTemporarilyVisible && !menuVisible) {
                 setMenuVisibility(false)

@@ -75,16 +75,25 @@ class DateItem(val date: Date) : AbstractHeaderItem<DateItem.Holder>() {
             bindCheck()
         }
 
-        /** Tells how the check of the library went */
-        fun bindCheck() {
+        /**
+         * Tells how the check of the library went.
+         *
+         * @param isSeen whether the row is on the list already, where the ones below glide to their new place
+         */
+        fun bindCheck(isSeen: Boolean = false) {
             val check = adapter.libraryCheck
-            checkRow.isVisible = bindingAdapterPosition == 0 && adapter.viewType.isUpdates &&
+            val hasCheck = bindingAdapterPosition == 0 && adapter.viewType.isUpdates &&
                 (adapter.lastUpdatedTime > 0L || check != null)
             // Pulling the list down starts a check, so there is only a button to stop it
-            val isRunning = checkRow.isVisible && check is LibraryCheck.Running
+            val isRunning = hasCheck && check is LibraryCheck.Running
+            val hasProblems = hasCheck && !isRunning && adapter.problemCount > 0
+            val changesHeight =
+                hasCheck != checkRow.isVisible || isRunning != checkButton.isVisible || hasProblems != problemsButton.isVisible
+            if (isSeen && changesHeight) adapter.glideRows()
+            checkRow.isVisible = hasCheck
             checkButton.isVisible = isRunning
             checkProgress.isVisible = isRunning
-            problemsButton.isVisible = checkRow.isVisible && !isRunning && adapter.problemCount > 0
+            problemsButton.isVisible = hasProblems
             problemsButton.text = itemView.context.getString(
                 MR.plurals.x_titles_with_problems,
                 adapter.problemCount,

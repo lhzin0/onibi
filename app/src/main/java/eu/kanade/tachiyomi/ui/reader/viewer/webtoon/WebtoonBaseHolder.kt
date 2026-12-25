@@ -3,6 +3,7 @@ package eu.kanade.tachiyomi.ui.reader.viewer.webtoon
 import android.content.Context
 import android.view.View
 import android.view.ViewGroup.LayoutParams
+import android.widget.LinearLayout
 import androidx.recyclerview.widget.RecyclerView
 
 abstract class WebtoonBaseHolder(
@@ -23,7 +24,8 @@ abstract class WebtoonBaseHolder(
     /**
      * Extension method to set layout params to wrap content on this view.
      */
-    protected fun View.wrapContent() {
-        layoutParams = LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+    protected fun View.wrapContent(topMargin: Int = 0) {
+        layoutParams = LinearLayout.LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.WRAP_CONTENT)
+            .also { it.topMargin = topMargin }
     }
 }

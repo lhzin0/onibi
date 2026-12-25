@@ -133,7 +133,7 @@ class SettingsReaderPagedController : SettingsLegacyController(), SmallToolbarIn
                 rowIcon = R.drawable.ic_flash_on_24dp
                 bindTo(preferences.pageFlashMode())
                 titleRes = MR.strings.page_flash
-                summaryRes = MR.strings.page_flash_summary
+                noteRes = MR.strings.page_flash_summary
                 entriesRes = arrayOf(
                     MR.strings.disabled,
                     MR.strings.page_flash_white,

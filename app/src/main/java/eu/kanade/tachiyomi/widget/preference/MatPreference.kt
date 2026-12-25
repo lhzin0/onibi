@@ -31,6 +31,13 @@ open class MatPreference @JvmOverloads constructor(
             field = value
             notifyChanged()
         }
+
+    /** Explains it under what's chosen, which a summary would take the place of */
+    var noteRes: StringResource? = null
+        set(value) {
+            field = value
+            notifyChanged()
+        }
     private var isShowing = false
 
     var dialogTitleRes: StringResource? = null
@@ -61,11 +68,12 @@ open class MatPreference @JvmOverloads constructor(
     override fun getSummary(): CharSequence? {
         customSummaryProvider?.let {
             val preSummaryRes = preSummaryRes
-            return if (preSummaryRes != null) {
+            val summary = if (preSummaryRes != null) {
                 context.getString(preSummaryRes, it.provideSummary(this) ?: "")
             } else {
                 it.provideSummary(this)
             }
+            return listOfNotNull(summary, noteRes?.let(context::getString)).joinToString("\n")
         }
         return super.getSummary()
     }

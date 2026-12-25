@@ -16,6 +16,7 @@ import androidx.core.view.updateLayoutParams
 import androidx.core.view.updatePaddingRelative
 import androidx.transition.TransitionManager
 import androidx.transition.TransitionSet
+import androidx.vectordrawable.graphics.drawable.AnimatedVectorDrawableCompat
 import coil3.dispose
 import coil3.request.Disposable
 import coil3.request.crossfade
@@ -110,6 +111,12 @@ class RecentMangaHolder(
             (adapter.getItem(flexibleAdapterPosition) as? RecentMangaItem)?.let {
                 bindGroup(it)
                 bindListedChapters(it)
+                if (it.isGroup) {
+                    val arrow = if (moreVisible) R.drawable.anim_expand_more_to_less else R.drawable.anim_expand_less_to_more
+                    val icon = AnimatedVectorDrawableCompat.create(itemView.context, arrow)
+                    groupSize?.icon = icon
+                    icon?.start()
+                }
             }
             if (adapter.viewType.isHistory) {
                 readLastText(!moreVisible).takeIf { it.isNotEmpty() }

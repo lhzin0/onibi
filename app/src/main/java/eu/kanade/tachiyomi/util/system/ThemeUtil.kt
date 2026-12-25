@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.util.system
 
 import android.content.Context
 import android.content.res.Resources
+import androidx.annotation.ColorInt
 import androidx.appcompat.app.AppCompatActivity
 import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.runtime.Composable
@@ -62,6 +63,15 @@ object ThemeUtil {
             else -> default
         }
     }
+
+    /** The [default] is a color of the theme, which can't be told from a background that isn't */
+    @ColorInt
+    fun readerContentColor(theme: Int, @ColorInt default: Int): Int =
+        when (ReaderBackgroundColor.fromPreference(theme)) {
+            ReaderBackgroundColor.GRAY, ReaderBackgroundColor.BLACK -> android.graphics.Color.WHITE
+            ReaderBackgroundColor.WHITE -> android.graphics.Color.BLACK
+            else -> default
+        }
 }
 
 fun AppCompatActivity.setThemeByPref(preferences: PreferencesHelper) {

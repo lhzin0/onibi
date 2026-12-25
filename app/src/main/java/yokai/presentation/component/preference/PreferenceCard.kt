@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.getResourceColor
@@ -25,6 +26,7 @@ fun PreferenceCard(
     isFirst: Boolean,
     isLast: Boolean,
     modifier: Modifier = Modifier,
+    hasIcon: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -42,8 +44,16 @@ fun PreferenceCard(
             .drawBehind {
                 if (isLast) return@drawBehind
                 val inset = 16.dp.toPx()
+                // From where the text does, as on the other pages
+                val start = if (hasIcon) 72.dp.toPx() else inset
                 val y = size.height - 0.5.dp.toPx()
-                drawLine(dividerColor, Offset(inset, y), Offset(size.width - inset, y), 1.dp.toPx())
+                val isRtl = layoutDirection == LayoutDirection.Rtl
+                drawLine(
+                    color = dividerColor,
+                    start = Offset(if (isRtl) inset else start, y),
+                    end = Offset(size.width - (if (isRtl) start else inset), y),
+                    strokeWidth = 1.dp.toPx(),
+                )
             },
     ) {
         content()

@@ -330,7 +330,7 @@ class WebtoonPageHolder(
         } else {
             viewer.activity.viewModel.getChapterUrl(page?.chapter?.chapter)
         }
-        return errorLayout!!.configureView(imageUrl)
+        return errorLayout!!.configureView(imageUrl, viewer.config.readerTheme)
     }
 
     private fun removeErrorLayout() {

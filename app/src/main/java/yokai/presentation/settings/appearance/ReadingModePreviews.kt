@@ -2,7 +2,6 @@ package yokai.presentation.settings.appearance
 
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -18,9 +17,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,9 +31,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
@@ -45,6 +46,7 @@ import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
+import yokai.i18n.MR
 
 /** How the pages fit on the screen, upright and on its side, with what's been chosen */
 @Composable
@@ -54,11 +56,11 @@ fun PagedPreview(preferences: PreferencesHelper = Injekt.get()) {
     val layout by preferences.pageLayout().collectAsState()
     val defaultMode by preferences.defaultReadingMode().collectAsState()
     val isInverted by preferences.invertDoublePages().collectAsState()
-    val mode = ReadingModeType.fromPreference(defaultMode)
+    val mode = pagedModeOf(defaultMode)
     val isRightToLeft = mode != ReadingModeType.LEFT_TO_RIGHT && mode != ReadingModeType.VERTICAL
     val background = readerBackground(preferences)
     PhonePair {
-        listOf(false, true).forEach { isOnSide ->
+        listOf(false, true).forEachIndexed { index, isOnSide ->
             val width = if (isOnSide) SCREEN_LONG else SCREEN_SHORT
             val height = if (isOnSide) SCREEN_SHORT else SCREEN_LONG
             val hasTwoPages = when (PageLayout.fromPreference(layout)) {
@@ -66,9 +68,16 @@ fun PagedPreview(preferences: PreferencesHelper = Injekt.get()) {
                 PageLayout.AUTOMATIC -> isOnSide
                 else -> false
             }
-            Phone(background, colors, width, height, SCREEN_SCALE) {
+            Phone(background, colors, Modifier, width, height, SCREEN_SCALE) {
                 Crossfade(hasTwoPages, animationSpec = tween(MOVE_DURATION), label = "pages") { isDouble ->
-                    FittedPages(width, height, mode, isDouble, isInverted != isRightToLeft, preferences)
+                    Crossfade(mode, animationSpec = tween(MOVE_DURATION), label = "mode") { shownMode ->
+                        LiveReader(
+                            mode = shownMode,
+                            preferences = preferences,
+                            pageCount = if (isDouble) PREVIEW_PAGES / 2 else PREVIEW_PAGES,
+                            startDelay = index * HALF_A_TURN,
+                        ) { FittedPages(it, width, height, shownMode, isDouble, isInverted != isRightToLeft, preferences) }
+                    }
                 }
             }
         }
@@ -78,6 +87,7 @@ fun PagedPreview(preferences: PreferencesHelper = Injekt.get()) {
 /** One or two pages with the size that the reader would give them */
 @Composable
 private fun FittedPages(
+    index: Int,
     screenWidth: Dp,
     screenHeight: Dp,
     mode: ReadingModeType,
@@ -121,8 +131,9 @@ private fun FittedPages(
             val numbers = if (isFirstOnRight) (pages downTo 1) else (1..pages)
             numbers.forEach { number ->
                 Box(Modifier.weight(1f).fillMaxHeight(), contentAlignment = Alignment.Center) {
-                    MangaPage(Modifier.fillMaxSize(), margin)
-                    if (isDouble) NumberOfPage(number)
+                    val pageIndex = index * pages + number - 1
+                    MangaPage(Modifier.fillMaxSize(), margin, pageIndex)
+                    if (isDouble) NumberOfPage(pageIndex + 1)
                 }
             }
         }
@@ -147,21 +158,24 @@ fun StripPreview(preferences: PreferencesHelper = Injekt.get()) {
     val colors = remember { context.previewColors() }
     val background = readerBackground(preferences)
     PhonePair {
-        Phone(background, colors, SCREEN_SHORT, SCREEN_LONG, SCREEN_SCALE) { Strip(SCREEN_SHORT, preferences) }
-        Phone(background, colors, SCREEN_LONG, SCREEN_SHORT, SCREEN_SCALE) { Strip(SCREEN_LONG, preferences) }
+        listOf(SCREEN_SHORT to SCREEN_LONG, SCREEN_LONG to SCREEN_SHORT).forEachIndexed { index, (width, height) ->
+            Phone(background, colors, Modifier, width, height, SCREEN_SCALE) {
+                LiveReader(ReadingModeType.LONG_STRIP, preferences, startDelay = index * HALF_A_TURN) {
+                    StripPage(it, width, preferences)
+                }
+            }
+        }
     }
 }
 
 @Composable
-internal fun Strip(screenWidth: Dp, preferences: PreferencesHelper) {
+internal fun StripPage(index: Int, screenWidth: Dp, preferences: PreferencesHelper) {
     val sidePadding by preferences.webtoonSidePadding().collectAsState()
     val isCropped by preferences.cropBordersWebtoon().collectAsState()
     val padding by animateDpAsState(screenWidth * (sidePadding / 100f), moveSpec(), label = "padding")
     val margin by animateDpAsState(if (isCropped) 0.dp else 14.dp, moveSpec(), label = "margin")
     val pageHeight = (screenWidth - padding * 2) * 1.4f
-    Column(Modifier.wrapContentHeight(Alignment.Top, unbounded = true).padding(horizontal = padding)) {
-        repeat(2) { MangaPage(Modifier.fillMaxWidth().height(pageHeight), margin) }
-    }
+    MangaPage(Modifier.padding(horizontal = padding).fillMaxWidth().height(pageHeight), margin, index)
 }
 
 /** Colour behind the pages. The smart ones follow the page, which is white here */
@@ -178,19 +192,32 @@ internal fun readerBackground(preferences: PreferencesHelper): Color {
 }
 
 @Composable
-private fun PhonePair(phones: @Composable () -> Unit) {
-    Row(
-        // It's only a picture
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
-        verticalAlignment = Alignment.CenterVertically,
-    ) { phones() }
+internal fun PhonePair(phones: @Composable () -> Unit) {
+    // Only shows what the settings below say in words
+    Column(Modifier.fillMaxWidth().padding(top = 16.dp, bottom = 4.dp).clearAndSetSemantics {}) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally),
+            verticalAlignment = Alignment.CenterVertically,
+        ) { phones() }
+        PreviewHint(stringResource(MR.strings.reader_preview_hint), Modifier.padding(top = 12.dp))
+    }
 }
 
-private fun <T> moveSpec() = tween<T>(MOVE_DURATION, easing = MOVE_EASING)
+/** What to do with a preview */
+@Composable
+internal fun PreviewHint(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text = text,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        style = MaterialTheme.typography.bodySmall,
+        textAlign = TextAlign.Center,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 24.dp),
+    )
+}
 
-private val MOVE_EASING = CubicBezierEasing(0.2f, 0f, 0f, 1f)
-private const val MOVE_DURATION = 250
+/** The second one goes on while the first one rests */
+internal const val HALF_A_TURN = 1000L
 
 private val SCREEN_SHORT = 390.dp
 private val SCREEN_LONG = 780.dp

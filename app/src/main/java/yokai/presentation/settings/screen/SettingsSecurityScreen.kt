@@ -22,7 +22,6 @@ import eu.kanade.tachiyomi.ui.security.SecureActivityDelegate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.authenticate
 import eu.kanade.tachiyomi.util.system.AuthenticatorUtil.isAuthenticationSupported
 import kotlinx.collections.immutable.persistentListOf
-import kotlinx.collections.immutable.toImmutableList
 import kotlinx.collections.immutable.toImmutableMap
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
@@ -64,7 +63,7 @@ object SettingsSecurityScreen : ComposableSettings() {
 
         return Preference.PreferenceGroup(
             title = "",
-            preferenceItems = listOfNotNull(
+            preferenceItems = persistentListOf(
                 Preference.PreferenceItem.SwitchPreference(
                     pref = useBiometricsPref,
                     title = stringResource(MR.strings.lock_with_biometrics),
@@ -87,8 +86,9 @@ object SettingsSecurityScreen : ComposableSettings() {
                             else -> context.getString(MR.plurals.after_minutes, it, it)
                         }
                     }.toImmutableMap(),
-                ).takeIf { useBiometrics },
-            ).toImmutableList(),
+                    enabled = useBiometrics,
+                ),
+            ),
         )
     }
 

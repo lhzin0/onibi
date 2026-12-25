@@ -665,6 +665,13 @@ fun View?.isVisibleOnScreen(): Boolean {
     return actualPosition.intersect(screen)
 }
 
+/** For content that takes the place of another, which would blink into view otherwise */
+fun View.fadeInContent() {
+    animate().cancel()
+    alpha = 0f
+    animate().alpha(1f).setDuration(200L)
+}
+
 /**
  * Callback will be run immediately when no animation running
  */

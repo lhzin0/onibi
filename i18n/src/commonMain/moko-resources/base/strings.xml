@@ -895,8 +895,10 @@
     <string name="hide_notification_content">Hide notification content</string>
     <string name="privacy">Privacy</string>
     <string name="blur_nsfw_covers">Blur 18+ covers</string>
-    <string name="hidden_cover_on_list">On a list</string>
-    <string name="hidden_cover_held">While held</string>
+    <string name="hidden_cover_on_list">Hold the cover in the middle to see it</string>
+    <string name="hidden_cover_held">Let it go to hide it again</string>
+    <string name="hidden_cover_off">Covers of 18+ sources show like the others</string>
+    <string name="reader_preview_hint">Touch or swipe the pages to try it</string>
     <string name="blur_nsfw_covers_summary">In Recents, Browse and search, for sources marked as 18+. Hold a cover to see it</string>
     <string name="security">Security and Privacy</string>
     <string name="starting_screen">Starting screen</string>

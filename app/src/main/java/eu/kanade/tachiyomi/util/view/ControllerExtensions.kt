@@ -791,7 +791,8 @@ interface BackHandlerControllerInterface {
         if (router.backstackSize > 1 && isControllerVisible) {
             val progress = ((backEvent.progress.takeIf { it > 0.001f } ?: 0f) * 0.5f).pow(0.6f)
             view?.let { view ->
-                view.alpha = 1f - progress
+                // Only a little, or the texts of both pages would mix
+                view.alpha = 1f - progress * 0.35f
                 view.x = progress * view.width * 0.15f
 
                 activityBinding?.let { activityBinding ->
@@ -809,7 +810,8 @@ interface BackHandlerControllerInterface {
                 }
 
                 router.backstack[router.backstackSize - 2].controller.view?.let { view2 ->
-                    view2.alpha = progress
+                    // Opaque, or the window would show through both of them
+                    view2.alpha = 1f
                     view2.x = view.x - view.width * 0.2f
                 }
             }

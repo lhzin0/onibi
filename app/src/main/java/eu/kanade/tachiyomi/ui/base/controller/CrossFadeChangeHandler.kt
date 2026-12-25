@@ -35,7 +35,7 @@ class CrossFadeChangeHandler : AnimatorChangeHandler {
     ): Animator {
         // The page follows the finger until it's let go, or an animation was cut short
         val animatorSet = if (!isPush && from != null && from.x != 0f) {
-            finishMoving(from, to, toAddedToContainer)
+            finishMoving(from, to)
         } else {
             slide(from, to, isPush, toAddedToContainer)
         }
@@ -84,13 +84,13 @@ class CrossFadeChangeHandler : AnimatorChangeHandler {
             it.interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
         }
 
-    private fun finishMoving(from: View, to: View?, toAddedToContainer: Boolean): AnimatorSet {
+    private fun finishMoving(from: View, to: View?): AnimatorSet {
         val animatorSet = AnimatorSet()
         val end = from.width * 0.2f
         animatorSet.play(ObjectAnimator.ofFloat(from, View.ALPHA, 0f))
         animatorSet.play(ObjectAnimator.ofFloat(from, View.TRANSLATION_X, end))
         if (to != null) {
-            animatorSet.play(ObjectAnimator.ofFloat(to, View.ALPHA, if (toAddedToContainer) 0f else to.alpha, 1f))
+            to.alpha = 1f
             animatorSet.play(
                 ObjectAnimator.ofFloat(to, View.TRANSLATION_X, from.translationX - to.width * 0.2f, 0f),
             )

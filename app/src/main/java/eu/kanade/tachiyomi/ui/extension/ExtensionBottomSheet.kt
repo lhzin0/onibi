@@ -47,6 +47,7 @@ import eu.kanade.tachiyomi.util.system.isPackageInstalled
 import eu.kanade.tachiyomi.util.system.materialAlertDialog
 import eu.kanade.tachiyomi.util.view.collapse
 import eu.kanade.tachiyomi.util.view.expand
+import eu.kanade.tachiyomi.util.view.fadeInContent
 import eu.kanade.tachiyomi.util.view.isExpanded
 import eu.kanade.tachiyomi.util.view.popupMenu
 import eu.kanade.tachiyomi.util.view.setMessage
@@ -432,8 +433,10 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         currentSourceTitle = null
         val changingAdapters = migAdapter !is SourceAdapter
         if (migAdapter !is SourceAdapter) {
+            val isBack = migAdapter != null
             migAdapter = SourceAdapter(this)
             migrationFrameLayout?.onBind(migAdapter!!)
+            if (isBack) migrationFrameLayout?.binding?.recycler?.fadeInContent()
             migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         migAdapter?.updateDataSet(sources, changingAdapters)
@@ -446,6 +449,7 @@ class ExtensionBottomSheet @JvmOverloads constructor(context: Context, attrs: At
         if (migAdapter !is MangaAdapter) {
             migAdapter = MangaAdapter(this, presenter.uiPreferences.outlineOnCovers().get())
             migrationFrameLayout?.onBind(migAdapter!!)
+            migrationFrameLayout?.binding?.recycler?.fadeInContent()
             migAdapter?.stateRestorationPolicy = RecyclerView.Adapter.StateRestorationPolicy.PREVENT_WHEN_EMPTY
         }
         migAdapter?.updateDataSet(manga, changingAdapters)

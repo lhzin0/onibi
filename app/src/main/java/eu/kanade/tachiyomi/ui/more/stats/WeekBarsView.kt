@@ -1,11 +1,13 @@
 package eu.kanade.tachiyomi.ui.more.stats
 
+import android.animation.ValueAnimator
 import android.content.Context
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.util.AttributeSet
 import android.util.TypedValue
 import android.view.View
+import android.view.animation.PathInterpolator
 import androidx.core.graphics.ColorUtils
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
@@ -24,6 +26,20 @@ class WeekBarsView @JvmOverloads constructor(
 
     private var days = emptyList<Day>()
 
+    /** How much of the height each of the bars takes. They go from the ones of the last week to these */
+    private var bars = FloatArray(0)
+    private var barsBefore = FloatArray(0)
+    private val change = ValueAnimator.ofFloat(0f, 1f).apply {
+        duration = 300L
+        interpolator = PathInterpolator(0.2f, 0f, 0f, 1f)
+        addUpdateListener { invalidate() }
+    }
+
+    private fun barOf(index: Int): Float {
+        val before = barsBefore.getOrElse(index) { 0f }
+        return before + (bars[index] - before) * change.animatedFraction
+    }
+
     private val accent = context.getResourceColor(R.attr.colorSecondary)
     private val onBackground = context.getResourceColor(R.attr.colorOnBackground)
     private val barPaint = Paint(Paint.ANTI_ALIAS_FLAG)
@@ -35,6 +51,9 @@ class WeekBarsView @JvmOverloads constructor(
 
     fun setWeek(start: LocalDate, counts: List<Int>, today: LocalDate) {
         val locale = resources.configuration.locales[0]
+        barsBefore = FloatArray(bars.size) { barOf(it) }
+        val most = max(counts.maxOrNull() ?: 0, 1)
+        bars = FloatArray(counts.size) { counts[it] / most.toFloat() }
         days = counts.mapIndexed { index, count ->
             val date = start.plusDays(index.toLong())
             val letter = date.dayOfWeek.getDisplayName(TextStyle.NARROW, locale).uppercase(locale)
@@ -44,7 +63,12 @@ class WeekBarsView @JvmOverloads constructor(
             val name = start.plusDays(index.toLong()).dayOfWeek.getDisplayName(TextStyle.FULL, locale)
             "$name: $count"
         }
-        invalidate()
+        change.start()
+    }
+
+    override fun onDetachedFromWindow() {
+        change.end()
+        super.onDetachedFromWindow()
     }
 
     override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
@@ -58,12 +82,11 @@ class WeekBarsView @JvmOverloads constructor(
         val barWidth = (column * 0.56f).coerceAtMost(30f.dpToPx)
         val top = textHeight + TEXT_GAP.dpToPx
         val bottom = height - textHeight - TEXT_GAP.dpToPx
-        val most = max(days.maxOf { it.count }, 1)
         val isRtl = layoutDirection == LAYOUT_DIRECTION_RTL
         days.forEachIndexed { index, day ->
             val x = column * ((if (isRtl) days.lastIndex - index else index) + 0.5f)
             // Days without anything read keep a dot in their place
-            val barHeight = max((bottom - top) * day.count / most, MIN_BAR.dpToPx)
+            val barHeight = max((bottom - top) * barOf(index), MIN_BAR.dpToPx)
             barPaint.color = when {
                 day.count == 0 -> ColorUtils.setAlphaComponent(onBackground, 46)
                 day.isToday -> accent

@@ -4,6 +4,10 @@ import android.text.format.DateUtils
 import android.view.View
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
+import androidx.transition.ChangeBounds
+import androidx.transition.Fade
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.core.preference.Preference
 import eu.kanade.tachiyomi.data.database.models.Chapter
@@ -161,7 +165,15 @@ class RecentMangaAdapter(val delegate: RecentsInterface) :
 
     /** Without notifying of a change, which would fade the row on every step */
     private fun showLibraryCheck() {
-        (recyclerView?.findViewHolderForAdapterPosition(0) as? DateItem.Holder)?.bindCheck()
+        (recyclerView?.findViewHolderForAdapterPosition(0) as? DateItem.Holder)?.bindCheck(isSeen = true)
+    }
+
+    /** Moves the rows to their new place, instead of having them jump, after what changes right after this */
+    fun glideRows() {
+        val list = recyclerView?.takeIf { it.isLaidOut && it.scrollState == RecyclerView.SCROLL_STATE_IDLE } ?: return
+        val transition = TransitionSet().addTransition(ChangeBounds()).addTransition(Fade())
+        transition.duration = list.resources.getInteger(android.R.integer.config_shortAnimTime).toLong()
+        TransitionManager.beginDelayedTransition(list, transition)
     }
 
     fun getItemByChapterId(id: Long): RecentMangaItem? {

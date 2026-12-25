@@ -13,10 +13,14 @@ import androidx.appcompat.widget.AppCompatTextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
 import androidx.core.view.updatePaddingRelative
+import androidx.transition.AutoTransition
+import androidx.transition.TransitionManager
+import androidx.transition.TransitionSet
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderButton
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderTransitionView
+import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.setText
 import eu.kanade.tachiyomi.widget.ViewPagerAdapter
@@ -52,7 +56,7 @@ class PagerTransitionHolder(
      * dynamically.
      */
     private var pagesContainer = LinearLayout(context).apply {
-        layoutParams = LayoutParams(MATCH_PARENT, WRAP_CONTENT)
+        layoutParams = LayoutParams(MATCH_PARENT, WRAP_CONTENT).apply { topMargin = 16.dpToPx }
         orientation = VERTICAL
         gravity = Gravity.CENTER
     }
@@ -105,6 +109,9 @@ class PagerTransitionHolder(
         stateJob = scope.launch {
             chapter.stateFlow
                 .collectLatest { state ->
+                    // What stays, as the button to read, glides to its new place
+                    val transition = AutoTransition().setOrdering(TransitionSet.ORDERING_TOGETHER).setDuration(200L)
+                    TransitionManager.beginDelayedTransition(this@PagerTransitionHolder, transition)
                     pagesContainer.removeAllViews()
                     when (state) {
                         is ReaderChapter.State.Loading -> setLoading()
@@ -132,8 +139,10 @@ class PagerTransitionHolder(
         }
 
         val textView = AppCompatTextView(context).apply {
-            wrapContent()
+            wrapContent(topMargin = 8.dpToPx)
             setText(MR.strings.loading_pages)
+            setTextColor(ThemeUtil.readerContentColor(viewer.config.readerTheme, currentTextColor))
+            gravity = Gravity.CENTER
         }
 
         pagesContainer.addView(progress)
@@ -147,11 +156,13 @@ class PagerTransitionHolder(
         val textView = AppCompatTextView(context).apply {
             wrapContent()
             text = context.getString(MR.strings.failed_to_load_pages_, error.message ?: "")
+            setTextColor(ThemeUtil.readerContentColor(viewer.config.readerTheme, currentTextColor))
+            gravity = Gravity.CENTER
         }
 
         val retryBtn = ReaderButton(context).apply {
             viewer = this@PagerTransitionHolder.viewer
-            wrapContent()
+            wrapContent(topMargin = 8.dpToPx)
             setText(MR.strings.retry)
             setOnClickListener {
                 val toChapter = transition.to
@@ -168,7 +179,7 @@ class PagerTransitionHolder(
     /**
      * Extension method to set layout params to wrap content on this view.
      */
-    private fun View.wrapContent() {
-        layoutParams = ViewGroup.LayoutParams(WRAP_CONTENT, WRAP_CONTENT)
+    private fun View.wrapContent(topMargin: Int = 0) {
+        layoutParams = LayoutParams(WRAP_CONTENT, WRAP_CONTENT).also { it.topMargin = topMargin }
     }
 }

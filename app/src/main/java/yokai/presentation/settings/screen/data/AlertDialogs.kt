@@ -6,11 +6,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -20,8 +20,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import com.hippo.unifile.UniFile
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.data.backup.BackupFileValidator
@@ -37,6 +39,7 @@ import yokai.domain.DialogHostState
 import yokai.i18n.MR
 import yokai.presentation.component.AlertDialog
 import yokai.presentation.component.LabeledCheckbox
+import yokai.presentation.component.LoadingRing
 import yokai.presentation.theme.Size
 import android.R as AR
 
@@ -54,44 +57,13 @@ suspend fun DialogHostState.awaitRestoreBackup(
         }
     }
     val results = reading?.getOrNull()
-    if (reading == null) {
-        AlertDialog(
-            onDismissRequest = { cont.cancel() },
-            confirmButton = {
-                TextButton(onClick = { cont.cancel() }) {
-                    Text(text = stringResource(AR.string.cancel))
-                }
-            },
-            title = { Text(text = stringResource(MR.strings.restore_backup)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(Size.medium)) {
-                    Text(text = stringResource(MR.strings.reading_backup))
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-            },
-        )
-    } else if (results != null) {
-        var message = stringResource(MR.strings.restore_content_full)
-        if (results.missingSources.isNotEmpty()) {
-            message += "\n\n${stringResource(MR.strings.restore_missing_sources)}\n${
-                results.missingSources.joinToString(
-                    "\n",
-                ) { "- $it" }
-            }"
-        }
-        if (results.missingTrackers.isNotEmpty()) {
-            message += "\n\n${stringResource(MR.strings.restore_missing_trackers)}\n${
-                results.missingTrackers.joinToString(
-                    "\n",
-                ) { "- $it" }
-            }"
-        }
+    var options by remember { mutableStateOf(RestoreOptions()) }
 
-        var options by remember { mutableStateOf(RestoreOptions()) }
-
-        AlertDialog(
-            onDismissRequest = { cont.cancel() },
-            confirmButton = {
+    // A single one for all of it, since another one would make the screen blink
+    AlertDialog(
+        onDismissRequest = { cont.cancel() },
+        confirmButton = {
+            if (results != null) {
                 TextButton(
                     enabled = options.canRestore(),
                     onClick = {
@@ -102,48 +74,61 @@ suspend fun DialogHostState.awaitRestoreBackup(
                 ) {
                     Text(text = stringResource(MR.strings.restore))
                 }
-            },
-            dismissButton = {
-                TextButton(onClick = { cont.cancel() }) {
-                    Text(text = stringResource(AR.string.cancel))
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = { cont.cancel() }) {
+                Text(text = stringResource(AR.string.cancel))
+            }
+        },
+        title = {
+            Text(text = stringResource(if (reading?.isFailure == true) MR.strings.invalid_backup_file else MR.strings.restore_backup))
+        },
+        text = {
+            if (results != null) {
+                RestoreContent(results, options) { options = it }
+            } else if (reading == null) {
+                Row(horizontalArrangement = Arrangement.spacedBy(Size.medium), verticalAlignment = Alignment.CenterVertically) {
+                    LoadingRing(size = 24.dp)
+                    Text(text = stringResource(MR.strings.reading_backup))
                 }
-            },
-            title = { Text(text = stringResource(MR.strings.restore_backup)) },
-            text = {
-                Box {
-                    val state = rememberLazyListState()
-                    LazyColumn(state = state) {
-                        item {
-                            Text(text = message)
-                        }
-                        RestoreOptions.getEntries().forEach { option ->
-                            item {
-                                LabeledCheckbox(
-                                    label = stringResource(option.label),
-                                    checked = option.getter(options),
-                                    onCheckedChange = { options = option.setter(options, it) },
-                                    enabled = option.enabled(options),
-                                )
-                            }
-                        }
-                        item {
-                            CleanUpOption(results, options.cleanUp) { options = options.copy(cleanUp = it) }
-                        }
-                    }
-                }
-            },
-        )
-    } else {
-        AlertDialog(
-            onDismissRequest = { cont.cancel() },
-            confirmButton = {
-                TextButton(onClick = { cont.cancel() }) {
-                    Text(text = stringResource(AR.string.cancel))
-                }
-            },
-            title = { Text(text = stringResource(MR.strings.invalid_backup_file)) },
-            text = { reading?.exceptionOrNull()?.message?.let { Text(text = it) } },
-        )
+            } else {
+                reading?.exceptionOrNull()?.message?.let { Text(text = it) }
+            }
+        },
+    )
+}
+
+@Composable
+private fun RestoreContent(results: Results, options: RestoreOptions, onOptionsChange: (RestoreOptions) -> Unit) {
+    var message = stringResource(MR.strings.restore_content_full)
+    if (results.missingSources.isNotEmpty()) {
+        message += "\n\n${stringResource(MR.strings.restore_missing_sources)}\n${
+            results.missingSources.joinToString("\n") { "- $it" }
+        }"
+    }
+    if (results.missingTrackers.isNotEmpty()) {
+        message += "\n\n${stringResource(MR.strings.restore_missing_trackers)}\n${
+            results.missingTrackers.joinToString("\n") { "- $it" }
+        }"
+    }
+    LazyColumn {
+        item {
+            Text(text = message)
+        }
+        RestoreOptions.getEntries().forEach { option ->
+            item {
+                LabeledCheckbox(
+                    label = stringResource(option.label),
+                    checked = option.getter(options),
+                    onCheckedChange = { onOptionsChange(option.setter(options, it)) },
+                    enabled = option.enabled(options),
+                )
+            }
+        }
+        item {
+            CleanUpOption(results, options.cleanUp) { onOptionsChange(options.copy(cleanUp = it)) }
+        }
     }
 }
 
@@ -191,8 +176,11 @@ suspend fun DialogHostState.awaitCreateBackup(
         onDismissRequest = { cont.cancel() },
         confirmButton = {
             TextButton(onClick = {
-                val actualUri =
-                    UniFile.fromUri(context, uri)?.createFile(Backup.getBackupFilename())?.uri ?: return@TextButton
+                val actualUri = UniFile.fromUri(context, uri)?.createFile(Backup.getBackupFilename())?.uri
+                if (actualUri == null) {
+                    context.toast(MR.strings.invalid_location_generic)
+                    return@TextButton
+                }
                 context.toast(MR.strings.creating_backup)
                 BackupCreatorJob.startNow(context, actualUri, options)
                 cont.cancel()

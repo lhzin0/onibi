@@ -2,8 +2,17 @@ package yokai.presentation.settings.appearance
 
 import android.text.format.DateUtils
 import androidx.annotation.DrawableRes
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
@@ -18,16 +27,22 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
@@ -38,8 +53,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -50,6 +67,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.lerp
 import androidx.compose.ui.unit.sp
 import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.pluralStringResource
@@ -58,8 +76,10 @@ import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.core.storage.preference.collectAsState
 import eu.kanade.tachiyomi.data.preference.PreferencesHelper
 import eu.kanade.tachiyomi.util.system.SideNavMode
+import eu.kanade.tachiyomi.util.system.animatorDurationScale
 import eu.kanade.tachiyomi.util.system.isTablet
 import eu.kanade.tachiyomi.widget.GlassLevel
+import kotlinx.coroutines.delay
 import uy.kohesive.injekt.Injekt
 import uy.kohesive.injekt.api.get
 import yokai.i18n.MR
@@ -75,6 +95,8 @@ fun AppearancePreview(
     glassLevel: GlassLevel,
     modifier: Modifier = Modifier,
 ) {
+    val recents = rememberDemoScroll()
+    val manga = rememberDemoScroll(startDelay = 1200, coverColor, glassLevel)
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         modifier = modifier
@@ -82,18 +104,51 @@ fun AppearancePreview(
             // It's only a picture
             .clearAndSetSemantics {},
     ) {
-        Phone(colors.background, colors) { RecentsPreview(colors) }
+        Phone(colors.background, colors, Modifier.playOnTap(recents)) { RecentsPreview(colors, recents) }
         val page =
             if (coverColor == CoverColor.PAGE) lerp(colors.background, SampleCover.SUN.light, 0.14f) else colors.background
-        Phone(page, colors) {
+        Phone(page, colors, Modifier.playOnTap(manga)) {
             MangaPreview(
                 colors = if (coverColor == CoverColor.OFF) colors else colors.withAccentOf(SampleCover.SUN),
                 page = page,
                 glassLevel = glassLevel,
+                demo = manga,
             )
         }
     }
 }
+
+/** Goes down a page of the app and back up, to show what changes with it */
+private class DemoScroll(val state: ScrollState) {
+    var plays by mutableIntStateOf(0)
+    var isGoingDown by mutableStateOf(false)
+        private set
+
+    suspend fun play() {
+        isGoingDown = true
+        state.animateScrollTo(state.maxValue, tween(1100, easing = MOVE_EASING))
+        delay(900)
+        isGoingDown = false
+        state.animateScrollTo(0, tween(900, easing = MOVE_EASING))
+    }
+}
+
+/** Plays once it's seen, again as one of the [keys] changes, and whenever it's touched */
+@Composable
+private fun rememberDemoScroll(startDelay: Long = 600, vararg keys: Any?): DemoScroll {
+    val canAnimate = LocalContext.current.animatorDurationScale > 0f
+    val state = rememberScrollState()
+    val demo = remember(state) { DemoScroll(state) }
+    LaunchedEffect(demo, demo.plays, *keys) {
+        if (!canAnimate) return@LaunchedEffect
+        if (demo.plays == 0) delay(startDelay)
+        demo.play()
+    }
+    return demo
+}
+
+/** Dragging it is left to the list of settings, as these take most of its width */
+private fun Modifier.playOnTap(demo: DemoScroll) = pointerInput(demo) { detectTapGestures { demo.plays++ } }
 
 private fun PreviewColors.withAccentOf(cover: SampleCover): PreviewColors {
     // Has to be seen over the page
@@ -116,23 +171,25 @@ fun MoreOptionsPreview(preferences: PreferencesHelper = Injekt.get()) {
     val sideNavAlignment by preferences.sideNavIconAlignment().collectAsState()
     val hasCards by preferences.groupedChapterCards().collectAsState()
     val hasImages by preferences.renderDescriptionImages().collectAsState()
+    val hidesNav by preferences.hideBottomNavOnScroll().collectAsState()
     val hasSideNav = when (sideNavMode) {
         SideNavMode.ALWAYS.prefValue -> true
         SideNavMode.NEVER.prefValue -> false
         else -> context.isTablet()
     }
+    val recents = rememberDemoScroll(startDelay = 600, hidesNav)
     Row(
         horizontalArrangement = Arrangement.spacedBy(14.dp, Alignment.CenterHorizontally),
         modifier = Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 12.dp).clearAndSetSemantics {},
     ) {
-        Phone(colors.background, colors) {
+        Phone(colors.background, colors, Modifier.playOnTap(recents)) {
             if (hasSideNav) {
                 Row {
                     NavItems(colors, Modifier.width(84.dp).fillMaxHeight(), sideNavAlignment)
-                    Box(Modifier.weight(1f)) { RecentsPreview(colors, hasLargeTitle, hasNav = false) }
+                    Box(Modifier.weight(1f)) { RecentsPreview(colors, recents, hasLargeTitle, hasNav = false) }
                 }
             } else {
-                RecentsPreview(colors, hasLargeTitle)
+                RecentsPreview(colors, recents, hasLargeTitle, hidesNav = hidesNav)
             }
         }
         Phone(colors.background, colors) { ChaptersPreview(colors, hasCards, hasImages) }
@@ -152,7 +209,11 @@ private fun ChaptersPreview(colors: PreviewColors, hasCards: Boolean, hasImages:
                     .background(colors.mutedText.copy(alpha = 0.3f), CircleShape),
             )
         }
-        if (hasImages) {
+        AnimatedVisibility(
+            visible = hasImages,
+            enter = fadeIn(moveSpec()) + expandVertically(moveSpec()),
+            exit = fadeOut(tween(120)) + shrinkVertically(moveSpec()),
+        ) {
             CoverPicture(SampleCover.PEAK, Modifier.padding(top = 14.dp).fillMaxWidth().height(110.dp).clip(RoundedCornerShape(12.dp)))
         }
         Label(
@@ -162,13 +223,14 @@ private fun ChaptersPreview(colors: PreviewColors, hasCards: Boolean, hasImages:
             FontWeight.SemiBold,
             Modifier.padding(top = 22.dp, bottom = 10.dp),
         )
+        val card by animateFloatAsState(if (hasCards) 1f else 0f, moveSpec(), label = "cards")
         repeat(5) { index ->
             Row(
                 modifier = Modifier
                     .padding(vertical = 2.dp)
                     .fillMaxWidth()
-                    .background(if (hasCards) colors.bars else Color.Transparent, cardShape(isFirst = index == 0))
-                    .padding(horizontal = if (hasCards) 16.dp else 0.dp, vertical = 10.dp),
+                    .background(colors.bars.copy(alpha = colors.bars.alpha * card), cardShape(isFirst = index == 0))
+                    .padding(horizontal = 16.dp * card, vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f)) {
@@ -189,6 +251,7 @@ private fun cardShape(isFirst: Boolean) =
 internal fun Phone(
     background: Color,
     colors: PreviewColors,
+    modifier: Modifier = Modifier,
     width: Dp = PAGE_WIDTH,
     height: Dp = PAGE_HEIGHT,
     scale: Float = SCALE,
@@ -196,7 +259,7 @@ internal fun Phone(
 ) {
     val shape = RoundedCornerShape(18.dp)
     Box(
-        modifier = Modifier
+        modifier = modifier
             .size(width * scale, height * scale)
             .clip(shape)
             .background(background)
@@ -211,10 +274,18 @@ internal fun Phone(
 }
 
 @Composable
-private fun BoxScope.RecentsPreview(colors: PreviewColors, hasLargeTitle: Boolean = true, hasNav: Boolean = true) {
-    Column {
+private fun BoxScope.RecentsPreview(
+    colors: PreviewColors,
+    demo: DemoScroll,
+    hasLargeTitle: Boolean = true,
+    hasNav: Boolean = true,
+    hidesNav: Boolean = false,
+) {
+    val titleSize by animateFloatAsState(if (hasLargeTitle) 30f else 20f, moveSpec(), label = "title")
+    // It's only moved by the demo, and drags go to the list of settings
+    Column(Modifier.verticalScroll(demo.state, enabled = false).padding(bottom = 90.dp)) {
         Row(Modifier.padding(start = 20.dp, top = 20.dp, end = 16.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Label(stringResource(MR.strings.recents), colors.text, if (hasLargeTitle) 30.sp else 20.sp, FontWeight.Bold, Modifier.weight(1f))
+            Label(stringResource(MR.strings.recents), colors.text, titleSize.sp, FontWeight.Bold, Modifier.weight(1f))
             Symbol(R.drawable.ic_tune_24dp, colors.text, 22.dp)
             Spacer(Modifier.width(22.dp))
             Symbol(R.drawable.ic_more_vert_24dp, colors.text, 22.dp)
@@ -251,11 +322,21 @@ private fun BoxScope.RecentsPreview(colors: PreviewColors, hasLargeTitle: Boolea
         UpdateRow(SampleCover.STREET, stringResource(MR.strings.chapter_, "45"), timeAgo(26), colors) {
             Symbol(R.drawable.ic_arrow_downward_24dp, colors.accent, 22.dp, Modifier.padding(end = 13.dp))
         }
+        SampleCover.entries.forEachIndexed { index, cover ->
+            UpdateRow(cover, stringResource(MR.strings.chapter_, "${12 - index}"), timeAgo(50 + index * 24), colors) {
+                Symbol(R.drawable.ic_arrow_downward_24dp, colors.accent, 22.dp, Modifier.padding(end = 13.dp))
+            }
+        }
     }
     if (!hasNav) return
+    val hiddenNav by animateFloatAsState(if (hidesNav && demo.isGoingDown) 1f else 0f, moveSpec(), label = "nav")
     Bar(
         colors,
-        Modifier.align(Alignment.BottomCenter).padding(16.dp).height(68.dp),
+        Modifier
+            .align(Alignment.BottomCenter)
+            .graphicsLayer { translationY = size.height * 1.4f * hiddenNav }
+            .padding(16.dp)
+            .height(68.dp),
         Arrangement.spacedBy(4.dp),
     ) {
         Spacer(Modifier.width(2.dp))
@@ -267,9 +348,11 @@ private fun BoxScope.RecentsPreview(colors: PreviewColors, hasLargeTitle: Boolea
 /** @param alignment as in the preference: 0 for the top, 1 for the center and 2 for the bottom */
 @Composable
 private fun NavItems(colors: PreviewColors, modifier: Modifier, alignment: Int) {
-    val position = listOf(Alignment.Top, Alignment.CenterVertically, Alignment.Bottom)[alignment]
-    Column(modifier.background(colors.bars).padding(6.dp), Arrangement.spacedBy(8.dp, position)) {
-        NAV_ITEMS.forEach { (icon, name) -> NavItem(icon, name, colors, Modifier.fillMaxWidth()) }
+    val position by animateFloatAsState(alignment - 1f, moveSpec(), label = "position")
+    Box(modifier.background(colors.bars).padding(6.dp), BiasAlignment(0f, position)) {
+        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            NAV_ITEMS.forEach { (icon, name) -> NavItem(icon, name, colors, Modifier.fillMaxWidth()) }
+        }
     }
 }
 
@@ -299,65 +382,95 @@ private fun UpdateRow(
 }
 
 @Composable
-private fun BoxScope.MangaPreview(colors: PreviewColors, page: Color, glassLevel: GlassLevel) {
+private fun BoxScope.MangaPreview(
+    colors: PreviewColors,
+    page: Color,
+    glassLevel: GlassLevel,
+    demo: DemoScroll,
+) {
     val glass = colors.bars.copy(alpha = glassLevel.buttonTint / 255f)
-    Box(
-        Modifier.fillMaxWidth().height(390.dp).drawBehind {
-            drawRect(SampleCover.SUN.dark)
-            val sun = Offset(size.width * 0.75f, size.height * 0.2f)
-            drawRect(Brush.radialGradient(listOf(SampleCover.SUN.light, Color.Transparent), sun, size.width * 0.7f), alpha = 0.8f)
-            drawRect(Brush.verticalGradient(0.3f to Color.Transparent, 1f to page))
-        },
-    )
+    Box(Modifier.verticalScroll(demo.state, enabled = false)) {
+        Box(
+            Modifier.fillMaxWidth().height(390.dp).drawBehind {
+                drawRect(SampleCover.SUN.dark)
+                val sun = Offset(size.width * 0.75f, size.height * 0.2f)
+                drawRect(Brush.radialGradient(listOf(SampleCover.SUN.light, Color.Transparent), sun, size.width * 0.7f), alpha = 0.8f)
+                drawRect(Brush.verticalGradient(0.3f to Color.Transparent, 1f to page))
+            },
+        )
+        CoverPicture(
+            SampleCover.SUN,
+            Modifier.align(Alignment.TopCenter).padding(top = 70.dp).size(128.dp, 184.dp).clip(RoundedCornerShape(16.dp)),
+        )
+        Column(Modifier.fillMaxWidth().padding(top = 266.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Label(stringResource(SampleCover.SUN.title), colors.text, 26.sp, FontWeight.Bold)
+            Label(stringResource(MR.strings.ongoing), colors.mutedText, 14.sp, modifier = Modifier.padding(top = 4.dp))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 340.dp),
+            Arrangement.spacedBy(8.dp),
+            Alignment.CenterVertically,
+        ) {
+            Row(
+                Modifier.weight(1f).height(44.dp).background(colors.selection, CircleShape),
+                Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                Alignment.CenterVertically,
+            ) {
+                Symbol(R.drawable.ic_heart_24dp, colors.accent, 18.dp)
+                Label(stringResource(MR.strings.in_library), colors.text, 14.sp, FontWeight.SemiBold)
+            }
+            listOf(R.drawable.ic_sync_24dp, R.drawable.ic_open_in_webview_24dp, R.drawable.ic_share_24dp, R.drawable.ic_history_24dp)
+                .forEach { Glass(glass, 44.dp) { Symbol(it, colors.accent, 21.dp) } }
+        }
+        Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 410.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Label(
+                    pluralStringResource(MR.plurals.chapters_plural, 53, "53"),
+                    colors.text,
+                    18.sp,
+                    FontWeight.SemiBold,
+                    Modifier.weight(1f),
+                )
+                Symbol(R.drawable.ic_filter_list_24dp, colors.accent, 20.dp)
+            }
+            repeat(8) { index ->
+                Label(
+                    text = stringResource(MR.strings.chapter_, "${53 - index}"),
+                    color = colors.text,
+                    size = 16.sp,
+                    modifier = Modifier.padding(top = if (index == 0) 12.dp else 24.dp),
+                )
+            }
+            Spacer(Modifier.height(90.dp))
+        }
+    }
     Glass(glass, 44.dp, Modifier.padding(16.dp, 14.dp)) { Symbol(R.drawable.ic_arrow_back_24dp, colors.text, 22.dp) }
     Glass(glass, 124.dp, Modifier.align(Alignment.TopEnd).padding(16.dp, 14.dp)) {
         listOf(R.drawable.ic_search_24dp, R.drawable.ic_arrow_downward_24dp, R.drawable.ic_more_vert_24dp)
             .forEach { Symbol(it, colors.text, 22.dp) }
     }
-    CoverPicture(
-        SampleCover.SUN,
-        Modifier.align(Alignment.TopCenter).padding(top = 70.dp).size(128.dp, 184.dp).clip(RoundedCornerShape(16.dp)),
-    )
-    Column(Modifier.fillMaxWidth().padding(top = 266.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-        Label(stringResource(SampleCover.SUN.title), colors.text, 26.sp, FontWeight.Bold)
-        Label(stringResource(MR.strings.ongoing), colors.mutedText, 14.sp, modifier = Modifier.padding(top = 4.dp))
-    }
+    // Gets out of the way of the chapters, as on the page
+    val small by animateFloatAsState(if (demo.isGoingDown) 1f else 0f, moveSpec(), label = "button")
     Row(
-        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 340.dp),
-        Arrangement.spacedBy(8.dp),
-        Alignment.CenterVertically,
-    ) {
-        Row(
-            Modifier.weight(1f).height(44.dp).background(colors.selection, CircleShape),
-            Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-            Alignment.CenterVertically,
-        ) {
-            Symbol(R.drawable.ic_heart_24dp, colors.accent, 18.dp)
-            Label(stringResource(MR.strings.in_library), colors.text, 14.sp, FontWeight.SemiBold)
-        }
-        listOf(R.drawable.ic_sync_24dp, R.drawable.ic_open_in_webview_24dp, R.drawable.ic_share_24dp, R.drawable.ic_history_24dp)
-            .forEach { Glass(glass, 44.dp) { Symbol(it, colors.accent, 21.dp) } }
-    }
-    Column(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 410.dp)) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Label(
-                pluralStringResource(MR.plurals.chapters_plural, 53, "53"),
-                colors.text,
-                18.sp,
-                FontWeight.SemiBold,
-                Modifier.weight(1f),
-            )
-            Symbol(R.drawable.ic_filter_list_24dp, colors.accent, 20.dp)
-        }
-        Label(stringResource(MR.strings.chapter_, "53"), colors.text, 16.sp, modifier = Modifier.padding(top = 12.dp))
-    }
-    Row(
-        Modifier.align(Alignment.BottomCenter).padding(16.dp).fillMaxWidth().height(54.dp).background(colors.accent, CircleShape),
-        Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+        Modifier
+            .align(Alignment.BottomEnd)
+            .padding(16.dp)
+            .width(lerp(PAGE_WIDTH - 32.dp, 54.dp, small))
+            .height(54.dp)
+            .background(colors.accent, CircleShape),
+        Arrangement.Center,
         Alignment.CenterVertically,
     ) {
         Symbol(R.drawable.ic_play_arrow_24dp, colors.onAccent, 20.dp)
-        Label(stringResource(MR.strings.continue_reading), colors.onAccent, 16.sp, FontWeight.Bold)
+        if (small < 0.5f) {
+            Label(
+                text = stringResource(MR.strings.continue_reading),
+                color = colors.onAccent,
+                size = 16.sp,
+                weight = FontWeight.Bold,
+                modifier = Modifier.padding(start = 10.dp).graphicsLayer { alpha = 1f - small * 2f },
+            )
+        }
     }
 }
 
@@ -462,36 +575,6 @@ internal fun CoverPicture(cover: SampleCover, modifier: Modifier) {
     )
 }
 
-/** What a hidden cover looks like, on a list and while it's held */
-@Composable
-fun HiddenCoverSample() {
-    val shape = RoundedCornerShape(12.dp)
-    Row(
-        modifier = Modifier.fillMaxWidth().padding(vertical = 16.dp).clearAndSetSemantics {},
-        horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
-    ) {
-        listOf(true to MR.strings.hidden_cover_on_list, false to MR.strings.hidden_cover_held).forEach { (isHidden, name) ->
-            Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                Box(Modifier.size(76.dp, 108.dp).clip(shape), Alignment.Center) {
-                    if (isHidden) {
-                        val colors = listOf(SampleCover.SUN.light.copy(alpha = 0.5f), Color.Transparent)
-                        Box(Modifier.matchParentSize().background(SampleCover.SUN.dark).background(Brush.radialGradient(colors)))
-                        Symbol(R.drawable.ic_eye_off_24dp, Color.White, 26.dp)
-                    } else {
-                        CoverPicture(SampleCover.SUN, Modifier.matchParentSize())
-                    }
-                }
-                Text(
-                    text = stringResource(name),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    modifier = Modifier.padding(top = 8.dp),
-                )
-            }
-        }
-    }
-}
-
 /** Made up, so that no real cover is needed */
 internal enum class SampleCover(
     val title: StringResource,
@@ -504,7 +587,7 @@ internal enum class SampleCover(
         drawRect(color, Offset(0f, size.height * 0.69f), Size(size.width, size.height * 0.31f), alpha = 0.5f)
     }),
     SUN(MR.strings.preview_title_2, Color(0xFF6B4423), Color(0xFFF3D08A), { color ->
-        drawCircle(color, size.width * 0.24f, Offset(size.width * 0.66f, size.height * 0.28f))
+        drawCircle(color, size.minDimension * 0.24f, Offset(size.width * 0.66f, size.height * 0.28f))
         drawPath(shape(0f to 0.75f, 0.4f to 0.5f, 0.66f to 0.65f, 1f to 0.44f, 1f to 1f, 0f to 1f), color, alpha = 0.6f)
     }),
     STREET(MR.strings.preview_title_3, Color(0xFF2B4C66), Color(0xFF8FC7E8), { color ->

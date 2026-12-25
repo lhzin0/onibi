@@ -27,8 +27,15 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - A migration no longer takes a source as down for the titles that failed together
 - Menus grow out of the button that opens them, and pages and tabs come and go without the window behind them blinking through
 - "Titles with problems" has a button to update only the titles that failed, which shows how it goes and can be canceled. The ones that work leave the list right away
+- The previews of the settings are alive. The ones of the reader turn their pages by themselves and answer to taps in the chosen zones, swipes and the menu, the ones of the appearance scroll as the app would, and the hidden cover can be held to see it
+- The options of a row of buttons slide from one to another, and so do the bar of the reader, the progress of a library update in Recents, the arrow of a group and the week of the statistics
+- The page below stays solid while going back with a gesture, and the texts of both pages no longer mix
+- Rows of settings line up their icons, texts and dividers in every page, and the options with a long explanation show what was chosen too
 
 ### Fixes
+- The errors of the reader and the page between chapters can be read over any background color, and a picture that couldn't be saved says so
+- Searching the settings tells when nothing was found, and creating a backup in a folder that is gone tells what's wrong instead of doing nothing
+- The buttons to update the app, the names in the bar of the reader and the "Duplicate" label fit and can be read with large fonts and light themes
 - Restoring a backup no longer keeps the app from asking for the permission to show notifications, which left a new installation without any of them. It's asked again where it's missing, also when a library update starts, and General tells when they are off
 - The notification of the new chapters shows up before the library update ends, instead of after loading every cover, when the system may have already stopped the app
 - A library update that finds chapters for many titles no longer uses up the notifications that the system allows, which hid the ones that came after

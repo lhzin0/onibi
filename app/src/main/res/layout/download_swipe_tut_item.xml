@@ -44,7 +44,7 @@
         android:minHeight="52dp"
         android:id="@+id/front_view"
         android:layout_height="wrap_content"
-        android:background="?attr/background">
+        android:background="?attr/colorFloatingSurface">
 
     <ImageView
         android:id="@+id/reorder"
@@ -62,7 +62,7 @@
         app:srcCompat="@drawable/ic_help_24dp" />
 
     <TextView
-        android:background="?background"
+        android:background="?attr/colorFloatingSurface"
         android:paddingStart="0dp"
         android:paddingEnd="8dp"
         android:paddingTop="16dp"

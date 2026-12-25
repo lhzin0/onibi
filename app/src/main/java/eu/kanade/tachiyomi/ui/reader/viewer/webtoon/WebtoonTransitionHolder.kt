@@ -5,7 +5,6 @@ import android.view.ViewGroup.LayoutParams.MATCH_PARENT
 import android.view.ViewGroup.LayoutParams.WRAP_CONTENT
 import android.widget.FrameLayout
 import android.widget.LinearLayout
-import androidx.appcompat.widget.AppCompatButton
 import androidx.appcompat.widget.AppCompatTextView
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -13,7 +12,9 @@ import androidx.core.view.isNotEmpty
 import androidx.core.view.isVisible
 import eu.kanade.tachiyomi.ui.reader.model.ChapterTransition
 import eu.kanade.tachiyomi.ui.reader.model.ReaderChapter
+import eu.kanade.tachiyomi.ui.reader.viewer.ReaderButton
 import eu.kanade.tachiyomi.ui.reader.viewer.ReaderTransitionView
+import eu.kanade.tachiyomi.util.system.ThemeUtil
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.setText
 import kotlinx.coroutines.Job
@@ -127,8 +128,10 @@ class WebtoonTransitionHolder(
         }
 
         val textView = AppCompatTextView(context).apply {
-            wrapContent()
+            wrapContent(topMargin = 8.dpToPx)
             setText(MR.strings.loading_pages)
+            setTextColor(ThemeUtil.readerContentColor(viewer.config.readerTheme, currentTextColor))
+            gravity = Gravity.CENTER
         }
 
         pagesContainer.addView(progress)
@@ -142,15 +145,17 @@ class WebtoonTransitionHolder(
         val textView = AppCompatTextView(context).apply {
             wrapContent()
             text = context.getString(MR.strings.failed_to_load_pages_, error.message ?: "")
+            setTextColor(ThemeUtil.readerContentColor(viewer.config.readerTheme, currentTextColor))
+            gravity = Gravity.CENTER
         }
 
-        val retryBtn = AppCompatButton(context).apply {
-            wrapContent()
+        val retryBtn = ReaderButton(context).apply {
+            wrapContent(topMargin = 8.dpToPx)
             setText(MR.strings.retry)
             setOnClickListener {
                 val toChapter = transition.to
                 if (toChapter != null) {
-                    viewer.activity.requestPreloadChapter(toChapter)
+                    this@WebtoonTransitionHolder.viewer.activity.requestPreloadChapter(toChapter)
                 }
             }
         }

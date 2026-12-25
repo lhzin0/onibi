@@ -201,7 +201,7 @@ class SettingsReaderController : SettingsLegacyController(), SmallToolbarInterfa
                 entryValues = listOf(4, 6, 8, 10, 12, 14, 16, 20)
                 entries = entryValues.map { context.getString(MR.plurals.pages_plural, it, it) }
                 defaultValue = 6
-                summaryRes = MR.strings.amount_of_pages_to_preload
+                noteRes = MR.strings.amount_of_pages_to_preload
             }
             switchPreference {
                 rowIcon = R.drawable.ic_wifi_24dp

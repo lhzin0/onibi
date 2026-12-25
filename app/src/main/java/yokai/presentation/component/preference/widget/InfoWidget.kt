@@ -11,6 +11,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
 import yokai.presentation.theme.Size
 import yokai.util.secondaryItemAlpha
 
@@ -23,7 +24,8 @@ internal fun InfoWidget(text: String) {
                 vertical = Size.medium,
             )
             .secondaryItemAlpha(),
-        horizontalArrangement = Arrangement.spacedBy(PrefsHorizontalPadding),
+        // The text starts where the ones of the rows do
+        horizontalArrangement = Arrangement.spacedBy(32.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(

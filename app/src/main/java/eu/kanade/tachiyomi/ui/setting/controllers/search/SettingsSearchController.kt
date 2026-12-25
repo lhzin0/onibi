@@ -7,6 +7,8 @@ import android.view.MenuInflater
 import android.view.MenuItem
 import android.view.View
 import androidx.appcompat.widget.SearchView
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.SearchOff
 import androidx.recyclerview.widget.LinearLayoutManager
 import com.bluelinelabs.conductor.Controller
 import eu.kanade.tachiyomi.R
@@ -34,6 +36,9 @@ class SettingsSearchController :
      */
     private var adapter: SettingsSearchAdapter? = null
     private var searchView: SearchView? = null
+
+    /** Nothing can be found before that */
+    private var isLoaded = false
     var query: String = ""
 
     init {
@@ -98,6 +103,7 @@ class SettingsSearchController :
 
         viewScope.launchUI {
             SettingsSearchHelper.loadPreferences(view.context)
+            isLoaded = true
             // Something may have been typed meanwhile
             setItems(getResultSet(searchView?.query?.toString()))
         }
@@ -138,6 +144,12 @@ class SettingsSearchController :
      */
     fun setItems(searchResult: List<SettingsSearchItem>) {
         adapter?.updateDataSet(searchResult)
+        if (view == null) return
+        if (isLoaded && searchResult.isEmpty() && !searchView?.query.isNullOrBlank()) {
+            binding.emptyView.show(Icons.Outlined.SearchOff, MR.strings.no_results_found)
+        } else {
+            binding.emptyView.hide()
+        }
     }
 
     /**

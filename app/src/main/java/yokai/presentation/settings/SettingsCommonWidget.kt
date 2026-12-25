@@ -132,6 +132,7 @@ fun PreferenceScreen(
                         PreferenceCard(
                             isFirst = preference.preferenceItems.take(j).none { it.enabled },
                             isLast = preference.preferenceItems.drop(j + 1).none { it.enabled },
+                            hasIcon = item.icon != null,
                         ) {
                             PreferenceItem(item = item, highlightKey = highlightKey)
                         }
@@ -150,6 +151,7 @@ fun PreferenceScreen(
                         isLast = items.drop(i + 1).firstOrNull { it.enabled } !is Preference.PreferenceItem<*>,
                         // Titles of groups bring their own space
                         modifier = if (i == firstShown) Modifier.padding(top = 12.dp) else Modifier,
+                        hasIcon = preference.icon != null,
                     ) {
                         PreferenceItem(item = preference, highlightKey = highlightKey)
                     }

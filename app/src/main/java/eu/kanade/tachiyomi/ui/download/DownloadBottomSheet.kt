@@ -8,6 +8,7 @@ import android.widget.LinearLayout
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Download
 import androidx.core.view.isInvisible
+import androidx.core.view.isVisible
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
 import com.google.android.material.bottomsheet.BottomSheetBehavior
@@ -106,10 +107,20 @@ class DownloadBottomSheet @JvmOverloads constructor(
     fun update(isRunning: Boolean) {
         presenter.getItems()
         onQueueStatusChange(isRunning)
-        if (binding.downloadFab.isInvisible != presenter.downloadQueueState.value.isEmpty()) {
-            binding.downloadFab.isInvisible = presenter.downloadQueueState.value.isEmpty()
-        }
+        updateFabVisibility()
         prepareMenu()
+    }
+
+    private fun updateFabVisibility() {
+        val fab = binding.downloadFab
+        when {
+            presenter.downloadQueueState.value.isNotEmpty() -> fab.show()
+
+            fab.isVisible && fab.isLaidOut -> fab.hide()
+
+            // The list leaves room for it, which takes its height
+            !fab.isLaidOut -> fab.isInvisible = true
+        }
     }
 
     private fun updateDLTitle() {
@@ -132,9 +143,7 @@ class DownloadBottomSheet @JvmOverloads constructor(
     private fun onQueueStatusChange(running: Boolean) {
         val oldRunning = isRunning
         isRunning = running
-        if (binding.downloadFab.isInvisible != presenter.downloadQueueState.value.isEmpty()) {
-            binding.downloadFab.isInvisible = presenter.downloadQueueState.value.isEmpty()
-        }
+        updateFabVisibility()
         updateFab()
         if (oldRunning != running) {
             prepareMenu()
