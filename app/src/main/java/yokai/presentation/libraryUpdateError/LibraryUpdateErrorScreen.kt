@@ -14,8 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
@@ -29,7 +31,9 @@ import androidx.compose.material.icons.outlined.Deselect
 import androidx.compose.material.icons.outlined.Refresh
 import androidx.compose.material.icons.outlined.SelectAll
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -63,6 +67,8 @@ import dev.icerock.moko.resources.StringResource
 import dev.icerock.moko.resources.compose.pluralStringResource
 import dev.icerock.moko.resources.compose.stringResource
 import eu.kanade.tachiyomi.R
+import eu.kanade.tachiyomi.data.library.LibraryCheck
+import eu.kanade.tachiyomi.data.library.LibraryUpdateJob
 import eu.kanade.tachiyomi.ui.manga.MangaDetailsController
 import eu.kanade.tachiyomi.ui.migration.manga.design.PreMigrationController
 import eu.kanade.tachiyomi.util.compose.LocalBackPress
@@ -93,6 +99,7 @@ class LibraryUpdateErrorScreen : Screen() {
 
         val screenModel = rememberScreenModel { LibraryUpdateErrorScreenModel() }
         val state by screenModel.state.collectAsState()
+        val check by LibraryUpdateJob.checkFlow.collectAsState()
         var isRemoving by rememberSaveable { mutableStateOf(false) }
 
         YokaiScaffold(
@@ -135,6 +142,18 @@ class LibraryUpdateErrorScreen : Screen() {
                         bottom = innerPadding.calculateBottomPadding() + if (hasSelection) 104.dp else 16.dp,
                     ),
                 ) {
+                    val failedUpdates = state.failedUpdateIds.size
+                    if (failedUpdates > 0) {
+                        item(key = "retry") {
+                            RetryAll(
+                                count = failedUpdates,
+                                check = check as? LibraryCheck.Running,
+                                onRetry = { screenModel.retryAll(context.applicationContext) },
+                                onCancel = { LibraryUpdateJob.stop(context) },
+                                modifier = Modifier.animateItem(),
+                            )
+                        }
+                    }
                     state.groups.forEach { (kind, items) ->
                         val ids = items.map { it.error.mangaId }
                         item(key = kind.name) {
@@ -215,6 +234,51 @@ private val LibraryUpdateErrorKind.hint: StringResource
         LibraryUpdateErrorKind.SOURCE_UNREACHABLE -> MR.strings.problem_unreachable_hint
         LibraryUpdateErrorKind.OTHER -> MR.strings.problem_other_hint
     }
+
+/** Updates only the titles that failed, and then shows how it's going */
+@Composable
+private fun RetryAll(
+    count: Int,
+    check: LibraryCheck.Running?,
+    onRetry: () -> Unit,
+    onCancel: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val margin = dimensionResource(R.dimen.row_side_margin)
+    val buttonModifier = modifier.fillMaxWidth().padding(start = margin, top = 8.dp, end = margin).heightIn(min = 50.dp)
+    if (check == null) {
+        FilledTonalButton(
+            onClick = onRetry,
+            modifier = buttonModifier,
+            // The same colors as the buttons that are views
+            colors = ButtonDefaults.filledTonalButtonColors(
+                containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.18f),
+                contentColor = MaterialTheme.colorScheme.primary,
+            ),
+        ) {
+            Icon(imageVector = Icons.Outlined.Refresh, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                text = pluralStringResource(MR.plurals.update_x_failed_titles, count, count),
+                modifier = Modifier.padding(start = 8.dp),
+            )
+        }
+        return
+    }
+    Row(modifier = buttonModifier, verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            text = if (check.total == 0) {
+                stringResource(MR.strings.checking)
+            } else {
+                stringResource(MR.strings.checking_n_of_n, check.done + 1, check.total)
+            },
+            modifier = Modifier.weight(1f),
+            fontSize = 15.sp,
+            letterSpacing = 0.sp,
+            color = MaterialTheme.colorScheme.onBackground,
+        )
+        TextButton(onClick = onCancel) { Text(stringResource(MR.strings.cancel)) }
+    }
+}
 
 @Composable
 private fun GroupHeader(

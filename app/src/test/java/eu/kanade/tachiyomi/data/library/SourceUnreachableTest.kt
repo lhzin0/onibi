@@ -34,6 +34,12 @@ class SourceUnreachableTest {
     }
 
     @Test
+    fun `a site that blocks the access is given pauses, but not one that asks to sign in`() {
+        HttpException(403).sourceAnswer() shouldBe SourceAnswer.NO_ANSWER
+        HttpException(401).sourceAnswer() shouldBe SourceAnswer.ANSWERED
+    }
+
+    @Test
     fun `an extension that sets its own time limit is not taken as canceled`() = runTest {
         val failure = runCatching { withTimeout(10) { delay(20) } }.exceptionOrNull()!!
         failure.sourceAnswer() shouldBe SourceAnswer.NO_ANSWER

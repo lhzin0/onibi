@@ -133,7 +133,6 @@ import java.util.Date
 import java.util.concurrent.CancellationException
 import java.util.concurrent.TimeUnit
 import java.util.concurrent.TimeoutException
-import java.util.concurrent.atomic.AtomicInteger
 import javax.net.ssl.SSLException
 import kotlin.time.Clock
 import kotlin.time.Duration
@@ -164,7 +163,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     @Volatile
     private var isConnectionLost = false
 
-    private val startedMangaIds = Collections.synchronizedSet(mutableSetOf<Long>())
+    private val startedMangaIds = mutableSetOf<Long>()
 
     /** Has one job for each source being checked, and for each category being added */
     private val updateScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -178,6 +177,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
     /** What is still to be checked in each source that has a job. Entries can be added meanwhile, so it's only used locked */
     private val mangaToUpdateMap = mutableMapOf<Long, ArrayDeque<LibraryManga>>()
+
+    /** Titles that had failed before, which leave the list of the ones with problems as soon as they work */
+    private val retriedMangaIds = Collections.synchronizedSet(mutableSetOf<Long>())
 
     private val categoryIds = mutableSetOf<Int>()
 
@@ -194,8 +196,6 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     private val updatedMangaIds = Collections.synchronizedList(mutableListOf<Long>())
 
     private val skippedUpdates = mutableMapOf<Manga, String?>()
-
-    val count = AtomicInteger(0)
 
     private val downloadNew: Boolean = preferences.downloadNewChapters().get()
 
@@ -298,7 +298,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
             sendUpdate(STARTING_UPDATE_SOURCE)
         }
         when (target) {
-            Target.CHAPTERS -> addManga(filterMangaToUpdate(mangaToAdd))
+            Target.CHAPTERS -> addMangaToQueue(null, mangaToAdd, inputData.getBoolean(KEY_RETRY, false))
             Target.DETAILS -> updateDetails(mangaToAdd)
             else -> updateTrackings(mangaToAdd)
         }
@@ -333,11 +333,12 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
      * @param mangaToUpdate the list to update
      */
     private suspend fun updateDetails(mangaToUpdate: List<LibraryManga>) = coroutineScope {
+        val startedIds = mutableSetOf<Long>()
         val asyncList = mangaToUpdate.groupBy { it.manga.source }.map { (sourceId, list) ->
             async {
                 val source = sourceManager.get(sourceId) as? CatalogueSource ?: return@async
                 askInRounds(atOnce = 1, next = ArrayDeque(list)::removeFirstOrNull) { manga ->
-                    notifier.showProgressNotification(manga.manga, progressOf(manga), mangaToUpdate.size)
+                    notifier.showProgressNotification(manga.manga, progressOf(manga, startedIds), mangaToUpdate.size)
                     try {
                         val networkManga = source.getMangaUpdate(
                             manga = manga.manga.copy(),
@@ -508,7 +509,12 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
                 val failure = LibraryUpdateFailure(LibraryUpdateErrorKind.SOURCE_NOT_INSTALLED, null)
                 skipped.forEach { missingSourceUpdates[it.manga] = failure }
             } else {
-                val failure = LibraryUpdateFailure(
+                // What stopped the source is also why these weren't asked for
+                val failure = synchronized(failedUpdates) {
+                    failedUpdates.entries.lastOrNull { (manga, failure) ->
+                        manga.source == sourceId && failure.kind == LibraryUpdateErrorKind.SOURCE_UNREACHABLE
+                    }?.value
+                } ?: LibraryUpdateFailure(
                     LibraryUpdateErrorKind.SOURCE_UNREACHABLE,
                     context.getString(MR.strings.source_unreachable_skipped),
                 )
@@ -591,8 +597,10 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
     }
 
     /** How many were started before this one, which may have been asked for before */
-    private fun progressOf(manga: LibraryManga): Int =
-        if (startedMangaIds.add(manga.manga.id!!)) count.andIncrement else count.get() - 1
+    private fun progressOf(manga: LibraryManga, startedIds: MutableSet<Long> = startedMangaIds): Int = synchronized(startedIds) {
+        startedIds += manga.manga.id!!
+        startedIds.size - 1
+    }
 
     private suspend fun updateMangaChapters(
         manga: LibraryManga,
@@ -671,6 +679,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
             failedUpdates.remove(manga.manga)
             manga.manga.id?.let(updatedMangaIds::add)
+            if (manga.manga.id in retriedMangaIds) {
+                libraryUpdateErrorRepository.deleteUpdateFailures(listOf(manga.manga.id!!))
+            }
             SourceAnswer.ANSWERED
         } catch (e: OutOfMemoryError) {
             throw e
@@ -828,8 +839,9 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         return File("")
     }
 
-    private fun addMangaToQueue(categoryId: Int?, manga: List<LibraryManga>) {
-        val mangas = filterMangaToUpdate(manga).sortedBy { it.manga.title }
+    private fun addMangaToQueue(categoryId: Int?, manga: List<LibraryManga>, isRetry: Boolean) {
+        if (isRetry) retriedMangaIds.addAll(manga.mapNotNull { it.manga.id })
+        val mangas = (if (isRetry) manga else filterMangaToUpdate(manga)).sortedBy { it.manga.title }
         categoryId?.let(categoryIds::add)
         addManga(mangas)
     }
@@ -910,6 +922,8 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
         private const val KEY_TARGET = "target"
 
         private const val KEY_MANGAS = "mangas"
+
+        private const val KEY_RETRY = "retry"
 
         private var instance: WeakReference<LibraryUpdateJob>? = null
 
@@ -1030,16 +1044,18 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
         fun categoryInQueue(id: Int?) = instance?.get()?.categoryIds?.contains(id) ?: false
 
+        /** @param isRetry checks [mangaToUse] even if it has some that the settings leave out of the updates */
         fun startNow(
             context: Context,
             category: Category? = null,
             target: Target = Target.CHAPTERS,
             mangaToUse: List<LibraryManga>? = null,
+            isRetry: Boolean = false,
         ): Boolean {
             if (isRunning(context)) {
                 if (target == Target.CHAPTERS) {
                     if (mangaToUse != null) {
-                        instance?.get()?.addMangaToQueue(category?.id, mangaToUse)
+                        instance?.get()?.addMangaToQueue(category?.id, mangaToUse, isRetry)
                     } else {
                         category?.id?.let { instance?.get()?.addCategory(it) }
                     }
@@ -1050,6 +1066,7 @@ class LibraryUpdateJob(private val context: Context, workerParams: WorkerParamet
 
             val builder = Data.Builder()
             builder.putString(KEY_TARGET, target.name)
+            builder.putBoolean(KEY_RETRY, isRetry)
             category?.id?.let { builder.putInt(KEY_CATEGORY, it) }
             if (mangaToUse != null) {
                 // The work can only be given so much data, so the rest of the ids are kept here
@@ -1111,7 +1128,10 @@ internal suspend fun <T : Any> forEachAtOnce(limit: Int, next: () -> T?, action:
 
 internal fun Throwable.sourceAnswer() = when {
     hasHttpCode(429) -> SourceAnswer.TOO_MANY_REQUESTS
-    isSourceUnreachable() -> SourceAnswer.NO_ANSWER
+
+    // Going on asking a site that is blocking the access only makes the block last longer
+    isSourceUnreachable() || hasHttpCode(403) -> SourceAnswer.NO_ANSWER
+
     else -> SourceAnswer.ANSWERED
 }
 

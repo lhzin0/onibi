@@ -164,6 +164,10 @@
         <item quantity="one">%1$d title with problems</item>
         <item quantity="other">%1$d titles with problems</item>
     </plurals>
+    <plurals name="update_x_failed_titles">
+        <item quantity="one">Update %1$d title that failed</item>
+        <item quantity="other">Update %1$d titles that failed</item>
+    </plurals>
     <plurals name="remove_x_titles">
         <item quantity="one">Remove %1$d title from the library?</item>
         <item quantity="other">Remove %1$d titles from the library?</item>

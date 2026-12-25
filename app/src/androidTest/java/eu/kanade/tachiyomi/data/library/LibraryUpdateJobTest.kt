@@ -44,6 +44,8 @@ import yokai.domain.libraryUpdateError.model.LibraryUpdateFailure
 import yokai.domain.manga.interactor.GetLibraryManga
 import yokai.domain.manga.interactor.GetManga
 import yokai.domain.manga.interactor.InsertManga
+import yokai.domain.manga.interactor.UpdateManga
+import yokai.domain.manga.models.MangaUpdate
 import java.net.ConnectException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
@@ -164,10 +166,12 @@ class LibraryUpdateJobTest {
         // Only answer again in the last round
         val late = FakeSource(105L, "Late") { if (it < 6) throw HttpException(502) }
         val lone = FakeSource(106L, "Lone") { if (it < 3) throw UnknownHostException("lone") }
-        install(listOf(hiccup, overloaded, busy, down, late, lone))
+        val blocked = FakeSource(107L, "Blocked") { throw HttpException(403) }
+        install(listOf(hiccup, overloaded, busy, down, late, lone, blocked))
         val answering = addTitles(hiccup, 40) + addTitles(overloaded, 20) + addTitles(busy, 5) +
             addTitles(late, 12) + addTitles(lone, 1)
-        val silent = addTitles(down, 15)
+        val blockedTitles = addTitles(blocked, 20)
+        val silent = addTitles(down, 15) + blockedTitles
 
         assertTrue(LibraryUpdateJob.startNow(context))
         val result = withTimeout(150_000) {
@@ -184,13 +188,40 @@ class LibraryUpdateJobTest {
         answering.forEach { assertEquals(1, Injekt.get<GetChapter>().awaitAllUnfiltered(it).size) }
         // Three at once and one after each of the three pauses, and then three more in the last round
         assertEquals(9, down.asked.size)
+        assertEquals(9, blocked.asked.size)
+        // Also the ones that weren't asked for tell why
+        errors.filter { it.mangaId in blockedTitles }.forEach { assertTrue(it.message, "403" in it.message!!) }
+    }
+
+    @Test
+    fun retryingChecksOnlyWhatFailedAndTakesItOffTheListRightAway() = runBlocking {
+        val source = FakeSource(101L, "Fine") { if (it > 0) delay(4_000) }
+        install(listOf(source))
+        val ids = addTitles(source, 3)
+        val failed = ids.take(2)
+        // The settings leave these out of the usual updates
+        failed.forEach { Injekt.get<UpdateManga>().await(MangaUpdate(it, status = SManga.COMPLETED)) }
+        val errors = Injekt.get<LibraryUpdateErrorRepository>()
+        errors.insertErrors(
+            failed.associate {
+                Injekt.get<GetManga>().awaitById(it)!! to LibraryUpdateFailure(LibraryUpdateErrorKind.OTHER, "Failed before")
+            },
+        )
+        val manga = Injekt.get<GetLibraryManga>().await().filter { it.manga.id in failed }
+
+        LibraryUpdateJob.startNow(context, mangaToUse = manga, isRetry = true)
+        withTimeout(30_000) { errors.subscribeAll().first { it.size == 1 } }
+        assertTrue(LibraryUpdateJob.checkFlow.value is LibraryCheck.Running)
+        withTimeout(30_000) { errors.subscribeAll().first { it.isEmpty() } }
+
+        assertEquals(2, source.asked.size)
     }
 
     @Test
     fun stoppingKeepsWhatWasCheckedAndAsksForNothingElse() = runBlocking {
         val fine = FakeSource(101L, "Fine") {}
         val down = FakeSource(102L, "Down") { throw ConnectException("Failed to connect") }
-        val refusing = FakeSource(103L, "Refusing") { throw HttpException(403) }
+        val refusing = FakeSource(103L, "Refusing") { throw HttpException(401) }
         install(listOf(fine, down, refusing))
         val refused = addTitles(refusing, 1)
         val checked = addTitles(fine, 3)

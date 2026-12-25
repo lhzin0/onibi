@@ -23,9 +23,10 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - The buttons to change chapter in the reader, the download button of the chapters listed in Recents and the update button of a category take taps from a larger area, with the same look
 - The loading shapes of Material 3 gave way to a thin ring, and the covers in Browse no longer show one over them
 - Menus, dialogs and floating bars have a finer edge, without the light outline, and their glass is softer
-- A library update waits for the sources that are slow or have a bad moment, instead of skipping all of their titles after three failures. Each title gets up to three tries, with longer and longer pauses and one title at a time, and a source that stops answering gets a last round after a rest of two minutes, once the others are done. Only then its titles are listed as not checked
+- A library update waits for the sources that are slow or have a bad moment, instead of skipping all of their titles after three failures. Each title gets up to three tries, with longer and longer pauses and one title at a time, and a source that stops answering gets a last round after a rest of two minutes, once the others are done. A source that blocks the access also gets the pauses. Only then its titles are listed as failing, with the reason of the source
 - A migration no longer takes a source as down for the titles that failed together
 - Menus grow out of the button that opens them, and pages and tabs come and go without the window behind them blinking through
+- "Titles with problems" has a button to update only the titles that failed, which shows how it goes and can be canceled. The ones that work leave the list right away
 
 ### Fixes
 - Restoring a backup no longer takes titles out of the library, nor brings back an older reading position, set of categories or edited details: what went further stays, and the rest is added up

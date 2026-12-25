@@ -176,6 +176,11 @@
         <item quantity="many">%1$d títulos com problema</item>
         <item quantity="other">%1$d títulos com problema</item>
     </plurals>
+    <plurals name="update_x_failed_titles">
+        <item quantity="one">Atualizar só %1$d título com erro</item>
+        <item quantity="many">Atualizar só os %1$d títulos com erro</item>
+        <item quantity="other">Atualizar só os %1$d títulos com erro</item>
+    </plurals>
     <plurals name="remove_x_titles">
         <item quantity="one">Remover %1$d título da biblioteca?</item>
         <item quantity="many">Remover %1$d títulos da biblioteca?</item>

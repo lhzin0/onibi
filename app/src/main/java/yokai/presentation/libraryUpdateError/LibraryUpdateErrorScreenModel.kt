@@ -56,11 +56,15 @@ class LibraryUpdateErrorScreenModel(
         screenModelScope.launchIO { libraryUpdateErrorRepository.deleteByMangaIds(ids) }
     }
 
-    fun retrySelected(context: Context) {
-        val ids = takeSelected().toSet()
+    fun retrySelected(context: Context) = retry(context, takeSelected())
+
+    fun retryAll(context: Context) = retry(context, state.value.failedUpdateIds)
+
+    private fun retry(context: Context, mangaIds: List<Long>) {
+        val ids = mangaIds.toSet()
         screenModelScope.launchIO {
             val manga = getLibraryManga.await().filter { it.manga.id in ids }.distinctBy { it.manga.id }
-            LibraryUpdateJob.startNow(context, mangaToUse = manga)
+            if (manga.isNotEmpty()) LibraryUpdateJob.startNow(context, mangaToUse = manga, isRetry = true)
         }
     }
 
@@ -104,4 +108,8 @@ data class LibraryUpdateErrorScreenState(
 ) {
     val allIds: List<Long>
         get() = groups.values.flatten().map { it.error.mangaId }
+
+    /** The other ones failed to migrate, which an update doesn't solve */
+    val failedUpdateIds: List<Long>
+        get() = (groups - LibraryUpdateErrorKind.NO_MATCH).values.flatten().map { it.error.mangaId }
 }
