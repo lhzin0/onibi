@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.ui.source.browse
 
 import android.view.View
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import coil3.dispose
 import coil3.request.crossfade
@@ -12,6 +13,7 @@ import eu.kanade.tachiyomi.data.coil.isCoverHidden
 import eu.kanade.tachiyomi.data.coil.revealCoverOnHold
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.domain.manga.models.MangaCover
 import yokai.domain.manga.models.cover
@@ -43,6 +45,7 @@ class BrowseSourceListHolder(
     private var isDuplicate = false
 
     init {
+        view.updateLayoutParams { height = 52.dpToPxWithFont }
         setCards(showOutline, binding.card, binding.unreadDownloadBadge.badgeView)
         view.revealCoverOnHold({ boundCover?.let { isCoverHidden(it.sourceId) } == true }, ::onLongClick) { isRevealed ->
             boundCover?.let { loadCover(it, isHidden = !isRevealed) }

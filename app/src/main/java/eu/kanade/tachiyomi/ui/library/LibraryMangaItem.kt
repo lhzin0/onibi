@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.databinding.MangaGridItemBinding
 import eu.kanade.tachiyomi.util.system.dpToPx
 import eu.kanade.tachiyomi.util.view.compatToolTipText
 import eu.kanade.tachiyomi.widget.AutofitRecyclerView
+import kotlin.math.max
 
 class LibraryMangaItem(
     val manga: LibraryManga,
@@ -56,6 +57,10 @@ class LibraryMangaItem(
             binding.behindTitle.isVisible = libraryLayout == LAYOUT_COVER_ONLY_GRID
             if (libraryLayout >= LAYOUT_COMFORTABLE_GRID) {
                 binding.textLayout.isVisible = libraryLayout == LAYOUT_COMFORTABLE_GRID
+                // A height in sp grows less than the two lines it holds once the font is large
+                binding.textLayout.updateLayoutParams {
+                    height = max(height, binding.title.lineHeight * 2 + 1.dpToPx)
+                }
                 binding.card.setCardForegroundColor(
                     ContextCompat.getColorStateList(
                         context,

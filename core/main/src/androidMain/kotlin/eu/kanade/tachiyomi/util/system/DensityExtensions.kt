@@ -18,6 +18,12 @@ val Float.pxToDp: Float
 val Int.dpToPx: Int
     get() = this.toFloat().dpToPx.toInt()
 
+/**
+ * Converts to px, and grows along with the font for what holds a text. It never gets smaller than the design.
+ */
+val Int.dpToPxWithFont: Int
+    get() = (this * Resources.getSystem().configuration.fontScale.coerceAtLeast(1f)).dpToPx.toInt()
+
 val Int.spToPx: Int
     get() = this.toFloat().spToPx.toInt()
 

@@ -60,6 +60,19 @@ class SearchActivity : MainActivity() {
         (router.backstack.lastOrNull()?.controller as? SettingsLegacyController)?.setTitle()
     }
 
+    override fun onNewIntent(intent: Intent) {
+        setIntent(intent)
+        super.onNewIntent(intent)
+    }
+
+    override fun onResume() {
+        super.onResume()
+        // The shortcuts of the user open what the lock protects, also when coming back to it
+        if (!isFinishing && intent.action in listOf(Constants.SHORTCUT_MANGA_BACK, SHORTCUT_SOURCE)) {
+            SecureActivityDelegate.promptLockIfNeeded(this, true)
+        }
+    }
+
     // Override finishAfterTransition since the animation gets weird when launching this from other apps
     override fun finishAfterTransition() {
         if (backToMain) {
@@ -179,9 +192,6 @@ class SearchActivity : MainActivity() {
                         }
                     }
                 }
-                if (intent.action == Constants.SHORTCUT_MANGA_BACK) {
-                    SecureActivityDelegate.promptLockIfNeeded(this, true)
-                }
                 router.replaceTopController(
                     RouterTransaction.with(MangaDetailsController(extras))
                         .pushChangeHandler(SimpleSwapChangeHandler())
@@ -191,7 +201,6 @@ class SearchActivity : MainActivity() {
 
             SHORTCUT_SOURCE -> {
                 val extras = intent.extras ?: return false
-                SecureActivityDelegate.promptLockIfNeeded(this, true)
                 router.replaceTopController(
                     RouterTransaction.with(BrowseSourceController(extras))
                         .pushChangeHandler(SimpleSwapChangeHandler())

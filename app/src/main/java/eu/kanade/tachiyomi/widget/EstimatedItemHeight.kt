@@ -2,6 +2,7 @@ package eu.kanade.tachiyomi.widget
 
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import kotlin.math.min
 import kotlin.math.roundToInt
 
@@ -56,7 +57,7 @@ object EstimatedItemHeight {
             R.layout.manga_header_item -> 660.dpToPx
             R.layout.chapter_header_item -> 47.dpToPx
             R.layout.manga_grid_item, R.layout.manga_compose_grid_item -> 222.dpToPx
-            R.layout.manga_list_item -> 52.dpToPx
+            R.layout.manga_list_item -> 52.dpToPxWithFont
             else -> 0
         }
     }

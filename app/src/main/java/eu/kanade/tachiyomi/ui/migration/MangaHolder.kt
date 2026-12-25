@@ -1,6 +1,7 @@
 package eu.kanade.tachiyomi.ui.migration
 
 import android.view.View
+import androidx.core.view.updateLayoutParams
 import androidx.recyclerview.widget.RecyclerView
 import coil3.dispose
 import coil3.request.crossfade
@@ -9,6 +10,7 @@ import eu.davidea.flexibleadapter.items.IFlexible
 import eu.kanade.tachiyomi.R
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.ui.base.holder.BaseFlexibleViewHolder
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.util.coil.loadManga
 
@@ -21,6 +23,7 @@ class MangaHolder(
     private val binding = MangaListItemBinding.bind(view)
 
     init {
+        itemView.updateLayoutParams { height = 52.dpToPxWithFont }
         setCards(showOutline, binding.card, null)
         // This list sits on a floating panel, whose surface has to show through
         itemView.setBackgroundResource(R.drawable.transparent_item_selector)

@@ -1269,7 +1269,9 @@ open class MainActivity : BaseActivity<MainActivityBinding>() {
 
             SHORTCUT_LIBRARY_UPDATE_ERRORS -> {
                 if (router.backstack.isEmpty()) goToTab(R.id.nav_library)
-                router.pushController(LibraryUpdateErrorController().withFadeTransaction())
+                if (router.backstack.lastOrNull()?.controller !is LibraryUpdateErrorController) {
+                    router.pushController(LibraryUpdateErrorController().withFadeTransaction())
+                }
             }
 
             SHORTCUT_WEEKLY_SUMMARY -> {

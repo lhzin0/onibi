@@ -9,6 +9,7 @@ import coil3.request.crossfade
 import eu.kanade.tachiyomi.databinding.MangaListItemBinding
 import eu.kanade.tachiyomi.util.lang.highlightText
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import eu.kanade.tachiyomi.util.view.setCards
 import yokai.i18n.MR
 import yokai.util.coil.loadManga
@@ -81,7 +82,7 @@ class LibraryListHolder(
         if (item !is LibraryMangaItem) error("${item::class.qualifiedName} is not a valid item")
 
         binding.constraintLayout.updateLayoutParams<ViewGroup.MarginLayoutParams> {
-            height = 52.dpToPx
+            height = 52.dpToPxWithFont
         }
         binding.padding.isVisible = true
         binding.card.isVisible = true

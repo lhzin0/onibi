@@ -117,7 +117,6 @@ class LibraryUpdateNotifier(private val context: Context) {
         if (errors.isEmpty()) {
             return
         }
-        val pendingIntent = NotificationReceiver.openErrorOrSkippedLogPendingActivity(context, uri)
         context.notificationManager.notify(
             Notifications.ID_LIBRARY_ERROR,
             context.notificationBuilder(Notifications.CHANNEL_LIBRARY_ERROR) {
@@ -130,17 +129,13 @@ class LibraryUpdateNotifier(private val context: Context) {
                         },
                     ),
                 )
-                setContentIntent(pendingIntent)
+                setContentIntent(NotificationReceiver.openLibraryUpdateErrorsPendingActivity(context))
+                setAutoCancel(true)
                 setSmallIcon(R.drawable.ic_onibi)
                 addAction(
                     R.drawable.ic_file_open_24dp,
                     context.getString(MR.strings.open_log),
-                    pendingIntent,
-                )
-                addAction(
-                    R.drawable.ic_file_open_24dp,
-                    context.getString(MR.strings.view_errors),
-                    NotificationReceiver.openLibraryUpdateErrorsPendingActivity(context),
+                    NotificationReceiver.openErrorOrSkippedLogPendingActivity(context, uri),
                 )
             }
                 .build(),

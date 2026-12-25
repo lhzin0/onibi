@@ -13,6 +13,8 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 ## [Unreleased]
 
 ### Changes
+- Tapping the notification of the titles that failed opens the list of titles with problems. The log is still one button away
+- The rows of the lists of titles, the names under the covers and the chapters in the reader grow along with the font of the device, and the search bar no longer cuts the name of the category
 - Errors of a source are told in words in the page of a title, in Browse and in the reader, such as a source that asks for a login or that blocked the access
 - Covers of titles out of the library no longer pile up without an end: the ones not seen for the longest time go once they take more than 200 MB
 - Screen readers say what only colors and icons showed: if a chapter is read or bookmarked, how its download is, if a filter is on, if a category is open, and the names of the buttons that had none
@@ -40,6 +42,7 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - A category name that can't be used shows why, instead of closing the window along with what was written
 - The reader and the search opened from a shortcut or from another app no longer stay behind the opening screen for longer than needed
 - The global search is still there after the system closes the app in the background
+- The app lock is asked for again when coming back to a title or a source opened from a shortcut
 - Tapping the notification of the new chapters with a title open no longer leaves Recents without its search bar
 - Closing the WebView stops what its page was doing
 - A page that is no longer on the screen of the reader stops being decoded, and pages without a color filter take less of the graphics memory

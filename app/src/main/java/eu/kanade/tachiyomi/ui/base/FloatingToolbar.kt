@@ -110,7 +110,8 @@ class FloatingToolbar @JvmOverloads constructor(context: Context, attrs: Attribu
     }
 
     private fun setCustomSubtitle(title: CharSequence?) {
-        toolbarsubTitle.isVisible = !title.isNullOrBlank()
+        // Two lines of a large font do not fit in the bar
+        toolbarsubTitle.isVisible = !title.isNullOrBlank() && resources.configuration.fontScale <= 1.3f
         toolbarsubTitle.text = title
         super.setSubtitle(null)
     }

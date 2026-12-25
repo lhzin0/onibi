@@ -1145,7 +1145,6 @@
     <string name="pref_download_concurrent_pages">Одновременные загрузки страниц</string>
     <string name="pref_download_concurrent_pages_summary">Большие значения могут ускорить загрузку, но одновременно расходуют больше трафика и памяти</string>
     <string name="custom">Свой</string>
-    <string name="view_errors">Просмотр ошибок</string>
     <string name="save_search_title">Сохранённые запросы</string>
     <string name="save_search">Сохранить текущий поисковый запрос?</string>
     <string name="save_search_hint">Название сохранённого запроса</string>

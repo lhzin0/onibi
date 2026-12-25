@@ -5,6 +5,7 @@ import android.view.LayoutInflater
 import android.view.View
 import androidx.core.graphics.drawable.DrawableCompat
 import androidx.core.view.isVisible
+import androidx.core.view.updateLayoutParams
 import com.google.android.material.progressindicator.CircularProgressIndicator
 import com.mikepenz.fastadapter.FastAdapter
 import com.mikepenz.fastadapter.items.AbstractItem
@@ -15,6 +16,7 @@ import eu.kanade.tachiyomi.databinding.ReaderChapterItemBinding
 import eu.kanade.tachiyomi.domain.manga.models.Manga
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil
 import eu.kanade.tachiyomi.util.chapter.ChapterUtil.Companion.preferredChapterName
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import eu.kanade.tachiyomi.util.system.getResourceColor
 import uy.kohesive.injekt.injectLazy
 import yokai.i18n.MR
@@ -56,6 +58,10 @@ class ReaderChapterItem(val chapter: Chapter, val manga: Manga, val isCurrent: B
 
     class ViewHolder(view: View) : FastAdapter.ViewHolder<ReaderChapterItem>(view) {
         val binding = ReaderChapterItemBinding.bind(view)
+
+        init {
+            view.updateLayoutParams { height = 60.dpToPxWithFont }
+        }
 
         /** Only made once the chapter of this row is opened */
         private var progress: CircularProgressIndicator? = null

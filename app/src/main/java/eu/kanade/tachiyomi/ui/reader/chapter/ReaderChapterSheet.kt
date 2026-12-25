@@ -19,6 +19,7 @@ import eu.kanade.tachiyomi.databinding.ReaderChaptersSheetBinding
 import eu.kanade.tachiyomi.ui.reader.ReaderActivity
 import eu.kanade.tachiyomi.ui.reader.ReaderViewModel
 import eu.kanade.tachiyomi.util.system.dpToPx
+import eu.kanade.tachiyomi.util.system.dpToPxWithFont
 import eu.kanade.tachiyomi.util.system.launchUI
 import eu.kanade.tachiyomi.util.view.collapse
 import eu.kanade.tachiyomi.util.view.expand
@@ -112,7 +113,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
                         (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
                             adapter?.getPosition(viewModel.getCurrentChapter()?.chapter?.id ?: 0L)
                                 ?: 0,
-                            binding.chapterRecycler.height / 2 - 30.dpToPx,
+                            binding.chapterRecycler.height / 2 - 30.dpToPxWithFont,
                         )
                         if (canShowNav) {
                             activity.binding.readerNav.root.isVisible = true
@@ -306,7 +307,7 @@ class ReaderChapterSheet @JvmOverloads constructor(context: Context, attrs: Attr
 
             (binding.chapterRecycler.layoutManager as LinearLayoutManager).scrollToPositionWithOffset(
                 adapter?.getPosition(viewModel.getCurrentChapter()?.chapter?.id ?: 0L) ?: 0,
-                binding.chapterRecycler.height / 2 - 30.dpToPx,
+                binding.chapterRecycler.height / 2 - 30.dpToPxWithFont,
             )
         }
     }
