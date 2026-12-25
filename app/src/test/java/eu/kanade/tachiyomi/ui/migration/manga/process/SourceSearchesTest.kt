@@ -7,6 +7,8 @@ import io.kotest.matchers.longs.shouldBeLessThan
 import io.kotest.matchers.shouldBe
 import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.joinAll
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.currentTime
 import kotlinx.coroutines.test.runTest
 import org.junit.jupiter.api.Test
@@ -45,6 +47,25 @@ class SourceSearchesTest {
             } shouldBe null
         }
         attempts shouldBe SourceSearches.FAILURES_TO_GIVE_UP
+    }
+
+    @Test
+    fun `titles that fail together only count once`() = runTest {
+        val searches = SourceSearches<Int>()
+        var attempts = 0
+        repeat(2) {
+            (1..SourceSearches.TITLES_PER_SOURCE).map {
+                launch {
+                    searches.first(listOf(1), {}) {
+                        attempts++
+                        delay(1000)
+                        throw HttpException(503)
+                    }
+                }
+            }.joinAll()
+        }
+        searches.first(listOf(1), {}) { it } shouldBe 1
+        attempts shouldBe 2 * SourceSearches.TITLES_PER_SOURCE
     }
 
     @Test
@@ -88,7 +109,7 @@ class SourceSearchesTest {
         val running = IntArray(24)
         var mostInASource = 0
         val titles = ArrayDeque((1..80).toList())
-        forEachAtOnce(limit = 5, isOneAtATime = { false }, next = titles::removeFirstOrNull) { title ->
+        forEachAtOnce(limit = 5, next = titles::removeFirstOrNull) { title ->
             searches.first(sources, {}) { source ->
                 running[source]++
                 mostInASource = maxOf(mostInASource, running[source])

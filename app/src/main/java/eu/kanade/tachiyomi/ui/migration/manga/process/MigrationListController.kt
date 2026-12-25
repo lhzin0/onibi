@@ -232,7 +232,7 @@ class MigrationListController(bundle: Bundle? = null) :
         val sources = migrationSources()
         val searches = SourceSearches<CatalogueSource>()
         val queue = ConcurrentLinkedQueue(mangas)
-        forEachAtOnce(limit = TITLES_AT_ONCE, isOneAtATime = { false }, next = queue::poll) { manga ->
+        forEachAtOnce(limit = TITLES_AT_ONCE, next = queue::poll) { manga ->
             if (manga.searchResult.initialized || !manga.migrationScope.isActive) return@forEachAtOnce
             val result = try {
                 manga.migrationScope.async { findMatch(manga, sources, searches) }.await()

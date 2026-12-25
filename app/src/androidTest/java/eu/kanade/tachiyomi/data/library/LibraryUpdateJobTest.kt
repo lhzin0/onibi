@@ -1,0 +1,244 @@
+package eu.kanade.tachiyomi.data.library
+
+import android.app.Application
+import android.content.Context
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import app.cash.sqldelight.db.SqlDriver
+import eu.kanade.tachiyomi.core.preference.AndroidPreferenceStore
+import eu.kanade.tachiyomi.core.preference.PreferenceStore
+import eu.kanade.tachiyomi.data.database.models.create
+import eu.kanade.tachiyomi.domain.manga.models.Manga
+import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.source.CatalogueSource
+import eu.kanade.tachiyomi.source.Source
+import eu.kanade.tachiyomi.source.SourceManager
+import eu.kanade.tachiyomi.source.model.FilterList
+import eu.kanade.tachiyomi.source.model.SChapter
+import eu.kanade.tachiyomi.source.model.SManga
+import eu.kanade.tachiyomi.source.model.SMangaUpdate
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.koin.core.context.startKoin
+import org.koin.core.context.stopKoin
+import org.koin.dsl.module
+import uy.kohesive.injekt.Injekt
+import uy.kohesive.injekt.api.get
+import yokai.core.di.appModule
+import yokai.core.di.createDatabaseDriver
+import yokai.core.di.domainModule
+import yokai.core.di.preferenceModule
+import yokai.domain.chapter.interactor.GetChapter
+import yokai.domain.libraryUpdateError.LibraryUpdateErrorRepository
+import yokai.domain.libraryUpdateError.model.LibraryUpdateErrorKind
+import yokai.domain.libraryUpdateError.model.LibraryUpdateFailure
+import yokai.domain.manga.interactor.GetLibraryManga
+import yokai.domain.manga.interactor.GetManga
+import yokai.domain.manga.interactor.InsertManga
+import java.net.ConnectException
+import java.net.SocketTimeoutException
+import java.net.UnknownHostException
+import java.util.Collections
+import java.util.concurrent.ConcurrentHashMap
+import java.util.concurrent.atomic.AtomicInteger
+import kotlin.time.Duration.Companion.seconds
+
+/** The real job, with sources that misbehave. The database is never the one of the app */
+@RunWith(AndroidJUnit4::class)
+class LibraryUpdateJobTest {
+
+    private val context = InstrumentationRegistry.getInstrumentation().targetContext
+    private val app = context.applicationContext as Application
+
+    private class FakeSource(
+        override val id: Long,
+        override val name: String,
+        /** Given how many requests came before, answers by returning */
+        private val answer: suspend (Int) -> Unit,
+    ) : CatalogueSource {
+        override val lang = "en"
+        override val supportsLatest = false
+        override fun getFilterList() = FilterList()
+
+        val asked: MutableList<String> = Collections.synchronizedList(mutableListOf())
+        private val requests = AtomicInteger()
+
+        override suspend fun getMangaUpdate(
+            manga: SManga,
+            chapters: List<SChapter>,
+            fetchDetails: Boolean,
+            fetchChapters: Boolean,
+        ): SMangaUpdate {
+            asked += manga.url
+            answer(requests.getAndIncrement())
+            val chapter = SChapter.create().apply {
+                url = "${manga.url}/1"
+                name = "Chapter 1"
+            }
+            return SMangaUpdate(manga, listOf(chapter))
+        }
+    }
+
+    @Before
+    fun setUp() {
+        LibraryUpdateJob.restBeforeLastRound = 5.seconds
+        clear()
+        useKoin(
+            module {
+                single<SqlDriver> { createDatabaseDriver(app, "$NAME.db") }
+                single<PreferenceStore> {
+                    AndroidPreferenceStore(app, context.getSharedPreferences(NAME, Context.MODE_PRIVATE))
+                }
+            },
+        )
+    }
+
+    @After
+    fun tearDown() {
+        LibraryUpdateJob.stop(context)
+        // The shortcuts of the app are updated after the job, from the database
+        Thread.sleep(3_000L)
+        Injekt.get<SqlDriver>().close()
+        useKoin(null)
+        clear()
+    }
+
+    private fun clear() {
+        context.deleteDatabase("$NAME.db")
+        context.getSharedPreferences(NAME, Context.MODE_PRIVATE).edit().clear().commit()
+    }
+
+    private fun useKoin(replacements: org.koin.core.module.Module?) {
+        // The app goes on asking for it in the background after it's created
+        Injekt.get<SourceManager>()
+        Thread.sleep(1_000L)
+        stopKoin()
+        startKoin {
+            allowOverride(true)
+            modules(preferenceModule(app), appModule(app), domainModule())
+            replacements?.let { modules(it) }
+        }
+    }
+
+    /** Takes the place of the sources that come from the extensions */
+    @Suppress("UNCHECKED_CAST")
+    private fun install(sources: List<Source>) {
+        val sourceManager = Injekt.get<SourceManager>()
+        sourceManager.getCatalogueSources()
+        val flow = SourceManager::class.java.getDeclaredField("sourcesMapFlow").apply { isAccessible = true }
+            .get(sourceManager) as MutableStateFlow<ConcurrentHashMap<Long, Source>>
+        flow.value = ConcurrentHashMap(sources.associateBy { it.id })
+    }
+
+    private suspend fun addTitles(source: Source, amount: Int) = (1..amount).map {
+        Injekt.get<InsertManga>().await(
+            Manga.create("/${source.name}/$it", "${source.name} $it", source.id).apply {
+                favorite = true
+                initialized = true
+            },
+        )!!
+    }
+
+    @Test
+    fun onlyTheTitlesOfASourceThatNeverAnswersFail() = runBlocking {
+        // Three requests are on their way at once, so this is the moment that used to lose the rest of the source
+        val hiccup = FakeSource(101L, "Hiccup") {
+            delay(300)
+            if (it in 6..8) throw SocketTimeoutException("timeout")
+        }
+        val overloaded = FakeSource(102L, "Overloaded") {
+            delay(200)
+            if (it in 3..5) throw HttpException(503)
+        }
+        val busy = FakeSource(103L, "Busy") { if (it == 0) throw HttpException(429) }
+        val down = FakeSource(104L, "Down") { throw ConnectException("Failed to connect") }
+        // Only answer again in the last round
+        val late = FakeSource(105L, "Late") { if (it < 6) throw HttpException(502) }
+        val lone = FakeSource(106L, "Lone") { if (it < 3) throw UnknownHostException("lone") }
+        install(listOf(hiccup, overloaded, busy, down, late, lone))
+        val answering = addTitles(hiccup, 40) + addTitles(overloaded, 20) + addTitles(busy, 5) +
+            addTitles(late, 12) + addTitles(lone, 1)
+        val silent = addTitles(down, 15)
+
+        assertTrue(LibraryUpdateJob.startNow(context))
+        val result = withTimeout(150_000) {
+            LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done || it is LibraryCheck.Failed }
+        }
+
+        // Saved a moment after the result is told
+        val errors = withTimeout(5_000) {
+            Injekt.get<LibraryUpdateErrorRepository>().subscribeAll().first { it.isNotEmpty() }
+        }
+        assertEquals(silent.toSet(), errors.map { it.mangaId }.toSet())
+        assertTrue("$result", result is LibraryCheck.Done)
+        assertEquals(answering.size, (result as LibraryCheck.Done).newChapters)
+        answering.forEach { assertEquals(1, Injekt.get<GetChapter>().awaitAllUnfiltered(it).size) }
+        // Three at once and one after each of the three pauses, and then three more in the last round
+        assertEquals(9, down.asked.size)
+    }
+
+    @Test
+    fun stoppingKeepsWhatWasCheckedAndAsksForNothingElse() = runBlocking {
+        val fine = FakeSource(101L, "Fine") {}
+        val down = FakeSource(102L, "Down") { throw ConnectException("Failed to connect") }
+        val refusing = FakeSource(103L, "Refusing") { throw HttpException(403) }
+        install(listOf(fine, down, refusing))
+        val refused = addTitles(refusing, 1)
+        val checked = addTitles(fine, 3)
+        addTitles(down, 5)
+        val errors = Injekt.get<LibraryUpdateErrorRepository>()
+        val before = Injekt.get<GetManga>().awaitById(checked[0])!!
+        errors.insertErrors(mapOf(before to LibraryUpdateFailure(LibraryUpdateErrorKind.OTHER, "Failed before")))
+
+        assertTrue(LibraryUpdateJob.startNow(context))
+        withTimeout(30_000) { while (fine.asked.size < 3 || down.asked.size < 3) delay(50) }
+        delay(500)
+        LibraryUpdateJob.stop(context)
+        // More than the pause of the source that doesn't answer
+        delay(8_000)
+
+        assertEquals(3, down.asked.size)
+        assertEquals(refused, errors.subscribeAll().first().map { it.mangaId })
+        assertEquals(null, LibraryUpdateJob.checkFlow.value)
+    }
+
+    @Test
+    fun aCategoryAddedWhileTheDetailsAreUpdatedIsAlsoChecked() = checkWhileUpdatingDetails(detailsMillis = 1_500)
+
+    @Test
+    fun aCategoryThatIsDoneBeforeTheDetailsStillHasItsResults() = checkWhileUpdatingDetails(detailsMillis = 5_000)
+
+    private fun checkWhileUpdatingDetails(detailsMillis: Long) = runBlocking {
+        val slow = FakeSource(101L, "Slow") { delay(detailsMillis) }
+        val other = FakeSource(102L, "Other") { delay(1_000) }
+        install(listOf(slow, other))
+        addTitles(slow, 1)
+        val added = addTitles(other, 6)
+        val (toAdd, toRefresh) = Injekt.get<GetLibraryManga>().await().partition { it.manga.id in added }
+
+        val started = System.currentTimeMillis()
+        LibraryUpdateJob.startNow(context, target = LibraryUpdateJob.Target.DETAILS, mangaToUse = toRefresh)
+        withTimeout(30_000) { while (slow.asked.isEmpty()) delay(50) }
+        LibraryUpdateJob.startNow(context, mangaToUse = toAdd)
+        // The result of an earlier test may still be there
+        val result = withTimeout(60_000) {
+            LibraryUpdateJob.checkFlow.first { it is LibraryCheck.Done && it.time >= started }
+        }
+
+        assertEquals(added.size, (result as LibraryCheck.Done).newChapters)
+        added.forEach { assertEquals(1, Injekt.get<GetChapter>().awaitAllUnfiltered(it).size) }
+    }
+
+    private companion object {
+        const val NAME = "library-update-test"
+    }
+}

@@ -23,6 +23,8 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - The buttons to change chapter in the reader, the download button of the chapters listed in Recents and the update button of a category take taps from a larger area, with the same look
 - The loading shapes of Material 3 gave way to a thin ring, and the covers in Browse no longer show one over them
 - Menus, dialogs and floating bars have a finer edge, without the light outline, and their glass is softer
+- A library update waits for the sources that are slow or have a bad moment, instead of skipping all of their titles after three failures. Each title gets up to three tries, with longer and longer pauses and one title at a time, and a source that stops answering gets a last round after a rest of two minutes, once the others are done. Only then its titles are listed as not checked
+- A migration no longer takes a source as down for the titles that failed together
 - Menus grow out of the button that opens them, and pages and tabs come and go without the window behind them blinking through
 
 ### Fixes
@@ -37,6 +39,8 @@ Onibi starts from Rokku 1.9.1. What came before is in [the changelog of Rokku](d
 - Updating the library no longer undoes what was changed while it ran, nor brings back titles removed meanwhile
 - Removing a title, cleaning up the downloads, or a new name in the source no longer touch the downloads of another title with the same name in the same source
 - Downloads are still found when a source only changes upper and lower case in a name, and when it renames a chapter while "Download with ID" is on
+- A library update waits up to three minutes when the phone loses its connection, and no longer lists titles as failing because of that, or because the update was stopped
+- Stopping a library update also stops the categories added while it ran, and keeps what was already checked
 - Titles that fail to migrate stay on the list, with a message, instead of counting as migrated
 - Tapping the heart, or holding the cover, again after removing a title undoes it, instead of deleting its downloads, cover and edits at once
 - Migrating only adds to the title it goes to, and no longer marks chapters read there as unread

@@ -18,7 +18,7 @@ class LibraryUpdateQueueTest {
         val checked = mutableListOf<Int>()
         var running = 0
         var most = 0
-        forEachAtOnce(limit = 3, isOneAtATime = { false }, next = queue::removeFirstOrNull) {
+        forEachAtOnce(limit = 3, next = queue::removeFirstOrNull) {
             running++
             most = maxOf(most, running)
             delay(1000)
@@ -28,27 +28,6 @@ class LibraryUpdateQueueTest {
         checked shouldContainExactlyInAnyOrder (1..9).toList()
         most shouldBe 3
         currentTime shouldBe 3000
-    }
-
-    @Test
-    fun `a source that complains gets one at a time and still finishes`() = runTest {
-        val queue = ArrayDeque((1..9).toList())
-        val checked = mutableListOf<Int>()
-        var running = 0
-        var mostAfter = 0
-        var isLimited = false
-        forEachAtOnce(limit = 3, isOneAtATime = { isLimited }, next = queue::removeFirstOrNull) {
-            running++
-            if (isLimited) mostAfter = maxOf(mostAfter, running)
-            delay(it * 100L)
-            if (it == 1) isLimited = true
-            checked += it
-            running--
-        }
-        checked shouldContainExactlyInAnyOrder (1..9).toList()
-        // The ones already on their way are let finish
-        (mostAfter <= 3) shouldBe true
-        running shouldBe 0
     }
 
     @Test

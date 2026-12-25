@@ -1,10 +1,18 @@
 package eu.kanade.tachiyomi.data.library
 
 import eu.kanade.tachiyomi.network.HttpException
+import eu.kanade.tachiyomi.network.interceptor.CloudflareBypassException
 import io.kotest.matchers.shouldBe
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.runTest
+import kotlinx.coroutines.withTimeout
 import org.junit.jupiter.api.Test
+import java.io.EOFException
 import java.io.IOException
+import java.io.InterruptedIOException
 import java.net.ConnectException
+import java.net.ProtocolException
+import java.net.SocketException
 import java.net.SocketTimeoutException
 import java.net.UnknownHostException
 
@@ -17,6 +25,18 @@ class SourceUnreachableTest {
         SocketTimeoutException().isSourceUnreachable() shouldBe true
         HttpException(503).isSourceUnreachable() shouldBe true
         HttpException(429).isSourceUnreachable() shouldBe true
+        SocketException("Connection reset").isSourceUnreachable() shouldBe true
+        // The limit for the whole request, that isn't a SocketTimeoutException
+        InterruptedIOException("timeout").isSourceUnreachable() shouldBe true
+        ProtocolException("unexpected end of stream").isSourceUnreachable() shouldBe true
+        IOException("unexpected end of stream", EOFException()).isSourceUnreachable() shouldBe true
+        IOException("Failed to bypass Cloudflare", CloudflareBypassException()).isSourceUnreachable() shouldBe true
+    }
+
+    @Test
+    fun `an extension that sets its own time limit is not taken as canceled`() = runTest {
+        val failure = runCatching { withTimeout(10) { delay(20) } }.exceptionOrNull()!!
+        failure.sourceAnswer() shouldBe SourceAnswer.NO_ANSWER
     }
 
     @Test

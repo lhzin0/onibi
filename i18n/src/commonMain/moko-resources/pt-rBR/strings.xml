@@ -1023,7 +1023,7 @@
     <string name="source">Fonte</string>
     <string name="read_duration_info">Tempo gasto no leitor, com base no histórico do capítulo</string>
     <string name="skipped_reason_not_always_update">Pulado porque a série não requer atualizações</string>
-    <string name="source_unreachable_skipped">Pulado porque a fonte deixou de responder várias vezes seguidas nesta atualização</string>
+    <string name="source_unreachable_skipped">Não verificado: a fonte não respondeu nem depois de algumas pausas e de outra tentativa no fim</string>
     <string name="error_user_agent_string_invalid">Valor de user agent inválido</string>
     <string name="popular">Popular</string>
     <string name="skip_dupe_chapters">Pular capítulos duplicados</string>

@@ -63,7 +63,8 @@ internal class SourceSearches<S : Any> {
     private suspend fun <R : Any> ask(source: S, search: suspend (S) -> R?): R? {
         val state = states.getOrPut(source) { SourceState() }
         return state.atOnce.withPermit {
-            if (state.failuresInARow.get() >= FAILURES_TO_GIVE_UP) return@withPermit null
+            val failuresBefore = state.failuresInARow.get()
+            if (failuresBefore >= FAILURES_TO_GIVE_UP) return@withPermit null
             try {
                 val result = try {
                     searchInTime(source, search)
@@ -79,7 +80,10 @@ internal class SourceSearches<S : Any> {
             } catch (e: Exception) {
                 Logger.w(e) { "Failed searching in $source" }
                 // Some also fail for a title they don't have, which says nothing about the next ones
-                if (e.errorKind() == LibraryUpdateErrorKind.SOURCE_UNREACHABLE) state.failuresInARow.incrementAndGet()
+                // Titles asked for at the same time only count once, as whatever happened to the source got them all
+                if (e.errorKind() == LibraryUpdateErrorKind.SOURCE_UNREACHABLE) {
+                    state.failuresInARow.compareAndSet(failuresBefore, failuresBefore + 1)
+                }
                 null
             }
         }
